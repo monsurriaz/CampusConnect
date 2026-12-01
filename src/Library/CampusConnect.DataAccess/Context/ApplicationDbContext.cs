@@ -1,4 +1,7 @@
 using CampusConnect.DataAccess.Identity;
+using CampusConnect.Entities.Authorization;
+using CampusConnect.Entities.Common;
+using CampusConnect.Entities.Students;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,8 +16,68 @@ public class ApplicationDbContext
     {
     }
 
+    // Student entities
+    public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
+
+    public DbSet<StudentVerification> StudentVerifications =>
+        Set<StudentVerification>();
+
+    // Authorization entities
+    public DbSet<Permission> Permissions => Set<Permission>();
+
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.ApplyConfigurationsFromAssembly(
+            typeof(ApplicationDbContext).Assembly
+        );
+    }
+
+    // Automatically manage audit timestamps
+    private void ApplyAuditTimestamps()
+    {
+        var currentTime = DateTime.UtcNow;
+
+        foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        {
+            switch (entry.State)
+            {
+                case EntityState.Added:
+                    entry.Entity.CreatedAt = currentTime;
+                    entry.Entity.UpdatedAt = null;
+                    break;
+
+                case EntityState.Modified:
+                    entry.Entity.UpdatedAt = currentTime;
+
+                    // CreatedAt should never change after insertion.
+                    entry.Property(x => x.CreatedAt).IsModified = false;
+                    break;
+            }
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ApplyAuditTimestamps();
+
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken = default)
+    {
+        ApplyAuditTimestamps();
+
+        return base.SaveChangesAsync(
+            acceptAllChangesOnSuccess,
+            cancellationToken
+        );
     }
 }
