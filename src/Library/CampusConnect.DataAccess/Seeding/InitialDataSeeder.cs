@@ -1,0 +1,103 @@
+using CampusConnect.DataAccess.Context;
+using CampusConnect.Entities.Authorization;
+using CampusConnect.Framework.Constants;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace CampusConnect.DataAccess.Seeding;
+
+public sealed class InitialDataSeeder(
+    ApplicationDbContext dbContext,
+    RoleManager<IdentityRole> roleManager)
+{
+    private static readonly (string Name, string Module, string Description)[] PermissionCatalog =
+    [
+        (ApplicationPermissions.StudentVerificationSubmit, "StudentVerification", "Submit a student verification request."),
+        (ApplicationPermissions.StudentVerificationViewOwn, "StudentVerification", "View the current user's verification status."),
+        (ApplicationPermissions.StudentVerificationReview, "StudentVerification", "Review and decide student verification requests."),
+        (ApplicationPermissions.ListingCreate, "Listing", "Create a student listing. Verified-student rules must also be enforced by the application."),
+        (ApplicationPermissions.ListingModerate, "Listing", "Moderate student listings."),
+        (ApplicationPermissions.UserManage, "User", "Manage user accounts."),
+        (ApplicationPermissions.PermissionManage, "Permission", "Manage permissions and role assignments.")
+    ];
+
+    private static readonly (string Role, string Permission)[] RoleAssignments =
+    [
+        (ApplicationRoles.Student, ApplicationPermissions.StudentVerificationSubmit),
+        (ApplicationRoles.Student, ApplicationPermissions.StudentVerificationViewOwn),
+        (ApplicationRoles.Student, ApplicationPermissions.ListingCreate),
+        (ApplicationRoles.Administrator, ApplicationPermissions.StudentVerificationSubmit),
+        (ApplicationRoles.Administrator, ApplicationPermissions.StudentVerificationViewOwn),
+        (ApplicationRoles.Administrator, ApplicationPermissions.StudentVerificationReview),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ListingCreate),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ListingModerate),
+        (ApplicationRoles.Administrator, ApplicationPermissions.UserManage),
+        (ApplicationRoles.Administrator, ApplicationPermissions.PermissionManage)
+    ];
+
+    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    {
+        await EnsureRoleAsync(ApplicationRoles.Student);
+        await EnsureRoleAsync(ApplicationRoles.Administrator);
+
+        foreach (var item in PermissionCatalog)
+        {
+            var exists = await dbContext.Permissions
+                .AnyAsync(x => x.Name == item.Name, cancellationToken);
+
+            if (!exists)
+            {
+                dbContext.Permissions.Add(new Permission
+                {
+                    Name = item.Name,
+                    Module = item.Module,
+                    Description = item.Description,
+                    IsActive = true
+                });
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var permissions = await dbContext.Permissions
+            .Where(x => PermissionCatalog.Select(p => p.Name).Contains(x.Name))
+            .ToDictionaryAsync(x => x.Name, cancellationToken);
+
+        foreach (var assignment in RoleAssignments)
+        {
+            var role = await roleManager.FindByNameAsync(assignment.Role)
+                ?? throw new InvalidOperationException($"Seeded role '{assignment.Role}' was not found.");
+            var permission = permissions[assignment.Permission];
+
+            var exists = await dbContext.RolePermissions.AnyAsync(
+                x => x.RoleId == role.Id && x.PermissionId == permission.PermissionId,
+                cancellationToken);
+
+            if (!exists)
+            {
+                dbContext.RolePermissions.Add(new RolePermission
+                {
+                    RoleId = role.Id,
+                    PermissionId = permission.PermissionId
+                });
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task EnsureRoleAsync(string roleName)
+    {
+        if (await roleManager.RoleExistsAsync(roleName))
+        {
+            return;
+        }
+
+        var result = await roleManager.CreateAsync(new IdentityRole(roleName));
+        if (!result.Succeeded && !await roleManager.RoleExistsAsync(roleName))
+        {
+            var errors = string.Join(", ", result.Errors.Select(x => x.Description));
+            throw new InvalidOperationException($"Could not create role '{roleName}': {errors}");
+        }
+    }
+}
