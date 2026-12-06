@@ -206,6 +206,17 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasPrecision(12, 2)
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("ReviewNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("SellerUserId")
                         .IsRequired()
                         .HasMaxLength(450)
@@ -225,6 +236,8 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("MarketplaceListingId");
+
+                    b.HasIndex("ReviewerUserId");
 
                     b.HasIndex("SellerUserId");
 
@@ -525,6 +538,11 @@ namespace CampusConnect.DataAccess.Migrations
 
             modelBuilder.Entity("CampusConnect.Entities.Marketplace.MarketplaceListing", b =>
                 {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("SellerUserId")

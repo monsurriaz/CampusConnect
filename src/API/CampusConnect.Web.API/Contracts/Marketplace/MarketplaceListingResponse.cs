@@ -13,4 +13,6 @@ public sealed record MarketplaceListingResponse(
     decimal Price,
     string? ImageUrl,
     MarketplaceListingStatus Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? ReviewNotes,
+    DateTime? ReviewedAt);

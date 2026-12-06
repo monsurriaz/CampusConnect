@@ -47,6 +47,18 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         return listings.Select(item => ToItem(item.Listing, item.SellerEmail)).ToArray();
     }
 
+    public async Task<IReadOnlyList<MarketplaceListingItem>> GetPendingReviewAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var listings = await (from listing in dbContext.MarketplaceListings.AsNoTracking()
+                              join seller in dbContext.Users.AsNoTracking() on listing.SellerUserId equals seller.Id
+                              where listing.Status == MarketplaceListingStatus.PendingReview
+                              orderby listing.CreatedAt
+                              select new { Listing = listing, SellerEmail = seller.Email! })
+            .ToListAsync(cancellationToken);
+        return listings.Select(item => ToItem(item.Listing, item.SellerEmail)).ToArray();
+    }
+
     public async Task<MarketplaceListingItem?> GetByIdAsync(
         int listingId,
         string requesterUserId,
@@ -93,7 +105,7 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             Condition = input.Condition,
             Price = input.Price,
             ImageUrl = input.ImageUrl,
-            Status = MarketplaceListingStatus.Available
+            Status = MarketplaceListingStatus.PendingReview
         };
         dbContext.MarketplaceListings.Add(listing);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -114,9 +126,10 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             return new(null, "The listing could not be found.", NotFound: true);
         }
 
-        if (listing.SellerUserId != userId || listing.Status != MarketplaceListingStatus.Available)
+        if (listing.SellerUserId != userId
+            || listing.Status is MarketplaceListingStatus.Sold or MarketplaceListingStatus.Removed)
         {
-            return new(null, "Only the seller can edit an available listing.", Forbidden: true);
+            return new(null, "Only the seller can edit a listing that is still under their control.", Forbidden: true);
         }
 
         listing.Title = input.Title.Trim();
@@ -125,6 +138,10 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         listing.Condition = input.Condition;
         listing.Price = input.Price;
         if (input.ImageUrl is not null) listing.ImageUrl = input.ImageUrl;
+        listing.Status = MarketplaceListingStatus.PendingReview;
+        listing.ReviewNotes = null;
+        listing.ReviewerUserId = null;
+        listing.ReviewedAt = null;
         await dbContext.SaveChangesAsync(cancellationToken);
 
         var sellerEmail = await dbContext.Users.AsNoTracking()
@@ -159,14 +176,49 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             return new(null, "This listing is no longer available.", Forbidden: true);
         }
 
-        if (status == MarketplaceListingStatus.Available
-            && listing.Status == MarketplaceListingStatus.Removed)
+        if (!isModerator
+            && (status is not (MarketplaceListingStatus.Sold or MarketplaceListingStatus.Removed)
+                || (status == MarketplaceListingStatus.Sold && listing.Status != MarketplaceListingStatus.Available)))
         {
-            return new(null, "Removed listings cannot be republished.");
+            return new(null, "Sellers can mark available listings as sold or withdraw their own listing.", Forbidden: true);
+        }
+
+        if (isModerator && status != MarketplaceListingStatus.Removed)
+        {
+            return new(null, "Moderators can remove listings through this action.", Forbidden: true);
         }
 
         listing.Status = status;
         await dbContext.SaveChangesAsync(cancellationToken);
+        var sellerEmail = await dbContext.Users.AsNoTracking()
+            .Where(user => user.Id == listing.SellerUserId)
+            .Select(user => user.Email!)
+            .SingleAsync(cancellationToken);
+        return new(ToItem(listing, sellerEmail), null);
+    }
+
+    public async Task<MarketplaceOperationResult> ReviewAsync(
+        int listingId,
+        string reviewerUserId,
+        bool approve,
+        string? reviewNotes,
+        CancellationToken cancellationToken = default)
+    {
+        var listing = await dbContext.MarketplaceListings.SingleOrDefaultAsync(
+            item => item.MarketplaceListingId == listingId,
+            cancellationToken);
+        if (listing is null) return new(null, "The listing could not be found.", NotFound: true);
+        if (listing.Status != MarketplaceListingStatus.PendingReview)
+            return new(null, "This listing has already been reviewed.");
+        if (!approve && string.IsNullOrWhiteSpace(reviewNotes))
+            return new(null, "Add a reason before rejecting a listing.");
+
+        listing.Status = approve ? MarketplaceListingStatus.Available : MarketplaceListingStatus.Rejected;
+        listing.ReviewNotes = string.IsNullOrWhiteSpace(reviewNotes) ? null : reviewNotes.Trim();
+        listing.ReviewerUserId = reviewerUserId;
+        listing.ReviewedAt = DateTime.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
         var sellerEmail = await dbContext.Users.AsNoTracking()
             .Where(user => user.Id == listing.SellerUserId)
             .Select(user => user.Email!)
@@ -186,5 +238,7 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             listing.Price,
             listing.ImageUrl,
             listing.Status,
-            listing.CreatedAt);
+            listing.CreatedAt,
+            listing.ReviewNotes,
+            listing.ReviewedAt);
 }

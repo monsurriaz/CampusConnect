@@ -60,7 +60,7 @@ The API applies its initial role and permission seed data at startup. Its databa
 - Registration and sign-in through the API, with a browser session in the UI
 - Student verification request submission and personal request history
 - Administrator pending-request queue with approve/reject decisions
-- Student marketplace listings with search, categories, seller contact, and optional photo uploads
+- Student marketplace listings with search, categories, seller contact, photo uploads, and an administrator approval queue
 - Permission catalog and role-based permission seeding
 - CampusConnect landing page
 

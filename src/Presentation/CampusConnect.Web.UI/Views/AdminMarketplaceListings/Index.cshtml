@@ -1,0 +1,74 @@
+@model CampusConnect.Web.UI.Models.Marketplace.MarketplaceReviewQueueViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Marketplace listing review";
+    ViewData["PageClass"] = "verification-page admin-verification-page";
+}
+
+<section class="verification-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> CAMPUSCONNECT ADMIN</p>
+    <div class="verification-heading">
+        <div>
+            <h1>Marketplace<br /><span>review queue.</span></h1>
+            <p class="verification-intro">Listings stay private until approved. Review each item and leave a clear reason when rejecting it.</p>
+        </div>
+        <div class="queue-count"><strong>@Model.Requests.Count.ToString("00")</strong><span>waiting</span></div>
+    </div>
+
+    @if (TempData["StatusMessage"] is string statusMessage)
+    { <div class="notice notice--success" role="status">@statusMessage</div> }
+    @if (ViewData["ServiceError"] is string serviceError)
+    { <div class="notice notice--error" role="alert">@serviceError</div> }
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="verification-empty verification-empty--wide">
+            <span class="verification-empty__number">00</span>
+            <h2>All caught up.</h2>
+            <p>New student marketplace listings will appear here for approval.</p>
+        </div>
+    }
+    else
+    {
+        <div class="admin-queue">
+            @foreach (var listing in Model.Requests)
+            {
+                <article class="admin-request admin-listing-request">
+                    <div class="admin-request__identity">
+                        <span class="verification-card__topline">LISTING · @listing.Id.ToString("D4")</span>
+                        <h2>@listing.Title</h2>
+                        <p>@listing.SellerEmail · Submitted @listing.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</p>
+                    </div>
+                    @{
+                        string emptyClass = "empty-listing_image";
+                    }
+                    <div class="admin-listing-request__summary @if(string.IsNullOrWhiteSpace(listing.ImageUrl)){@emptyClass;}">
+                        @if (!string.IsNullOrWhiteSpace(listing.ImageUrl))
+                        { <img src="@listing.ImageUrl" alt="Photo of @listing.Title" /> }
+                        <div>
+                            <dl class="admin-request__details">
+                                <div><dt>Category</dt><dd>@listing.Category</dd></div>
+                                <div><dt>Condition</dt><dd>@listing.Condition</dd></div>
+                                <div><dt>Asking price</dt><dd>@(listing.Price == 0 ? "Free" : $"৳{listing.Price:N0}")</dd></div>
+                            </dl>
+                            <p class="admin-listing-request__description">@listing.Description</p>
+                        </div>
+                    </div>
+                    <form asp-action="Review" method="post" class="admin-review-form">
+                        <input type="hidden" name="ListingId" value="@listing.Id" />
+                        <div class="form-field">
+                            <label for="review-notes-@listing.Id">Review note <span>(required when rejecting)</span></label>
+                            <textarea id="review-notes-@listing.Id" name="ReviewNotes" rows="2" maxlength="1000" placeholder="Explain what the student should change if you reject it"></textarea>
+                        </div>
+                        <div class="admin-review-form__actions">
+                            <button class="button button--dark" type="submit" name="Approve" value="true">Approve listing</button>
+                            <button class="button button--reject" type="submit" name="Approve" value="false">Reject listing</button>
+                        </div>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+</section>

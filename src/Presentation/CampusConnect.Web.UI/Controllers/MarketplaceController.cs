@@ -53,7 +53,7 @@ public sealed class MarketplaceController(
             return View("Edit", model);
         }
 
-        TempData["StatusMessage"] = "Your listing is live in the marketplace.";
+        TempData["StatusMessage"] = "Your listing was submitted for admin review. It will appear in the marketplace after approval.";
         return RedirectToAction(nameof(Details), new { id = result.Value!.Id });
     }
 
@@ -110,7 +110,7 @@ public sealed class MarketplaceController(
             return View(model);
         }
         if (model.ImageUrl != previousImageUrl) DeleteImage(previousImageUrl);
-        TempData["StatusMessage"] = "Your listing has been updated.";
+        TempData["StatusMessage"] = "Your changes were sent for review. The listing is hidden until approval.";
         return RedirectToAction(nameof(Details), new { id });
     }
 
@@ -150,7 +150,8 @@ public sealed class MarketplaceController(
         Id = item.Id, SellerUserId = item.SellerUserId, SellerEmail = item.SellerEmail,
         Title = item.Title, Description = item.Description, Category = item.Category,
         Condition = item.Condition, Price = item.Price, ImageUrl = item.ImageUrl,
-        Status = item.Status, CreatedAt = item.CreatedAt
+        Status = item.Status, CreatedAt = item.CreatedAt,
+        ReviewNotes = item.ReviewNotes, ReviewedAt = item.ReviewedAt
     };
 
     private async Task<string?> SaveImageAsync(IFormFile? image, CancellationToken cancellationToken)

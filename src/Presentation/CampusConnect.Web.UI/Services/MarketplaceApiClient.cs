@@ -27,6 +27,11 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         SendAsync<IReadOnlyList<MarketplaceApiListing>>(
             HttpMethod.Get, "api/marketplace/mine", accessToken, null, cancellationToken);
 
+    public Task<ApiResult<IReadOnlyList<MarketplaceApiListing>>> GetPendingReviewAsync(
+        string accessToken, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<MarketplaceApiListing>>(
+            HttpMethod.Get, "api/marketplace/pending-review", accessToken, null, cancellationToken);
+
     public Task<ApiResult<MarketplaceApiListing>> GetAsync(
         string accessToken, int id, CancellationToken cancellationToken = default) =>
         SendAsync<MarketplaceApiListing>(
@@ -47,6 +52,12 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         SendAsync<MarketplaceApiListing>(
             HttpMethod.Patch, $"api/marketplace/{id}/status", accessToken,
             new MarketplaceApiStatusRequest(status), cancellationToken);
+
+    public Task<ApiResult<MarketplaceApiListing>> ReviewAsync(
+        string accessToken, int id, MarketplaceApiReviewRequest body,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<MarketplaceApiListing>(
+            HttpMethod.Post, $"api/marketplace/{id}/review", accessToken, body, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method, string path, string accessToken, object? body,

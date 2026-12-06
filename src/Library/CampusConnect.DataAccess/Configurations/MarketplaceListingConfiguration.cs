@@ -19,11 +19,17 @@ public sealed class MarketplaceListingConfiguration : IEntityTypeConfiguration<M
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(30);
         builder.Property(item => item.Price).HasPrecision(12, 2);
         builder.Property(item => item.ImageUrl).HasMaxLength(2048);
+        builder.Property(item => item.ReviewNotes).HasMaxLength(1000);
+        builder.Property(item => item.ReviewerUserId).HasMaxLength(450);
         builder.HasIndex(item => new { item.Status, item.Category, item.CreatedAt });
         builder.HasIndex(item => item.SellerUserId);
         builder.HasOne<ApplicationUser>()
             .WithMany()
             .HasForeignKey(item => item.SellerUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(item => item.ReviewerUserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

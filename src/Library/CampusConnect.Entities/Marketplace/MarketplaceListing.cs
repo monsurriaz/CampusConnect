@@ -14,5 +14,11 @@ public sealed class MarketplaceListing : BaseEntity
     public decimal Price { get; set; }
 
     public string? ImageUrl { get; set; }
+
+    public string? ReviewNotes { get; set; }
+
+    public string? ReviewerUserId { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
     public MarketplaceListingStatus Status { get; set; } = MarketplaceListingStatus.Available;
 }

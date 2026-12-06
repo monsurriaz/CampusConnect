@@ -24,7 +24,10 @@
                 { <img class="marketplace-card__photo" src="@item.ImageUrl" alt="Photo of @item.Title" /> }
                 else
                 { <div class="marketplace-card__art" aria-hidden="true"><span>@item.Category.ToString().Substring(0, 1)</span><small>@item.Status</small></div> }
-                <div class="marketplace-card__body"><div class="marketplace-card__meta"><span>@item.Category</span><span>@item.Status</span></div><h3>@item.Title</h3><div class="marketplace-card__bottom"><strong>@(item.Price == 0 ? "Free" : $"৳{item.Price:N0}")</strong><span>Manage ↗</span></div></div>
+                <div class="marketplace-card__body"><div class="marketplace-card__meta"><span>@item.Category</span><span class="marketplace-status marketplace-status--@item.Status.ToString().ToLowerInvariant()">@item.Status</span></div><h3>@item.Title</h3>
+                    @if (item.Status == MarketplaceListingStatus.Rejected && !string.IsNullOrWhiteSpace(item.ReviewNotes))
+                    { <p class="marketplace-listing-feedback">Admin feedback: @item.ReviewNotes</p> }
+                    <div class="marketplace-card__bottom"><strong>@(item.Price == 0 ? "Free" : $"৳{item.Price:N0}")</strong><span>Manage ↗</span></div></div>
             </a></article>
         }
         </div>

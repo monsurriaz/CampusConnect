@@ -24,6 +24,8 @@ public sealed class MarketplaceListingViewModel
     public string? ImageUrl { get; init; }
     public MarketplaceListingStatus Status { get; init; }
     public DateTime CreatedAt { get; init; }
+    public string? ReviewNotes { get; init; }
+    public DateTime? ReviewedAt { get; init; }
 }
 
 public sealed class MarketplaceListingFormViewModel
@@ -66,7 +68,9 @@ public sealed record MarketplaceApiListing(
     decimal Price,
     string? ImageUrl,
     MarketplaceListingStatus Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? ReviewNotes,
+    DateTime? ReviewedAt);
 
 public sealed record MarketplaceApiRequest(
     string Title,

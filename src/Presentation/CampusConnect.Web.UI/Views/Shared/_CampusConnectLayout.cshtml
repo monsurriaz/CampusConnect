@@ -30,6 +30,7 @@
                     }
                     @if (User.IsInRole("Administrator"))
                     {
+                        <a asp-route="AdminMarketplaceListingsIndex">Listing reviews</a>
                         <a asp-route="AdminVerificationsIndex">Review requests</a>
                     }
                 </div>
@@ -63,6 +64,7 @@
                         }
                         @if (User.IsInRole("Administrator"))
                         {
+                            <a asp-route="AdminMarketplaceListingsIndex">Listing reviews</a>
                             <a asp-route="AdminVerificationsIndex">Review requests</a>
                         }
                         @if (User.Identity?.IsAuthenticated == true)

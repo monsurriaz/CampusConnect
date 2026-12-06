@@ -13,7 +13,9 @@ public sealed record MarketplaceListingItem(
     decimal Price,
     string? ImageUrl,
     MarketplaceListingStatus Status,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? ReviewNotes,
+    DateTime? ReviewedAt);
 
 public sealed record MarketplaceListingInput(
     string Title,
@@ -43,6 +45,9 @@ public interface IMarketplaceService
         string userId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<MarketplaceListingItem>> GetPendingReviewAsync(
+        CancellationToken cancellationToken = default);
+
     Task<MarketplaceListingItem?> GetByIdAsync(
         int listingId,
         string requesterUserId,
@@ -64,5 +69,12 @@ public interface IMarketplaceService
         string userId,
         MarketplaceListingStatus status,
         bool isModerator,
+        CancellationToken cancellationToken = default);
+
+    Task<MarketplaceOperationResult> ReviewAsync(
+        int listingId,
+        string reviewerUserId,
+        bool approve,
+        string? reviewNotes,
         CancellationToken cancellationToken = default);
 }
