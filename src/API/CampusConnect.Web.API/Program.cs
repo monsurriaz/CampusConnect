@@ -1,7 +1,10 @@
 using CampusConnect.DataAccess;
 using CampusConnect.DataAccess.Seeding;
 using CampusConnect.Facade;
+using CampusConnect.Framework.Constants;
 using CampusConnect.Framework.Security;
+using CampusConnect.Web.API.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
@@ -62,11 +65,25 @@ builder.Services
             RoleClaimType = ClaimTypes.Role
         };
     });
-builder.Services.AddAuthorization();
-
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(
+        ApplicationPermissions.StudentVerificationSubmit,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(
+            new PermissionRequirement(ApplicationPermissions.StudentVerificationSubmit)));
+    options.AddPolicy(
+        ApplicationPermissions.StudentVerificationViewOwn,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(
+            new PermissionRequirement(ApplicationPermissions.StudentVerificationViewOwn)));
+    options.AddPolicy(
+        ApplicationPermissions.StudentVerificationReview,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(
+            new PermissionRequirement(ApplicationPermissions.StudentVerificationReview)));
+});
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 

@@ -18,7 +18,16 @@
                 </a>
                 <div class="nav-links">
                     <a href="/#spaces">Explore</a>
+                    <a href="/#exchange">How it works</a>
                     <a href="/#about">Our idea</a>
+                    @if (User.IsInRole("Student"))
+                    {
+                        <a asp-route="StudentVerificationIndex">Verification</a>
+                    }
+                    @if (User.IsInRole("Administrator"))
+                    {
+                        <a asp-route="AdminVerificationsIndex">Review requests</a>
+                    }
                 </div>
                 <div class="nav-actions">
                     @if (User.Identity?.IsAuthenticated == true)
@@ -38,7 +47,16 @@
                     <summary aria-label="Open navigation"><span></span><span></span></summary>
                     <div class="mobile-nav__panel">
                         <a href="/#spaces">Explore</a>
+                        <a href="/#exchange">How it works</a>
                         <a href="/#about">Our idea</a>
+                        @if (User.IsInRole("Student"))
+                        {
+                            <a asp-route="StudentVerificationIndex">Student verification</a>
+                        }
+                        @if (User.IsInRole("Administrator"))
+                        {
+                            <a asp-route="AdminVerificationsIndex">Review requests</a>
+                        }
                         @if (User.Identity?.IsAuthenticated == true)
                         {
                             <form asp-controller="Auth" asp-action="Logout" method="post">

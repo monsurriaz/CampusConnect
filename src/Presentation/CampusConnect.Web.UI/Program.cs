@@ -11,6 +11,10 @@ builder.Services.AddHttpClient<AuthenticationApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<StudentVerificationApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

@@ -1,0 +1,104 @@
+@model CampusConnect.Web.UI.Models.Verification.StudentVerificationViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Student verification";
+    ViewData["PageClass"] = "verification-page";
+}
+
+<section class="verification-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> STUDENT ACCESS</p>
+    <div class="verification-heading">
+        <div>
+            <h1>Verify your<br /><span>student status.</span></h1>
+            <p class="verification-intro">A quick check helps keep CampusConnect a trusted space for students.</p>
+        </div>
+        <div class="verification-index" aria-hidden="true"><span>01</span><i></i><span>03</span></div>
+    </div>
+
+    @if (TempData["StatusMessage"] is string statusMessage)
+    {
+        <div class="notice notice--success" role="status">@statusMessage</div>
+    }
+    @if (ViewData["ServiceError"] is string serviceError)
+    {
+        <div class="notice notice--error" role="alert">@serviceError</div>
+    }
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+    <div class="verification-grid">
+        <section class="verification-card verification-card--form" aria-labelledby="request-title">
+            <div class="verification-card__topline"><span>YOUR DETAILS</span><span>01 / 02</span></div>
+            @if (Model.CanSubmit)
+            {
+                <h2 id="request-title">Send a request</h2>
+                <p class="verification-card__copy">Enter the details an administrator can use to confirm your current student status.</p>
+                <form asp-route="StudentVerificationSubmit" method="post" class="verification-form">
+                    <div class="form-field">
+                        <label asp-for="Submission.StudentIdNumber"></label>
+                        <input asp-for="Submission.StudentIdNumber" autocomplete="off" placeholder="Your university ID" />
+                        <span asp-validation-for="Submission.StudentIdNumber" class="field-error"></span>
+                    </div>
+                    <div class="form-field">
+                        <label asp-for="Submission.UniversityEmail"></label>
+                        <input asp-for="Submission.UniversityEmail" autocomplete="email" placeholder="name@university.edu" />
+                        <span asp-validation-for="Submission.UniversityEmail" class="field-error"></span>
+                    </div>
+                    <p class="verification-privacy">Your student ID and university email are visible to administrators reviewing this request.</p>
+                    <button class="button button--dark verification-submit" type="submit">Submit for review <span aria-hidden="true">↗</span></button>
+                </form>
+            }
+            else
+            {
+                var latest = Model.History.FirstOrDefault();
+                var latestStatusClass = latest is null ? "none" : latest.Status.ToString().ToLowerInvariant();
+                <div class="verification-status-card">
+                    <span class="status-mark status-mark--@latestStatusClass" aria-hidden="true">
+                        @(latest?.Status == StudentVerificationStatus.Approved ? "✓" : "···")
+                    </span>
+                    <h2 id="request-title">@(latest?.Status == StudentVerificationStatus.Approved ? "You’re verified." : "Request in review.")</h2>
+                    <p>@(latest?.Status == StudentVerificationStatus.Approved
+                        ? "Your student access is confirmed. You can keep exploring CampusConnect."
+                        : "You already have a request waiting. We’ll show the decision here when it’s ready.")</p>
+                </div>
+            }
+        </section>
+
+        <section class="verification-card verification-card--history" aria-labelledby="history-title">
+            <div class="verification-card__topline"><span>REQUEST HISTORY</span><span>02 / 02</span></div>
+            <h2 id="history-title">Your submissions</h2>
+            @if (Model.History.Count == 0)
+            {
+                <div class="verification-empty">
+                    <span class="verification-empty__number">01</span>
+                    <p>No requests yet.</p>
+                    <span>Your status and any review notes will appear here.</span>
+                </div>
+            }
+            else
+            {
+                <ol class="verification-history">
+                    @foreach (var item in Model.History)
+                    {
+                        <li class="verification-history__item">
+                            <div class="verification-history__line">
+                                <span class="verification-history__id">ID · @item.StudentIdNumber</span>
+                                <span class="status-pill status-pill--@item.Status.ToString().ToLowerInvariant()">@item.Status</span>
+                            </div>
+                            <p class="verification-history__date">Sent @item.SubmittedAt.ToLocalTime().ToString("MMM d, yyyy")</p>
+                            @if (!string.IsNullOrWhiteSpace(item.UniversityEmail))
+                            {
+                                <p class="verification-history__email">@item.UniversityEmail</p>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(item.ReviewNotes))
+                            {
+                                <p class="verification-history__notes"><strong>Review note</strong> @item.ReviewNotes</p>
+                            }
+                        </li>
+                    }
+                </ol>
+            }
+            <div class="verification-note"><span aria-hidden="true">✳</span><p>Requests are reviewed by a CampusConnect administrator.</p></div>
+        </section>
+    </div>
+</section>

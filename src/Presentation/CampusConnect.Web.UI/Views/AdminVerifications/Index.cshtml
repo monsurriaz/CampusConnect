@@ -1,0 +1,66 @@
+@model CampusConnect.Web.UI.Models.Verification.AdminVerificationQueueViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Verification review";
+    ViewData["PageClass"] = "verification-page admin-verification-page";
+}
+
+<section class="verification-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> CAMPUSCONNECT ADMIN</p>
+    <div class="verification-heading">
+        <div>
+            <h1>Student<br /><span>review queue.</span></h1>
+            <p class="verification-intro">Check the submitted details and record a clear decision for each request.</p>
+        </div>
+        <div class="queue-count"><strong>@Model.Requests.Count.ToString("00")</strong><span>waiting</span></div>
+    </div>
+
+    @if (TempData["StatusMessage"] is string statusMessage)
+    {
+        <div class="notice notice--success" role="status">@statusMessage</div>
+    }
+    @if (ViewData["ServiceError"] is string serviceError)
+    {
+        <div class="notice notice--error" role="alert">@serviceError</div>
+    }
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="verification-empty verification-empty--wide">
+            <span class="verification-empty__number">00</span>
+            <h2>All caught up.</h2>
+            <p>New student verification requests will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="admin-queue">
+            @foreach (var request in Model.Requests)
+            {
+                <article class="admin-request">
+                    <div class="admin-request__identity">
+                        <span class="verification-card__topline">REQUEST · @request.Id.ToString("D4")</span>
+                        <h2>@(string.IsNullOrWhiteSpace(request.Email) ? "Student account" : request.Email)</h2>
+                        <p>Submitted @request.SubmittedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</p>
+                    </div>
+                    <dl class="admin-request__details">
+                        <div><dt>Student ID</dt><dd>@request.StudentIdNumber</dd></div>
+                        <div><dt>University email</dt><dd>@(request.UniversityEmail ?? "Not provided")</dd></div>
+                    </dl>
+                    <form asp-route="AdminVerificationsReview" method="post" class="admin-review-form">
+                        <input type="hidden" name="VerificationId" value="@request.Id" />
+                        <div class="form-field">
+                            <label for="review-notes-@request.Id">Review note <span>(required when rejecting)</span></label>
+                            <textarea id="review-notes-@request.Id" name="ReviewNotes" rows="2" maxlength="1000" placeholder="Add a reason if you reject this request"></textarea>
+                        </div>
+                        <div class="admin-review-form__actions">
+                            <button class="button button--dark" type="submit" name="Approve" value="true">Approve</button>
+                            <button class="button button--reject" type="submit" name="Approve" value="false">Reject</button>
+                        </div>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+</section>
