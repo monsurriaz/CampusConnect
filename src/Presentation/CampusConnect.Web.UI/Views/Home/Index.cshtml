@@ -1,8 +1,115 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Your campus, connected";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="home-page">
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow__dot"></span> THE STUDENT EXCHANGE <span class="eyebrow__index">01 / 04</span></p>
+            <h1>Make campus<br /><span>feel closer.</span></h1>
+            <p class="hero-copy__intro">Find your people. Pass something useful along. Make more of the place you’re already in.</p>
+            <div class="hero-actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="signed-in-note"><span class="signed-in-note__dot"></span><span>Signed in as <strong>@User.Identity.Name</strong></span></div>
+                    <a class="button button--dark" href="#spaces">Explore CampusConnect <span class="button__arrow" aria-hidden="true">↘</span></a>
+                }
+                else
+                {
+                    <a class="button button--dark" asp-controller="Auth" asp-action="Register">Find your place <span class="button__arrow" aria-hidden="true">↗</span></a>
+                    <a class="text-link" asp-controller="Auth" asp-action="Login">I already have an account <span aria-hidden="true">→</span></a>
+                }
+            </div>
+            <div class="hero-note"><span class="hero-note__rule"></span><span>A little more connected.<br />A lot more campus.</span></div>
+        </div>
+
+        <div class="campus-art" role="img" aria-label="Illustrated campus map connecting student life, shared resources, and community">
+            <div class="campus-art__topline"><span>THE CAMPUS, IN COMMON</span><span>EST. FOR STUDENTS</span></div>
+            <svg class="campus-map" viewBox="0 0 700 590" fill="none" aria-hidden="true">
+                <path class="map-road map-road--wide" d="M-12 432C105 399 144 515 242 475C336 437 313 337 402 305C488 274 528 335 720 263" />
+                <path class="map-road" d="M87-12C104 106 205 130 207 225C209 320 103 343 151 418" />
+                <path class="map-road" d="M319-24C299 82 370 125 346 214C321 304 233 312 252 410C268 491 354 547 355 620" />
+                <path class="map-road" d="M513-12C470 97 526 164 493 228C453 307 385 340 432 424C479 506 575 490 626 610" />
+                <path class="map-route" d="M31 354C141 350 164 290 257 292C344 294 374 381 461 367C552 353 573 273 686 253" />
+                <path class="map-route map-route--secondary" d="M91 23C170 111 240 108 293 166C346 224 327 287 394 323C469 365 542 340 612 442" />
+                <g class="map-buildings">
+                    <rect x="125" y="70" width="66" height="42" rx="7" transform="rotate(-9 125 70)" />
+                    <rect x="235" y="54" width="45" height="66" rx="7" transform="rotate(11 235 54)" />
+                    <rect x="389" y="86" width="72" height="40" rx="7" transform="rotate(-8 389 86)" />
+                    <rect x="544" y="106" width="47" height="62" rx="7" transform="rotate(13 544 106)" />
+                    <rect x="64" y="193" width="59" height="48" rx="7" transform="rotate(8 64 193)" />
+                    <rect x="162" y="213" width="79" height="43" rx="7" transform="rotate(-12 162 213)" />
+                    <rect x="427" y="188" width="54" height="74" rx="7" transform="rotate(10 427 188)" />
+                    <rect x="553" y="217" width="79" height="44" rx="7" transform="rotate(-8 553 217)" />
+                    <rect x="71" y="295" width="60" height="66" rx="7" transform="rotate(-7 71 295)" />
+                    <rect x="545" y="371" width="66" height="47" rx="7" transform="rotate(10 545 371)" />
+                    <rect x="179" y="383" width="54" height="72" rx="7" transform="rotate(7 179 383)" />
+                    <rect x="337" y="429" width="73" height="45" rx="7" transform="rotate(-9 337 429)" />
+                    <rect x="458" y="462" width="54" height="68" rx="7" transform="rotate(8 458 462)" />
+                </g>
+                <g class="map-green">
+                    <circle cx="316" cy="83" r="31" /><circle cx="65" cy="123" r="19" /><circle cx="622" cy="74" r="24" />
+                    <circle cx="296" cy="361" r="21" /><circle cx="486" cy="454" r="18" /><circle cx="99" cy="466" r="27" />
+                    <circle cx="631" cy="324" r="15" /><circle cx="392" cy="522" r="13" />
+                </g>
+                <g class="map-labels">
+                    <text x="268" y="287">NORTH QUAD</text><text x="469" y="150">THE COMMON</text><text x="27" y="270">LIBRARY WALK</text>
+                </g>
+                <circle class="map-pin-halo" cx="365" cy="299" r="23" />
+                <circle class="map-pin" cx="365" cy="299" r="8" />
+            </svg>
+            <div class="campus-tag campus-tag--one"><span class="campus-tag__index">01</span><span>Find your people</span><span aria-hidden="true">↗</span></div>
+            <div class="campus-tag campus-tag--two"><span class="campus-tag__index">02</span><span>Share what you can</span><span aria-hidden="true">↗</span></div>
+            <div class="campus-art__caption"><span class="caption-mark">✳</span><span>Good things happen<br />in the spaces between.</span></div>
+        </div>
+        <div class="hero-index-rail" aria-hidden="true"><span>01</span><span></span><span>04</span></div>
+    </section>
+
+    <section class="intro-strip" id="about">
+        <p class="eyebrow">A MORE HUMAN CAMPUS</p>
+        <p>Campus life isn’t only what happens in class. It’s the people you meet, the things you share, and the small moments that make the place yours.</p>
+        <span class="intro-strip__stamp">CC<br />01</span>
+    </section>
+
+    <section class="spaces-section" id="spaces">
+        <div class="section-heading">
+            <div><p class="eyebrow">THE THINGS THAT BRING US TOGETHER</p><h2>Useful, close<br />to home.</h2></div>
+            <p>One student space for the everyday exchanges that make campus life work a little better.</p>
+        </div>
+        <div class="space-grid">
+            <article class="space-card space-card--market">
+                <div class="space-card__top"><span>01 / SHARE</span><span aria-hidden="true">↗</span></div>
+                <div class="space-illustration space-illustration--market" aria-hidden="true"><span class="book book--one"></span><span class="book book--two"></span><span class="book book--three"></span><span class="book-label">PASS IT ON</span></div>
+                <h3>Good things<br />go around.</h3>
+                <p>Find the notes, tools, and useful things another student is ready to pass along.</p>
+            </article>
+            <article class="space-card space-card--people">
+                <div class="space-card__top"><span>02 / CONNECT</span><span aria-hidden="true">↗</span></div>
+                <div class="space-illustration space-illustration--people" aria-hidden="true"><span class="orbit orbit--outer"></span><span class="orbit orbit--inner"></span><span class="orbit-core">YOU</span><span class="orbit-point orbit-point--one">+</span><span class="orbit-point orbit-point--two">+</span><span class="orbit-point orbit-point--three">+</span></div>
+                <h3>Better, together.</h3>
+                <p>Meet people who want to study, build, teach, or figure something out together.</p>
+            </article>
+            <article class="space-card space-card--campus">
+                <div class="space-card__top"><span>03 / SHOW UP</span><span aria-hidden="true">↗</span></div>
+                <div class="space-illustration space-illustration--campus" aria-hidden="true"><span class="calendar-card"><small>YOUR CAMPUS</small><strong>What’s<br />happening?</strong><i>↗</i></span><span class="calendar-sun"></span><span class="calendar-line"></span></div>
+                <h3>There’s more<br />going on.</h3>
+                <p>Keep an eye on the events, opportunities, and people around your campus.</p>
+            </article>
+        </div>
+    </section>
+
+    <section class="closing-note">
+        <p class="eyebrow eyebrow--light">A STUDENT SPACE, BY DESIGN</p>
+        <h2>Make the most<br />of <em>where you are.</em></h2>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="button button--lime" asp-controller="Auth" asp-action="Register">Create your account <span class="button__arrow" aria-hidden="true">↗</span></a>
+        }
+        else
+        {
+            <span class="closing-note__signed">You’re already part of the campus.</span>
+        }
+        <span class="closing-note__asterisk" aria-hidden="true">✳</span>
+    </section>
 </div>

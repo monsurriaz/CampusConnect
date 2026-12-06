@@ -1,0 +1,71 @@
+@model CampusConnect.Web.UI.Models.Auth.RegisterViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Create your account";
+    ViewData["PageClass"] = "auth-page";
+}
+
+<div class="auth-shell">
+    <aside class="auth-story auth-story--register">
+        <a class="auth-story__topline" asp-controller="Home" asp-action="Index">
+            <span class="story-mark">C</span><span>CampusConnect</span>
+        </a>
+        <div class="auth-story__content">
+            <p class="eyebrow eyebrow--light">A PLACE TO START</p>
+            <h1>Campus feels<br />closer <em>from here.</em></h1>
+            <p class="auth-story__copy">One student account. A little more room to find your people and make the most of where you are.</p>
+        </div>
+        <div class="auth-story__signature"><span class="signature-line"></span><span>Start with the essentials</span></div>
+        <div class="story-orbit" aria-hidden="true">
+            <span class="story-orbit__ring story-orbit__ring--one"></span>
+            <span class="story-orbit__ring story-orbit__ring--two"></span>
+            <span class="story-orbit__core">CC</span>
+            <span class="story-orbit__node story-orbit__node--a">01</span>
+            <span class="story-orbit__node story-orbit__node--b">02</span>
+            <span class="story-orbit__node story-orbit__node--c">03</span>
+        </div>
+    </aside>
+
+    <section class="auth-panel auth-panel--register">
+        <div class="auth-panel__switch">Already a member? <a asp-action="Login">Sign in <span aria-hidden="true">↗</span></a></div>
+        <div class="auth-form-wrap">
+            <p class="eyebrow">CREATE YOUR ACCOUNT</p>
+            <h2>Find your<br />place here.</h2>
+            <p class="auth-intro">Start with an email and a password. You can build out your student profile next.</p>
+
+            <form asp-action="Register" method="post" class="auth-form">
+                <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+                <div class="field">
+                    <label asp-for="Email"></label>
+                    <input asp-for="Email" class="field__input" autocomplete="email" placeholder="you@university.edu" />
+                    <span asp-validation-for="Email" class="field__error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password"></label>
+                    <div class="password-input">
+                        <input asp-for="Password" class="field__input" autocomplete="new-password" placeholder="At least 8 characters" />
+                        <button class="password-toggle" type="button" data-password-toggle="Password" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="Password" class="field__error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="ConfirmPassword"></label>
+                    <div class="password-input">
+                        <input asp-for="ConfirmPassword" class="field__input" autocomplete="new-password" placeholder="Enter it one more time" />
+                        <button class="password-toggle" type="button" data-password-toggle="ConfirmPassword" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="field__error"></span>
+                </div>
+                <button class="button button--dark button--wide" type="submit">
+                    <span>Create account</span><span class="button__arrow" aria-hidden="true">↗</span>
+                </button>
+            </form>
+
+            <p class="auth-privacy">By continuing, you agree to use CampusConnect as a respectful student community.</p>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

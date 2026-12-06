@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f3ed" />
+    <title>@ViewData["Title"] · CampusConnect</title>
+    <link rel="stylesheet" href="~/css/campusconnect.css" asp-append-version="true" />
+</head>
+<body>
+    @if ((ViewData["PageClass"] as string) != "auth-page")
+    {
+        <header class="site-header">
+            <nav class="nav-wrap" aria-label="Main navigation">
+                <a class="brand" asp-controller="Home" asp-action="Index" aria-label="CampusConnect home">
+                    <span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <span class="brand__name">campus<span>connect</span></span>
+                </a>
+                <div class="nav-links">
+                    <a href="/#spaces">Explore</a>
+                    <a href="/#about">Our idea</a>
+                </div>
+                <div class="nav-actions">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <span class="nav-greeting">Hi, @User.Identity.Name</span>
+                        <form asp-controller="Auth" asp-action="Logout" method="post" class="inline-form">
+                            <button class="button button--nav button--outline" type="submit">Sign out</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <a class="button button--nav button--text" asp-controller="Auth" asp-action="Login">Sign in</a>
+                        <a class="button button--nav button--dark" asp-controller="Auth" asp-action="Register">Join CampusConnect <span aria-hidden="true">↗</span></a>
+                    }
+                </div>
+                <details class="mobile-nav">
+                    <summary aria-label="Open navigation"><span></span><span></span></summary>
+                    <div class="mobile-nav__panel">
+                        <a href="/#spaces">Explore</a>
+                        <a href="/#about">Our idea</a>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <form asp-controller="Auth" asp-action="Logout" method="post">
+                                <button type="submit">Sign out</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-controller="Auth" asp-action="Login">Sign in</a>
+                            <a asp-controller="Auth" asp-action="Register">Join CampusConnect ↗</a>
+                        }
+                    </div>
+                </details>
+            </nav>
+        </header>
+    }
+
+    <main id="main-content" class="@(ViewData["PageClass"] ?? "")">
+        @RenderBody()
+    </main>
+
+    @if ((ViewData["PageClass"] as string) != "auth-page")
+    {
+        <footer class="site-footer">
+            <a class="brand brand--footer" asp-controller="Home" asp-action="Index">
+                <span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span class="brand__name">campus<span>connect</span></span>
+            </a>
+            <span>For the life that happens around class.</span>
+            <span>© @DateTime.Now.Year CampusConnect</span>
+        </footer>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
