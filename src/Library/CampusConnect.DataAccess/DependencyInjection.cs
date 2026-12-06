@@ -1,6 +1,7 @@
 
 using CampusConnect.DataAccess.Context;
 using CampusConnect.DataAccess.Identity;
+using CampusConnect.DataAccess.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -34,6 +35,8 @@ public static class DependencyInjection
             .AddIdentity<ApplicationUser, IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddDefaultTokenProviders();
+
+        services.AddScoped<InitialDataSeeder>();
 
         return services;
     }
