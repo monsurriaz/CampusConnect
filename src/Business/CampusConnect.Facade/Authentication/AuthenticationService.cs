@@ -1,0 +1,125 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using CampusConnect.DataAccess.Identity;
+using CampusConnect.Framework.Constants;
+using CampusConnect.Framework.Security;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.IdentityModel.Tokens;
+
+namespace CampusConnect.Facade.Authentication;
+
+public sealed class AuthenticationService(
+    UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager,
+    JwtOptions jwtOptions) : IAuthenticationService
+{
+    public async Task<AuthenticationResult> RegisterAsync(
+        string email,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var normalizedEmail = email.Trim();
+        var user = new ApplicationUser
+        {
+            UserName = normalizedEmail,
+            Email = normalizedEmail
+        };
+
+        var createResult = await userManager.CreateAsync(user, password);
+        if (!createResult.Succeeded)
+        {
+            return AuthenticationResult.Failure(
+                createResult.Errors.Select(error => error.Description));
+        }
+
+        var roleResult = await userManager.AddToRoleAsync(user, ApplicationRoles.Student);
+        if (!roleResult.Succeeded)
+        {
+            await userManager.DeleteAsync(user);
+            return AuthenticationResult.Failure(
+                ["The account was created, but its default role could not be assigned."]);
+        }
+
+        return await CreateAuthenticationResultAsync(user);
+    }
+
+    public async Task<AuthenticationResult> LoginAsync(
+        string email,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByEmailAsync(email.Trim());
+        if (user is null)
+        {
+            return AuthenticationResult.Failure(["Invalid email or password."]);
+        }
+
+        var signInResult = await signInManager.CheckPasswordSignInAsync(
+            user,
+            password,
+            lockoutOnFailure: true);
+
+        if (!signInResult.Succeeded)
+        {
+            return AuthenticationResult.Failure(["Invalid email or password."]);
+        }
+
+        return await CreateAuthenticationResultAsync(user);
+    }
+
+    public async Task<CurrentUserResponse?> GetCurrentUserAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var user = await userManager.FindByIdAsync(userId);
+        if (user?.Email is null)
+        {
+            return null;
+        }
+
+        var roles = await userManager.GetRolesAsync(user);
+        return new CurrentUserResponse(user.Id, user.Email, roles.ToArray());
+    }
+
+    private async Task<AuthenticationResult> CreateAuthenticationResultAsync(
+        ApplicationUser user)
+    {
+        var roles = await userManager.GetRolesAsync(user);
+        var now = DateTime.UtcNow;
+        var expiresAt = now.AddMinutes(jwtOptions.AccessTokenLifetimeMinutes);
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.Id),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(ClaimTypes.NameIdentifier, user.Id),
+            new(ClaimTypes.Name, user.Email ?? user.UserName ?? user.Id),
+            new(ClaimTypes.Email, user.Email ?? string.Empty)
+        };
+        claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey));
+        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var token = new JwtSecurityToken(
+            issuer: jwtOptions.Issuer,
+            audience: jwtOptions.Audience,
+            claims: claims,
+            notBefore: now,
+            expires: expiresAt,
+            signingCredentials: credentials);
+        var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+        return AuthenticationResult.Success(new AuthenticationResponse(
+            accessToken,
+            expiresAt,
+            user.Id,
+            user.Email ?? string.Empty,
+            roles.ToArray()));
+    }
+}

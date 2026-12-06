@@ -1,9 +1,68 @@
 using CampusConnect.DataAccess;
 using CampusConnect.DataAccess.Seeding;
+using CampusConnect.Facade;
+using CampusConnect.Framework.Security;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDataAccess(builder.Configuration);
+builder.Services.AddFacade();
+
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>()
+    ?? throw new InvalidOperationException("JWT configuration section 'Jwt' is required.");
+var signingKey = builder.Configuration[$"{JwtOptions.SectionName}:SigningKey"];
+if (string.IsNullOrWhiteSpace(jwtOptions.Issuer)
+    || string.IsNullOrWhiteSpace(jwtOptions.Audience)
+    || jwtOptions.AccessTokenLifetimeMinutes <= 0
+    || string.IsNullOrWhiteSpace(signingKey)
+    || Encoding.UTF8.GetByteCount(signingKey) < 32)
+{
+    throw new InvalidOperationException(
+        "Configure Jwt:Issuer, Jwt:Audience, a positive Jwt:AccessTokenLifetimeMinutes, " +
+        "and a Jwt:SigningKey of at least 32 UTF-8 bytes. Store the signing key in User Secrets.");
+}
+
+var configuredJwtOptions = new JwtOptions
+{
+    Issuer = jwtOptions.Issuer,
+    Audience = jwtOptions.Audience,
+    AccessTokenLifetimeMinutes = jwtOptions.AccessTokenLifetimeMinutes,
+    SigningKey = signingKey
+};
+builder.Services.AddSingleton(configuredJwtOptions);
+
+var signingSecurityKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey));
+builder.Services
+    .AddAuthentication(options =>
+    {
+        // AddIdentity registers cookie defaults. The API must explicitly use
+        // bearer authentication for authentication, challenges, and forbids.
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultForbidScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = configuredJwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = configuredJwtOptions.Audience,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = signingSecurityKey,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            NameClaimType = ClaimTypes.Name,
+            RoleClaimType = ClaimTypes.Role
+        };
+    });
+builder.Services.AddAuthorization();
 
 // Add services to the container.
 
@@ -29,6 +88,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
