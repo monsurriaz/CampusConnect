@@ -1,0 +1,71 @@
+@model CampusConnect.Web.UI.Models.Marketplace.MarketplaceBrowseViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Student marketplace";
+    ViewData["PageClass"] = "marketplace-page";
+}
+
+<section class="marketplace-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> THE CAMPUS EXCHANGE</p>
+    <div class="marketplace-heading">
+        <div><h1>Good finds,<br /><span>good campus karma.</span></h1>
+            <p>Pass useful things on to another student. Browse the listings or post something you no longer need.</p></div>
+        @if (User.IsInRole("Student"))
+        {
+            <div class="marketplace-heading__actions">
+                <a class="button button--dark" asp-action="Create">Post an item <span aria-hidden="true">↗</span></a>
+                <a class="marketplace-text-link" asp-action="Mine">Your listings</a>
+            </div>
+        }
+    </div>
+    @if (TempData["StatusMessage"] is string message)
+    { <div class="notice notice--success" role="status">@message</div> }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    { <div class="notice notice--error" role="alert">@errorMessage</div> }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+
+    <form method="get" class="marketplace-filters">
+        <label class="marketplace-search"><span class="visually-hidden">Search listings</span>
+            <input type="search" name="search" value="@Model.Search" placeholder="Search books, calculators, and more" /></label>
+        <label><span class="visually-hidden">Category</span>
+            <select name="category"><option value="">All categories</option>
+                @foreach (var category in Enum.GetValues<MarketplaceCategory>())
+                { <option value="@category" selected="@(Model.Category == category)">@category</option> }
+            </select></label>
+        <button class="button button--dark" type="submit">Find items</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.Category.HasValue)
+        { <a class="marketplace-text-link" asp-action="Index">Clear</a> }
+    </form>
+
+    <div class="marketplace-results-heading"><h2>Available now</h2><span>@Model.Listings.Count.ToString("00") items</span></div>
+    @if (Model.Listings.Count == 0)
+    {
+        <div class="marketplace-empty"><span>Nothing on the shelves yet.</span><p>Try another search or be the first to post an item.</p>
+            <a class="button button--outline" asp-action="Create">Create a listing</a></div>
+    }
+    else
+    {
+        <div class="marketplace-grid">
+            @foreach (var item in Model.Listings)
+            {
+                <article class="marketplace-card">
+                    <a class="marketplace-card__link" asp-action="Details" asp-route-id="@item.Id">
+                        @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
+                        { <img class="marketplace-card__photo" src="@item.ImageUrl" alt="Photo of @item.Title" /> }
+                        else
+                        { <div class="marketplace-card__art" aria-hidden="true"><span>@item.Category.ToString().Substring(0, 1)</span><small>@item.Category</small></div> }
+                        <div class="marketplace-card__body">
+                            <div class="marketplace-card__meta"><span>@item.Category</span><span>@item.Condition</span></div>
+                            <h3>@item.Title</h3>
+                            <p>@(item.Description.Length > 112 ? item.Description[..112] + "…" : item.Description)</p>
+                            <div class="marketplace-card__bottom"><strong>@(item.Price == 0 ? "Free" : $"৳{item.Price:N0}")</strong><span>View item ↗</span></div>
+                        </div>
+                    </a>
+                </article>
+            }
+        </div>
+    }
+    <div class="marketplace-footnote"><span aria-hidden="true">✳</span><p>CampusConnect helps students find each other. Agree on item details and meet safely on campus; payments and delivery are arranged directly between students.</p></div>
+</section>

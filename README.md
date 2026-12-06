@@ -28,6 +28,12 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,
 dotnet user-secrets set "Jwt:SigningKey" "<YOUR_PRIVATE_SIGNING_KEY_AT_LEAST_32_BYTES>" --project src/API/CampusConnect.Web.API
 ```
 
+After pulling a change that adds an EF Core migration, apply it once from the repository root before starting the API:
+
+```sh
+dotnet ef database update --project src/Library/CampusConnect.DataAccess --startup-project src/API/CampusConnect.Web.API --context ApplicationDbContext
+```
+
 ## Run locally
 
 Start Docker Desktop and make sure the SQL Server container is running first. Then open two terminal windows at the repository root.
@@ -54,7 +60,10 @@ The API applies its initial role and permission seed data at startup. Its databa
 - Registration and sign-in through the API, with a browser session in the UI
 - Student verification request submission and personal request history
 - Administrator pending-request queue with approve/reject decisions
+- Student marketplace listings with search, categories, seller contact, and optional photo uploads
 - Permission catalog and role-based permission seeding
 - CampusConnect landing page
 
 Student verification currently records the student ID and optional university email for administrator review. Email verification and sending email notifications are not part of this flow yet.
+
+Marketplace photos are stored under the UI project's `wwwroot/uploads/marketplace` directory for local development. Production deployments should use persistent object storage instead of relying on the application filesystem.

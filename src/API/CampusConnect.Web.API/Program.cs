@@ -83,6 +83,14 @@ builder.Services.AddAuthorization(options =>
         ApplicationPermissions.StudentVerificationReview,
         policy => policy.RequireAuthenticatedUser().AddRequirements(
             new PermissionRequirement(ApplicationPermissions.StudentVerificationReview)));
+    options.AddPolicy(
+        ApplicationPermissions.ListingCreate,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(
+            new PermissionRequirement(ApplicationPermissions.ListingCreate)));
+    options.AddPolicy(
+        ApplicationPermissions.ListingModerate,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(
+            new PermissionRequirement(ApplicationPermissions.ListingModerate)));
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

@@ -1,0 +1,220 @@
+using System.Security.Claims;
+using CampusConnect.Entities.Enums;
+using CampusConnect.Framework.Constants;
+using CampusConnect.Web.UI.Models.Marketplace;
+using CampusConnect.Web.UI.Services;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Hosting;
+
+namespace CampusConnect.Web.UI.Controllers;
+
+[Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
+[Route("marketplace")]
+public sealed class MarketplaceController(
+    MarketplaceApiClient apiClient,
+    IWebHostEnvironment environment) : Controller
+{
+    [HttpGet("", Name = "MarketplaceIndex")]
+    public async Task<IActionResult> Index(string? search, MarketplaceCategory? category, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.BrowseAsync(token, search, category, cancellationToken);
+        return View(new MarketplaceBrowseViewModel
+        {
+            Search = search,
+            Category = category,
+            Listings = result.Value?.Select(ToViewModel).ToArray() ?? [],
+            ErrorMessage = result.Succeeded ? null : string.Join(" ", result.Errors)
+        });
+    }
+
+    [HttpGet("new")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public IActionResult Create() => View("Edit", new MarketplaceListingFormViewModel());
+
+    [HttpPost("new")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Create(MarketplaceListingFormViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return View("Edit", model);
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        model.ImageUrl = await SaveImageAsync(model.ImageFile, cancellationToken);
+        if (!ModelState.IsValid) return View("Edit", model);
+        var result = await apiClient.CreateAsync(token, ToRequest(model), cancellationToken);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors));
+            return View("Edit", model);
+        }
+
+        TempData["StatusMessage"] = "Your listing is live in the marketplace.";
+        return RedirectToAction(nameof(Details), new { id = result.Value!.Id });
+    }
+
+    [HttpGet("{id:int}", Name = "MarketplaceDetails")]
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetAsync(token, id, cancellationToken);
+        if (!result.Succeeded) return NotFound();
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        return View(ToViewModel(result.Value!));
+    }
+
+    [HttpGet("{id:int}/edit")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetAsync(token, id, cancellationToken);
+        if (!result.Succeeded) return NotFound();
+        if (result.Value!.SellerUserId != CurrentUserId()) return Forbid();
+        return View(new MarketplaceListingFormViewModel
+        {
+            Id = result.Value.Id, Title = result.Value.Title, Description = result.Value.Description,
+            Category = result.Value.Category, Condition = result.Value.Condition, Price = result.Value.Price,
+            ImageUrl = result.Value.ImageUrl
+        });
+    }
+
+    [HttpPost("{id:int}/edit")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Edit(int id, MarketplaceListingFormViewModel model, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return View(model);
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        var current = await apiClient.GetAsync(token, id, cancellationToken);
+        if (!current.Succeeded || current.Value!.SellerUserId != CurrentUserId()) return NotFound();
+        var previousImageUrl = current.Value.ImageUrl;
+        model.ImageUrl = previousImageUrl;
+        if (model.ImageFile is not null)
+        {
+            model.ImageUrl = await SaveImageAsync(model.ImageFile, cancellationToken);
+            if (!ModelState.IsValid) return View(model);
+        }
+        var result = await apiClient.UpdateAsync(token, id, ToRequest(model), cancellationToken);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors));
+            return View(model);
+        }
+        if (model.ImageUrl != previousImageUrl) DeleteImage(previousImageUrl);
+        TempData["StatusMessage"] = "Your listing has been updated.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("{id:int}/status")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetStatus(int id, MarketplaceListingStatus status, CancellationToken cancellationToken)
+    {
+        if (status is not (MarketplaceListingStatus.Sold or MarketplaceListingStatus.Removed))
+            return BadRequest();
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.SetStatusAsync(token, id, status, cancellationToken);
+        if (!result.Succeeded) TempData["ErrorMessage"] = string.Join(" ", result.Errors);
+        else TempData["StatusMessage"] = status == MarketplaceListingStatus.Sold
+            ? "The listing is marked as sold." : "The listing has been removed.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet("mine")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Mine(CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetMineAsync(token, cancellationToken);
+        if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
+        return View(result.Value?.Select(ToViewModel).ToArray() ?? []);
+    }
+
+    private string? CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    private static MarketplaceApiRequest ToRequest(MarketplaceListingFormViewModel model) =>
+        new(model.Title, model.Description, model.Category, model.Condition, model.Price, model.ImageUrl);
+
+    private static MarketplaceListingViewModel ToViewModel(MarketplaceApiListing item) => new()
+    {
+        Id = item.Id, SellerUserId = item.SellerUserId, SellerEmail = item.SellerEmail,
+        Title = item.Title, Description = item.Description, Category = item.Category,
+        Condition = item.Condition, Price = item.Price, ImageUrl = item.ImageUrl,
+        Status = item.Status, CreatedAt = item.CreatedAt
+    };
+
+    private async Task<string?> SaveImageAsync(IFormFile? image, CancellationToken cancellationToken)
+    {
+        if (image is null) return null;
+        if (image.Length is <= 0 or > 5 * 1024 * 1024)
+        {
+            ModelState.AddModelError(nameof(MarketplaceListingFormViewModel.ImageFile), "Choose an image no larger than 5 MB.");
+            return null;
+        }
+
+        var header = new byte[12];
+        await using var input = image.OpenReadStream();
+        var bytesRead = 0;
+        while (bytesRead < header.Length)
+        {
+            var read = await input.ReadAsync(header.AsMemory(bytesRead), cancellationToken);
+            if (read == 0) break;
+            bytesRead += read;
+        }
+        var extension = GetImageExtension(header.AsSpan(0, bytesRead));
+        if (extension is null)
+        {
+            ModelState.AddModelError(nameof(MarketplaceListingFormViewModel.ImageFile), "Use a JPEG, PNG, or WebP image.");
+            return null;
+        }
+
+        var fileName = $"{Guid.NewGuid():N}.{extension}";
+        var directory = Path.Combine(environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot"), "uploads", "marketplace");
+        Directory.CreateDirectory(directory);
+        var fullPath = Path.Combine(directory, fileName);
+        input.Position = 0;
+        try
+        {
+            await using (var output = new FileStream(fullPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await input.CopyToAsync(output, cancellationToken);
+            }
+        }
+        catch (IOException)
+        {
+            if (System.IO.File.Exists(fullPath)) System.IO.File.Delete(fullPath);
+            ModelState.AddModelError(nameof(MarketplaceListingFormViewModel.ImageFile), "The photo could not be saved. Please try again.");
+            return null;
+        }
+        return $"/uploads/marketplace/{fileName}";
+    }
+
+    private static string? GetImageExtension(ReadOnlySpan<byte> header)
+    {
+        if (header.Length >= 3 && header[0] == 0xff && header[1] == 0xd8 && header[2] == 0xff) return "jpg";
+        if (header.Length >= 8 && header[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return "png";
+        if (header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header.Slice(8, 4).SequenceEqual("WEBP"u8)) return "webp";
+        return null;
+    }
+
+    private void DeleteImage(string? imageUrl)
+    {
+        const string prefix = "/uploads/marketplace/";
+        if (imageUrl is null || !imageUrl.StartsWith(prefix, StringComparison.Ordinal)) return;
+        var fileName = imageUrl[prefix.Length..];
+        if (fileName != Path.GetFileName(fileName)) return;
+        var root = environment.WebRootPath ?? Path.Combine(environment.ContentRootPath, "wwwroot");
+        var fullPath = Path.Combine(root, "uploads", "marketplace", fileName);
+        if (System.IO.File.Exists(fullPath)) System.IO.File.Delete(fullPath);
+    }
+}

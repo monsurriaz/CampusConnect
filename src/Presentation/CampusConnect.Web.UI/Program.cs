@@ -15,6 +15,10 @@ builder.Services.AddHttpClient<StudentVerificationApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<MarketplaceApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -46,6 +50,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Marketplace photos are added at runtime, so serve files from wwwroot in addition to build-time assets.
+app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
