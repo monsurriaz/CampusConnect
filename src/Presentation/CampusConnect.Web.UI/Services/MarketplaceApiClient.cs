@@ -158,7 +158,9 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         {
             401 => "Your sign-in has expired. Please sign in again.",
             403 => "This action is not available for your account.",
-            _ => "We couldn't complete that request. Please try again."
+            404 => "The API route was not found (404). The API may be running an older build; restart the API and try again.",
+            >= 500 and <= 599 => $"The API returned a server error ({(int)response.StatusCode}). Check the API terminal for the exception details.",
+            var statusCode => $"The API returned an unexpected response ({statusCode}). Please try again."
         };
     }
 }

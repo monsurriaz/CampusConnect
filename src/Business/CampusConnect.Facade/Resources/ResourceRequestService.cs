@@ -12,9 +12,15 @@ public sealed class ResourceRequestService(ApplicationDbContext dbContext) : IRe
         string requesterUserId,
         CancellationToken cancellationToken = default)
     {
-        var rows = await RequestQuery()
-            .Where(row => row.Request.RequesterUserId == requesterUserId)
-            .OrderByDescending(row => row.Request.CreatedAt)
+        var rows = await (
+            from request in dbContext.ResourceRequests.AsNoTracking()
+            join listing in dbContext.MarketplaceListings.AsNoTracking()
+                on request.MarketplaceListingId equals listing.MarketplaceListingId
+            join owner in dbContext.Users.AsNoTracking() on listing.SellerUserId equals owner.Id
+            join requester in dbContext.Users.AsNoTracking() on request.RequesterUserId equals requester.Id
+            where request.RequesterUserId == requesterUserId
+            orderby request.CreatedAt descending
+            select new RequestRow(request, listing, owner.Email!, requester.Email!))
             .ToListAsync(cancellationToken);
         return rows.Select(ToItem).ToArray();
     }
@@ -23,10 +29,15 @@ public sealed class ResourceRequestService(ApplicationDbContext dbContext) : IRe
         string ownerUserId,
         CancellationToken cancellationToken = default)
     {
-        var rows = await RequestQuery()
-            .Where(row => row.Listing.SellerUserId == ownerUserId)
-            .OrderBy(row => row.Request.Status)
-            .ThenByDescending(row => row.Request.CreatedAt)
+        var rows = await (
+            from request in dbContext.ResourceRequests.AsNoTracking()
+            join listing in dbContext.MarketplaceListings.AsNoTracking()
+                on request.MarketplaceListingId equals listing.MarketplaceListingId
+            join owner in dbContext.Users.AsNoTracking() on listing.SellerUserId equals owner.Id
+            join requester in dbContext.Users.AsNoTracking() on request.RequesterUserId equals requester.Id
+            where listing.SellerUserId == ownerUserId
+            orderby request.Status, request.CreatedAt descending
+            select new RequestRow(request, listing, owner.Email!, requester.Email!))
             .ToListAsync(cancellationToken);
         return rows.Select(ToItem).ToArray();
     }
@@ -154,21 +165,19 @@ public sealed class ResourceRequestService(ApplicationDbContext dbContext) : IRe
         return await LoadResultAsync(requestId, cancellationToken);
     }
 
-    private IQueryable<RequestRow> RequestQuery() =>
-        from request in dbContext.ResourceRequests.AsNoTracking()
-        join listing in dbContext.MarketplaceListings.AsNoTracking()
-            on request.MarketplaceListingId equals listing.MarketplaceListingId
-        join owner in dbContext.Users.AsNoTracking() on listing.SellerUserId equals owner.Id
-        join requester in dbContext.Users.AsNoTracking() on request.RequesterUserId equals requester.Id
-        select new RequestRow(request, listing, owner.Email!, requester.Email!);
-
     private async Task<ResourceRequestOperationResult> LoadResultAsync(
         int requestId,
         CancellationToken cancellationToken)
     {
-        var row = await RequestQuery().SingleOrDefaultAsync(
-            item => item.Request.ResourceRequestId == requestId,
-            cancellationToken);
+        var row = await (
+            from request in dbContext.ResourceRequests.AsNoTracking()
+            join listing in dbContext.MarketplaceListings.AsNoTracking()
+                on request.MarketplaceListingId equals listing.MarketplaceListingId
+            join owner in dbContext.Users.AsNoTracking() on listing.SellerUserId equals owner.Id
+            join requester in dbContext.Users.AsNoTracking() on request.RequesterUserId equals requester.Id
+            where request.ResourceRequestId == requestId
+            select new RequestRow(request, listing, owner.Email!, requester.Email!))
+            .SingleOrDefaultAsync(cancellationToken);
         return row is null
             ? new(null, "The request could not be loaded.", NotFound: true)
             : new(ToItem(row), null);
