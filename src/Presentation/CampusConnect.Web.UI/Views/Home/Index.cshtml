@@ -1,8 +1,248 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Your campus, connected";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="home-page">
+    <section class="hero">
+        <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow__dot"></span> THE STUDENT EXCHANGE <span class="eyebrow__index">01 / 04</span></p>
+            <h1>Make campus<br /><span>feel closer.</span></h1>
+            <p class="hero-copy__intro">Find your people. Pass something useful along. Make more of the place you’re already in.</p>
+            <div class="hero-actions">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <div class="signed-in-note"><span class="signed-in-note__dot"></span><span>Signed in as <strong>@User.Identity.Name</strong></span></div>
+                    <a class="button button--dark" href="#spaces">Explore CampusConnect <span class="button__arrow" aria-hidden="true">↘</span></a>
+                }
+                else
+                {
+                    <a class="button button--dark" asp-controller="Auth" asp-action="Register">Find your place <span class="button__arrow" aria-hidden="true">↗</span></a>
+                    <a class="text-link" asp-controller="Auth" asp-action="Login">I already have an account <span aria-hidden="true">→</span></a>
+                }
+            </div>
+            <div class="hero-note"><span class="hero-note__rule"></span><span>A little more connected.<br />A lot more campus.</span></div>
+        </div>
+
+        <div class="campus-art" role="img" aria-label="Illustrated campus map connecting student life, shared resources, and community">
+            <div class="campus-art__topline"><span>THE CAMPUS, IN COMMON</span><span>EST. FOR STUDENTS</span></div>
+            <svg class="campus-map" viewBox="0 0 700 590" fill="none" aria-hidden="true">
+                <path class="map-road map-road--wide" d="M-12 432C105 399 144 515 242 475C336 437 313 337 402 305C488 274 528 335 720 263" />
+                <path class="map-road" d="M87-12C104 106 205 130 207 225C209 320 103 343 151 418" />
+                <path class="map-road" d="M319-24C299 82 370 125 346 214C321 304 233 312 252 410C268 491 354 547 355 620" />
+                <path class="map-road" d="M513-12C470 97 526 164 493 228C453 307 385 340 432 424C479 506 575 490 626 610" />
+                <path class="map-route" d="M31 354C141 350 164 290 257 292C344 294 374 381 461 367C552 353 573 273 686 253" />
+                <path class="map-route map-route--secondary" d="M91 23C170 111 240 108 293 166C346 224 327 287 394 323C469 365 542 340 612 442" />
+                <g class="map-buildings">
+                    <rect x="125" y="70" width="66" height="42" rx="7" transform="rotate(-9 125 70)" />
+                    <rect x="235" y="54" width="45" height="66" rx="7" transform="rotate(11 235 54)" />
+                    <rect x="389" y="86" width="72" height="40" rx="7" transform="rotate(-8 389 86)" />
+                    <rect x="544" y="106" width="47" height="62" rx="7" transform="rotate(13 544 106)" />
+                    <rect x="64" y="193" width="59" height="48" rx="7" transform="rotate(8 64 193)" />
+                    <rect x="162" y="213" width="79" height="43" rx="7" transform="rotate(-12 162 213)" />
+                    <rect x="427" y="188" width="54" height="74" rx="7" transform="rotate(10 427 188)" />
+                    <rect x="553" y="217" width="79" height="44" rx="7" transform="rotate(-8 553 217)" />
+                    <rect x="71" y="295" width="60" height="66" rx="7" transform="rotate(-7 71 295)" />
+                    <rect x="545" y="371" width="66" height="47" rx="7" transform="rotate(10 545 371)" />
+                    <rect x="179" y="383" width="54" height="72" rx="7" transform="rotate(7 179 383)" />
+                    <rect x="337" y="429" width="73" height="45" rx="7" transform="rotate(-9 337 429)" />
+                    <rect x="458" y="462" width="54" height="68" rx="7" transform="rotate(8 458 462)" />
+                </g>
+                <g class="map-green">
+                    <circle cx="316" cy="83" r="31" /><circle cx="65" cy="123" r="19" /><circle cx="622" cy="74" r="24" />
+                    <circle cx="296" cy="361" r="21" /><circle cx="486" cy="454" r="18" /><circle cx="99" cy="466" r="27" />
+                    <circle cx="631" cy="324" r="15" /><circle cx="392" cy="522" r="13" />
+                </g>
+                <g class="map-labels">
+                    <text x="268" y="287">NORTH QUAD</text><text x="469" y="150">THE COMMON</text><text x="27" y="270">LIBRARY WALK</text>
+                </g>
+                <circle class="map-pin-halo" cx="365" cy="299" r="23" />
+                <circle class="map-pin" cx="365" cy="299" r="8" />
+            </svg>
+            <div class="campus-tag campus-tag--one"><span class="campus-tag__index">01</span><span>Find your people</span><span aria-hidden="true">↗</span></div>
+            <div class="campus-tag campus-tag--two"><span class="campus-tag__index">02</span><span>Share what you can</span><span aria-hidden="true">↗</span></div>
+            <div class="campus-art__caption"><span class="caption-mark">✳</span><span>Good things happen<br />in the spaces between.</span></div>
+        </div>
+        <div class="hero-index-rail" aria-hidden="true"><span>01</span><span></span><span>04</span></div>
+    </section>
+
+    <section class="intro-strip">
+        <p class="eyebrow">A MORE HUMAN CAMPUS</p>
+        <p>Campus life isn’t only what happens in class. It’s the people you meet, the things you share, and the small moments that make the place yours.</p>
+        <span class="intro-strip__stamp">CC<br />01</span>
+    </section>
+
+    <section class="ecosystem-section" id="spaces">
+        <div class="ecosystem-heading">
+            <div>
+                <p class="eyebrow">THE CAMPUS EXCHANGE · SIX WAYS TO CONNECT</p>
+                <h2>Made for the<br /><em>whole</em> campus.</h2>
+            </div>
+            <p>Useful things, familiar faces, and chances to help each other—all in one student-first place.</p>
+        </div>
+        <div class="ecosystem-grid">
+            <article class="ecosystem-card ecosystem-card--market">
+                <div class="ecosystem-card__top"><span>01 / MARKETPLACE</span><span aria-hidden="true">↗</span></div>
+                <div class="ecosystem-art ecosystem-art--market" aria-hidden="true"><span class="art-book art-book--one"></span><span class="art-book art-book--two"></span><span class="art-book art-book--three"></span><span class="art-spark art-spark--market">✳</span><span class="art-caption">PASS IT ON</span></div>
+                <h3>Good things<br />go around.</h3>
+                <p>Buy, sell, or pass along books, tools, and everyday things students can use.</p>
+                <span class="ecosystem-card__tag">BUY · SELL · SHARE</span>
+            </article>
+            <article class="ecosystem-card ecosystem-card--lost">
+                <div class="ecosystem-card__top"><span>02 / LOST &amp; FOUND</span><span aria-hidden="true">↗</span></div>
+                <div class="ecosystem-art ecosystem-art--lost" aria-hidden="true"><span class="lost-route"></span><span class="lost-pin"><i></i></span><span class="lost-label lost-label--one">LIBRARY</span><span class="lost-label lost-label--two">FOUND</span><span class="lost-object">ID</span></div>
+                <h3>Help it find<br />its way home.</h3>
+                <p>Share lost and found reports that help reunite people with what matters to them.</p>
+                <span class="ecosystem-card__tag">LOST · FOUND · RETURNED</span>
+            </article>
+            <article class="ecosystem-card ecosystem-card--borrow">
+                <div class="ecosystem-card__top"><span>03 / BORROW &amp; LEND</span><span aria-hidden="true">↗</span></div>
+                <div class="ecosystem-art ecosystem-art--borrow" aria-hidden="true"><span class="borrow-ring borrow-ring--one"></span><span class="borrow-ring borrow-ring--two"></span><span class="borrow-tool">↔</span><span class="borrow-caption">USE IT<br />TOGETHER</span></div>
+                <h3>Need it for<br />a little while?</h3>
+                <p>Borrow or lend useful resources and make more of what’s already on campus.</p>
+                <span class="ecosystem-card__tag">RESOURCES · RENTALS</span>
+            </article>
+            <article class="ecosystem-card ecosystem-card--study">
+                <div class="ecosystem-card__top"><span>04 / STUDY &amp; PROJECTS</span><span aria-hidden="true">↗</span></div>
+                <div class="ecosystem-art ecosystem-art--study" aria-hidden="true"><span class="study-orbit study-orbit--one"></span><span class="study-orbit study-orbit--two"></span><span class="study-person study-person--one">A</span><span class="study-person study-person--two">B</span><span class="study-person study-person--three">C</span><span class="study-center">SAME<br />GOAL</span></div>
+                <h3>Make progress<br />together.</h3>
+                <p>Find study partners, form a group, or meet teammates for a project.</p>
+                <span class="ecosystem-card__tag">STUDY · BUILD · LEARN</span>
+            </article>
+            <article class="ecosystem-card ecosystem-card--services">
+                <div class="ecosystem-card__top"><span>05 / SKILLS &amp; SUPPORT</span><span aria-hidden="true">↗</span></div>
+                <div class="ecosystem-art ecosystem-art--services" aria-hidden="true"><span class="skill-note skill-note--one">TUTORING <i>01</i></span><span class="skill-note skill-note--two">DESIGN <i>02</i></span><span class="skill-note skill-note--three">A HAND <i>03</i></span><span class="skill-stamp">STUDENT<br />SKILLS</span></div>
+                <h3>What you know<br />can help.</h3>
+                <p>Find peer tutors, student services, and a hand with the things you’re working on.</p>
+                <span class="ecosystem-card__tag">TUTORING · SERVICES · HELP</span>
+            </article>
+            <article class="ecosystem-card ecosystem-card--events">
+                <div class="ecosystem-card__top"><span>06 / CAMPUS LIFE</span><span aria-hidden="true">↗</span></div>
+                <div class="ecosystem-art ecosystem-art--events" aria-hidden="true"><span class="event-ticket"><small>ON CAMPUS</small><strong>Show up<br />for more.</strong><i>✳</i></span><span class="event-dot event-dot--one"></span><span class="event-dot event-dot--two"></span></div>
+                <h3>There’s more<br />going on.</h3>
+                <p>Discover student events, workshops, opportunities, and things worth showing up for.</p>
+                <span class="ecosystem-card__tag">EVENTS · OPPORTUNITIES</span>
+            </article>
+        </div>
+        <p class="ecosystem-footnote"><span>✳</span> CampusConnect is being built around these real student needs. New spaces will appear as they’re ready.</p>
+    </section>
+
+    <section class="exchange-loop" id="exchange">
+        <div class="exchange-loop__intro">
+            <p class="eyebrow eyebrow--light">A TWO-WAY CAMPUS</p>
+            <h2>Something to find.<br /><em>Something to offer.</em></h2>
+            <p>Campus gets more useful when it’s easy to ask, share, and meet in the middle.</p>
+        </div>
+        <div class="exchange-loop__columns">
+            <article class="exchange-panel exchange-panel--need">
+                <div class="exchange-panel__top"><span>WHEN YOU NEED A HAND</span><span>01</span></div>
+                <h3>Start with what<br />you’re looking for.</h3>
+                <ul>
+                    <li><span>01</span><div><strong>Something useful</strong><p>Find a book, borrow a calculator, or see what students are sharing.</p></div></li>
+                    <li><span>02</span><div><strong>A little know-how</strong><p>Look for a peer tutor, student service, or a helpful answer.</p></div></li>
+                    <li><span>03</span><div><strong>Your people</strong><p>Meet classmates for a study session, project, or campus event.</p></div></li>
+                </ul>
+            </article>
+            <article class="exchange-panel exchange-panel--offer">
+                <div class="exchange-panel__top"><span>WHEN YOU HAVE SOMETHING TO SHARE</span><span>02</span></div>
+                <h3>Bring what<br />you can give.</h3>
+                <ul>
+                    <li><span>01</span><div><strong>Pass it along</strong><p>List a book or lend something that could help another student.</p></div></li>
+                    <li><span>02</span><div><strong>Share what you know</strong><p>Offer tutoring, a useful skill, or support with a student project.</p></div></li>
+                    <li><span>03</span><div><strong>Help something get home</strong><p>Post a found item and give its owner a way to find it.</p></div></li>
+                </ul>
+            </article>
+        </div>
+        <p class="exchange-loop__note"><span aria-hidden="true">↔</span> One community, with room to ask and room to give.</p>
+    </section>
+
+    <section class="campus-moments">
+        <div class="campus-moments__heading">
+            <div>
+                <p class="eyebrow">A FEW WAYS A DAY CAN TURN AROUND</p>
+                <h2>Small moments.<br /><em>More connected.</em></h2>
+            </div>
+            <p class="campus-moments__disclaimer">Example journeys · Illustrations of experiences planned for CampusConnect.</p>
+        </div>
+        <div class="moment-grid">
+            <article class="moment-card moment-card--book">
+                <span class="moment-card__index">01 — SHARE</span>
+                <div class="moment-card__visual" aria-hidden="true"><span class="moment-book"></span><span class="moment-book moment-book--back"></span><span class="moment-arrow">↗</span></div>
+                <p class="moment-card__kicker">A TEXTBOOK CHANGES HANDS</p>
+                <h3>The next student<br />gets a better start.</h3>
+                <p class="moment-card__copy">A book that’s finished its first semester can become exactly what another student needs for theirs.</p>
+                <div class="moment-card__path"><span>LIST IT</span><i></i><span>PASS IT ON</span><i></i><span>KEEP LEARNING</span></div>
+            </article>
+            <article class="moment-card moment-card--study">
+                <span class="moment-card__index">02 — COLLABORATE</span>
+                <div class="moment-card__visual" aria-hidden="true"><span class="moment-orbit"></span><span class="moment-person moment-person--one">A</span><span class="moment-person moment-person--two">B</span><span class="moment-person moment-person--three">C</span><span class="moment-center">ONE<br />PROJECT</span></div>
+                <p class="moment-card__kicker">A PROJECT NEEDS ONE MORE PERSON</p>
+                <h3>A shared goal<br />finds a team.</h3>
+                <p class="moment-card__copy">A student shares the skills they need; classmates who want to build something together can find the opening.</p>
+                <div class="moment-card__path"><span>POST A NEED</span><i></i><span>MEET A TEAM</span><i></i><span>MAKE IT</span></div>
+            </article>
+            <article class="moment-card moment-card--found">
+                <span class="moment-card__index">03 — RECONNECT</span>
+                <div class="moment-card__visual" aria-hidden="true"><span class="moment-mapline"></span><span class="moment-location"><i></i></span><span class="moment-found-card">FOUND<br /><small>NEAR THE LIBRARY</small></span><span class="moment-spark">✳</span></div>
+                <p class="moment-card__kicker">SOMETHING IMPORTANT IS FOUND</p>
+                <h3>A small post<br />closes the loop.</h3>
+                <p class="moment-card__copy">A clear location and description help turn a found item into a chance to reconnect with its owner.</p>
+                <div class="moment-card__path"><span>REPORT IT</span><i></i><span>FIND THE OWNER</span><i></i><span>RETURN IT</span></div>
+            </article>
+        </div>
+    </section>
+
+    <section class="campus-principles">
+        <div class="campus-principles__heading">
+            <p class="eyebrow eyebrow--light">A CLEAR PLACE IN CAMPUS LIFE</p>
+            <h2>Useful by nature.<br /><em>Student by design.</em></h2>
+            <p>CampusConnect is for what students do for each other beyond class: sharing resources, finding support, working together, and making campus feel like a community.</p>
+        </div>
+        <div class="principle-list">
+            <article><span>01</span><div><h3>Student to student</h3><p>People sharing, teaching, borrowing, and collaborating with one another.</p></div><span class="principle-mark" aria-hidden="true">↗</span></article>
+            <article><span>02</span><div><h3>Focused on everyday needs</h3><p>Resources, services, help, lost and found, and the things that make a week easier.</p></div><span class="principle-mark" aria-hidden="true">↗</span></article>
+            <article><span>03</span><div><h3>Campus life, beyond class</h3><p>Community, shared resources, and student opportunities sit at the center of the experience.</p></div><span class="principle-mark" aria-hidden="true">↗</span></article>
+        </div>
+    </section>
+
+    <section class="trust-section" id="about">
+        <div class="trust-section__heading">
+            <p class="eyebrow">COMMUNITY, WITH A LITTLE MORE TRUST</p>
+            <h2>Built for students.<br /><em>Grounded in campus.</em></h2>
+        </div>
+        <div class="trust-section__body">
+            <p>CampusConnect is for the everyday exchange between students: a useful resource, a shared idea, a familiar face when you need one.</p>
+            <div class="trust-steps">
+                <div><span>01</span><p>Create your account</p></div>
+                <div><span>02</span><p>Request student verification</p></div>
+                <div><span>03</span><p>Receive your verification decision</p></div>
+            </div>
+            @if (User.IsInRole("Student"))
+            {
+                <a class="text-link" asp-route="StudentVerificationIndex">Check your verification <span aria-hidden="true">→</span></a>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="text-link" asp-controller="Auth" asp-action="Register">Start with an account <span aria-hidden="true">→</span></a>
+            }
+            else if (User.IsInRole("Administrator"))
+            {
+                <a class="text-link" asp-route="AdminVerificationsIndex">Review student requests <span aria-hidden="true">→</span></a>
+            }
+        </div>
+    </section>
+
+    <section class="closing-note">
+        <p class="eyebrow eyebrow--light">A STUDENT SPACE, BY DESIGN</p>
+        <h2>Make the most<br />of <em>where you are.</em></h2>
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a class="button button--lime" asp-controller="Auth" asp-action="Register">Create your account <span class="button__arrow" aria-hidden="true">↗</span></a>
+        }
+        else
+        {
+            <span class="closing-note__signed">You’re already part of the campus.</span>
+        }
+        <span class="closing-note__asterisk" aria-hidden="true">✳</span>
+    </section>
 </div>

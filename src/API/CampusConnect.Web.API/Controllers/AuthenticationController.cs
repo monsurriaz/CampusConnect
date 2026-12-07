@@ -21,6 +21,8 @@ public sealed class AuthenticationController(
         var result = await authenticationService.RegisterAsync(
             request.Email,
             request.Password,
+            request.FirstName,
+            request.LastName,
             cancellationToken);
 
         if (!result.Succeeded)

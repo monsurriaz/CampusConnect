@@ -1,0 +1,50 @@
+@model CampusConnect.Web.UI.Models.Resources.ResourceOfferFormViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Offer a resource";
+    ViewData["PageClass"] = "marketplace-page";
+}
+<section class="marketplace-form-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to resources</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> RESOURCE SHARING</p>
+    <h1>Make useful things<br />go further.</h1>
+    <p class="marketplace-form-intro">Choose whether students can borrow it, rent it, or either. An admin reviews each offer before it becomes visible.</p>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <form asp-action="Create" method="post" class="marketplace-form" id="resource-offer-form">
+        <div class="form-field"><label asp-for="Title"></label><input asp-for="Title" maxlength="120" placeholder="e.g. Casio scientific calculator" /><span asp-validation-for="Title" class="field-error"></span></div>
+        <div class="marketplace-form__row">
+            <div class="form-field"><label asp-for="Category"></label><select asp-for="Category" asp-items="Html.GetEnumSelectList<MarketplaceCategory>()"></select></div>
+            <div class="form-field"><label asp-for="Condition"></label><select asp-for="Condition" asp-items="Html.GetEnumSelectList<ItemCondition>()"></select></div>
+        </div>
+        <div class="form-field"><label asp-for="Mode">How can students use it?</label>
+            <select asp-for="Mode" id="resource-mode">
+                <option value="Borrow">Borrow only</option>
+                <option value="Rent">Rent only</option>
+                <option value="BorrowOrRent">Borrow or rent</option>
+            </select>
+            <span asp-validation-for="Mode" class="field-error"></span>
+        </div>
+        <div class="form-field" id="daily-rate-field"><label asp-for="DailyRentalRate"></label><div class="marketplace-price-field"><span>৳</span><input asp-for="DailyRentalRate" type="number" min="0.01" max="999999999" step="0.01" placeholder="e.g. 100" /></div><span asp-validation-for="DailyRentalRate" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Description"></label><textarea asp-for="Description" rows="5" maxlength="3000" placeholder="Describe the resource and any borrowing or rental conditions."></textarea><span asp-validation-for="Description" class="field-error"></span></div>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Submit for admin review ↗</button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>
+    </form>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const mode = document.getElementById('resource-mode');
+            const rate = document.getElementById('daily-rate-field');
+            const input = document.getElementById('DailyRentalRate');
+            const update = () => {
+                const needsRate = mode.value === 'Rent' || mode.value === 'BorrowOrRent';
+                rate.hidden = !needsRate;
+                input.required = needsRate;
+                if (!needsRate) input.value = '';
+            };
+            mode.addEventListener('change', update);
+            update();
+        })();
+    </script>
+}

@@ -9,4 +9,8 @@ public static class ApplicationPermissions
     public const string ListingModerate = "Listing.Moderate";
     public const string UserManage = "User.Manage";
     public const string PermissionManage = "Permission.Manage";
+    public const string ResourceView = "Resource.View";
+    public const string ResourceCreate = "Resource.Create";
+    public const string ResourceRequest = "Resource.Request";
+    public const string ResourceManageRequests = "Resource.ManageRequests";
 }

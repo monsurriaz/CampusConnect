@@ -1,0 +1,33 @@
+@model CampusConnect.Web.UI.Models.StudentProfiles.StudentProfileEditViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Edit student profile";
+    ViewData["PageClass"] = "profile-page";
+}
+<section class="profile-edit-wrap">
+    <a class="marketplace-back-link" asp-action="Mine">← Back to your profile</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> STUDENT PROFILE</p>
+    <h1>Make it<br /><span>yours.</span></h1>
+    <p class="profile-edit-intro">Share the details that help other students know who you are. Only signed-in CampusConnect users can view this profile.</p>
+    @if (ViewData["ServiceError"] is string serviceError) { <div class="notice notice--error" role="alert">@serviceError</div> }
+    <form asp-action="Edit" method="post" enctype="multipart/form-data" class="profile-edit-form">
+        <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+        <div class="profile-edit-form__names">
+            <div class="form-field"><label asp-for="FirstName"></label><input asp-for="FirstName" autocomplete="given-name" /><span asp-validation-for="FirstName" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="LastName"></label><input asp-for="LastName" autocomplete="family-name" /><span asp-validation-for="LastName" class="field-error"></span></div>
+        </div>
+        <div class="profile-edit-form__names">
+            <div class="form-field"><label asp-for="Department"></label><input asp-for="Department" placeholder="e.g. Computer Science" /><span asp-validation-for="Department" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="Program"></label><input asp-for="Program" placeholder="e.g. BSc in Computer Science" /><span asp-validation-for="Program" class="field-error"></span></div>
+        </div>
+        <div class="form-field"><label asp-for="AcademicBatch"></label><input asp-for="AcademicBatch" placeholder="e.g. 2024–2028" /><span asp-validation-for="AcademicBatch" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Bio"></label><textarea asp-for="Bio" rows="5" placeholder="What are you studying? What are you interested in?" maxlength="1000"></textarea><span asp-validation-for="Bio" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Photo"></label><input asp-for="Photo" type="file" accept="image/jpeg,image/png,image/webp" /><small>JPEG, PNG, or WebP · up to 5 MB</small><span asp-validation-for="Photo" class="field-error"></span>
+            @if (!string.IsNullOrWhiteSpace(Model.ProfileImageUrl)) { <img class="profile-edit-preview" src="@Model.ProfileImageUrl" alt="Current profile photo" /> }
+        </div>
+        <input asp-for="ProfileImageUrl" type="hidden" />
+        <div class="profile-edit-form__actions"><button class="button button--dark" type="submit">Save profile ↗</button><a class="marketplace-text-link" asp-action="Mine">Cancel</a></div>
+        <p class="profile-privacy-note">Your email, student ID, and verification documents are not shown on this profile.</p>
+    </form>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

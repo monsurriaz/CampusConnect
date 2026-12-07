@@ -1,0 +1,83 @@
+@model CampusConnect.Web.UI.Models.Resources.ResourceRequestPageViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Request resource";
+    ViewData["PageClass"] = "marketplace-page";
+    var offer = Model.Offer;
+    var canBorrow = offer.Mode is MarketplaceListingMode.Borrow or MarketplaceListingMode.BorrowOrRent;
+    var canRent = offer.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;
+}
+<section class="marketplace-form-wrap">
+    <a class="marketplace-back-link" asp-action="Details" asp-route-id="@offer.Id">← Back to @offer.Title</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> REQUEST A RESOURCE</p>
+    <h1>Choose your<br />dates and option.</h1>
+    <div class="resource-request-offer"><strong>@offer.Title</strong><span>@(offer.Mode == MarketplaceListingMode.Borrow ? "Free to borrow" : $"৳{offer.DailyRentalRate:N2} / day")</span></div>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <form asp-action="RequestResource" asp-route-id="@offer.Id" method="post" class="marketplace-form" id="resource-request-form" data-daily-rate="@offer.DailyRentalRate">
+        <input asp-for="Form.ListingId" type="hidden" value="@offer.Id" />
+        @if (canBorrow && canRent)
+        {
+            <div class="form-field"><label asp-for="Form.Kind">Request type</label><select asp-for="Form.Kind" id="request-kind"><option value="Borrow">Borrow free</option><option value="Rent">Rent</option></select><span asp-validation-for="Form.Kind" class="field-error"></span></div>
+        }
+        else
+        {
+            var onlyKind = canRent ? ResourceRequestKind.Rent : ResourceRequestKind.Borrow;
+            <input type="hidden" name="Form.Kind" value="@onlyKind" />
+            <p class="resource-mode-note">Request type: @onlyKind</p>
+        }
+        <div class="marketplace-form__row">
+            <div class="form-field"><label asp-for="Form.StartDate"></label><input asp-for="Form.StartDate" type="date" /><span asp-validation-for="Form.StartDate" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="Form.EndDate"></label><input asp-for="Form.EndDate" type="date" /><span asp-validation-for="Form.EndDate" class="field-error"></span></div>
+        </div>
+        @if (canRent)
+        {
+            <div class="resource-payment-fields" id="payment-fields">
+                <div class="form-field"><label asp-for="Form.PaymentMethod"></label><select asp-for="Form.PaymentMethod"><option value="">Choose how you will pay the owner</option><option value="Cash">Cash</option><option value="Bkash">bKash</option><option value="Nagad">Nagad</option><option value="Rocket">Rocket</option><option value="OtherMfs">Other MFS</option></select><span asp-validation-for="Form.PaymentMethod" class="field-error"></span></div>
+                <div class="form-field" id="transaction-field"><label asp-for="Form.PaymentTransactionId"></label><input asp-for="Form.PaymentTransactionId" maxlength="100" placeholder="Enter the MFS reference" /><span asp-validation-for="Form.PaymentTransactionId" class="field-error"></span></div>
+                <p class="resource-payment-disclaimer">CampusConnect does not process or verify payments. If you choose an MFS provider, enter the transaction reference after paying the owner. The owner checks it manually before accepting the request.</p>
+            </div>
+        }
+        <div class="form-field"><label asp-for="Form.Message"></label><textarea asp-for="Form.Message" rows="3" maxlength="500" placeholder="Tell the owner when you need it or ask a question."></textarea><span asp-validation-for="Form.Message" class="field-error"></span></div>
+        <p class="resource-quote" id="resource-quote" data-rate="@offer.DailyRentalRate">Rental total: <strong>select dates</strong> <small>(calendar days, including start and return dates)</small></p>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Send request to owner ↗</button><a class="marketplace-text-link" asp-action="Details" asp-route-id="@offer.Id">Cancel</a></div>
+    </form>
+</section>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const kind = document.getElementById('request-kind');
+            const payment = document.getElementById('payment-fields');
+            const method = document.getElementById('Form_PaymentMethod');
+            const transaction = document.getElementById('transaction-field');
+            const transactionInput = document.getElementById('Form_PaymentTransactionId');
+            const form = document.getElementById('resource-request-form');
+            const quote = document.getElementById('resource-quote');
+            const start = document.getElementById('Form_StartDate');
+            const end = document.getElementById('Form_EndDate');
+            const isRent = () => kind ? kind.value === 'Rent' : @((!canBorrow && canRent).ToString().ToLowerInvariant());
+            const update = () => {
+                if (payment) payment.hidden = !isRent();
+                const isMfs = isRent() && method && method.value && method.value !== 'Cash';
+                if (transaction) transaction.hidden = !isMfs;
+                if (transactionInput) transactionInput.required = Boolean(isMfs);
+                if (quote) {
+                    const startDate = start.value ? new Date(start.value + 'T00:00:00') : null;
+                    const endDate = end.value ? new Date(end.value + 'T00:00:00') : null;
+                    const days = startDate && endDate ? Math.round((endDate - startDate) / 86400000) + 1 : 0;
+                    const rate = Number(quote.dataset.rate);
+                    quote.hidden = !isRent();
+                    quote.querySelector('strong').textContent = days > 0 && endDate >= startDate
+                        ? '৳' + (days * rate).toLocaleString('en-BD', { maximumFractionDigits: 2 })
+                        : 'select valid dates';
+                }
+            };
+            kind?.addEventListener('change', update);
+            method?.addEventListener('change', update);
+            start?.addEventListener('change', update);
+            end?.addEventListener('change', update);
+            update();
+        })();
+    </script>
+}

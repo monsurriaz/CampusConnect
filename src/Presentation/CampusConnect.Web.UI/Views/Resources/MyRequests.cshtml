@@ -1,0 +1,36 @@
+@model IReadOnlyList<CampusConnect.Web.UI.Models.Resources.ResourceRequestApiItem>
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Your resource requests";
+    ViewData["PageClass"] = "marketplace-page";
+}
+<section class="marketplace-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to resources</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> REQUEST HISTORY</p>
+    <div class="marketplace-results-heading"><h1>Your requests</h1><a class="marketplace-text-link" asp-action="Inbox">Request inbox →</a></div>
+    @if (ViewData["StatusMessage"] is string statusMessage) { <div class="notice notice--success" role="status">@statusMessage</div> }
+    @if (ViewData["ServiceError"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
+    @if (Model.Count == 0 && ViewData["ServiceError"] is null) { <div class="marketplace-empty"><span>No requests yet.</span><p>When you request a resource, its status will show here.</p><a class="button button--outline" asp-action="Index">Browse resources</a></div> }
+    else if (Model.Count > 0)
+    {
+        <div class="resource-request-list">
+            @foreach (var request in Model)
+            {
+                <article class="resource-request-card">
+                    <div class="resource-request-card__top"><div><span class="marketplace-card__meta">@request.Kind request</span><h2>@request.ListingTitle</h2></div><span class="marketplace-status marketplace-status--@request.Status.ToString().ToLowerInvariant()">@request.Status</span></div>
+                    <p>@request.StartDate.ToString("MMM d, yyyy") – @request.EndDate.ToString("MMM d, yyyy") · Owner: @request.OwnerEmail</p>
+                    @if (request.Kind == ResourceRequestKind.Rent)
+                    {
+                        <p><strong>Total: ৳@request.TotalAmount?.ToString("N2")</strong> · @request.PaymentMethod</p>
+                        @if (request.PaymentMethod != ResourcePaymentMethod.Cash)
+                        { <p>MFS reference: <code>@request.PaymentTransactionId</code> <span class="resource-payment-unverified">(not verified by CampusConnect)</span></p> }
+                    }
+                    @if (!string.IsNullOrWhiteSpace(request.Message)) { <p class="resource-request-card__note">Your note: @request.Message</p> }
+                    @if (!string.IsNullOrWhiteSpace(request.DecisionNote)) { <p class="resource-request-card__decision">Owner’s note: @request.DecisionNote</p> }
+                    @if (request.Status == ResourceRequestStatus.Accepted) { <p class="resource-mode-note">Your dates are reserved. Coordinate pickup and return directly with the owner.</p> }
+                </article>
+            }
+        </div>
+    }
+</section>

@@ -1,0 +1,68 @@
+@model CampusConnect.Web.UI.Models.Dashboard.AdministratorDashboardViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Administrator dashboard";
+    ViewData["PageClass"] = "dashboard-page";
+    var verificationCount = Model.PendingVerifications.Count;
+    var listingCount = Model.PendingListings.Count;
+    var openCount = verificationCount + listingCount;
+    var verificationShare = openCount == 0 ? 0 : (int)Math.Round(verificationCount * 100.0 / openCount);
+    var listingShare = openCount == 0 ? 0 : 100 - verificationShare;
+    var maxQueue = Math.Max(1, Math.Max(verificationCount, listingCount));
+    var verificationBar = verificationCount * 100 / maxQueue;
+    var listingBar = listingCount * 100 / maxQueue;
+}
+<section class="dashboard-wrap">
+    <div class="dashboard-welcome dashboard-welcome--admin">
+        <div><p class="eyebrow"><span class="eyebrow__dot"></span> CAMPUSCONNECT / ADMINISTRATION</p><h1>Good to see you,<br /><span>@User.Identity?.Name?.Split('@')[0].</span></h1><p>Review what needs attention and keep the campus community moving.</p></div>
+        <div class="dashboard-welcome__badge"><span>ADMIN</span><strong>All the work,<br />in one place.</strong><i aria-hidden="true">✳</i></div>
+    </div>
+    @if (Model.Errors.Count > 0) { <div class="notice notice--error" role="alert">Some dashboard information could not load: @string.Join(" ", Model.Errors)</div> }
+    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>Needs your attention</h2></div><span>LIVE QUEUES</span></div>
+    <div class="dashboard-metrics">
+        <a class="dashboard-metric dashboard-metric--olive" asp-route="AdminVerificationsIndex"><span>Student verifications</span><strong>@Model.PendingVerifications.Count.ToString("00")</strong><small>Waiting for review <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--clay" asp-route="AdminMarketplaceListingsIndex"><span>Marketplace offers</span><strong>@Model.PendingListings.Count.ToString("00")</strong><small>Waiting for approval <b>↗</b></small></a>
+        <article class="dashboard-metric dashboard-metric--paper"><span>Admin workspaces</span><strong>04</strong><small>People, listings, and community tools</small></article>
+    </div>
+
+    <div class="dashboard-analytics">
+        <article class="dashboard-chart-card dashboard-chart-card--donut">
+            <div class="dashboard-chart-card__heading"><div><p class="eyebrow">LIVE SNAPSHOT</p><h2>Review queue mix</h2></div><span>NOW</span></div>
+            <div class="dashboard-donut-row">
+                <div class="dashboard-donut" role="img" aria-label="@verificationCount pending student verifications and @listingCount marketplace listings" style="--verification-share:@(verificationShare)%;--listing-share:@(listingShare)%"><div><strong>@openCount.ToString("00")</strong><span>open items</span></div></div>
+                <div class="dashboard-chart-legend"><span><i class="dashboard-chart-legend__swatch dashboard-chart-legend__swatch--olive"></i><span>Student verification</span><strong>@verificationCount</strong></span><span><i class="dashboard-chart-legend__swatch dashboard-chart-legend__swatch--clay"></i><span>Listing approval</span><strong>@listingCount</strong></span></div>
+            </div>
+            <p class="dashboard-chart-note">Shows the current items waiting in both review queues.</p>
+        </article>
+        <article class="dashboard-chart-card">
+            <div class="dashboard-chart-card__heading"><div><p class="eyebrow">WORKLOAD</p><h2>Items to review</h2></div><span>BY QUEUE</span></div>
+            <div class="dashboard-bar-chart" role="img" aria-label="Pending student verifications: @verificationCount. Pending listings: @listingCount.">
+                <div class="dashboard-bar-row"><div><span>Student verifications</span><strong>@verificationCount</strong></div><div class="dashboard-bar-track"><span class="dashboard-bar-fill dashboard-bar-fill--olive" style="--bar-width:@(verificationBar)%"></span></div></div>
+                <div class="dashboard-bar-row"><div><span>Listing approvals</span><strong>@listingCount</strong></div><div class="dashboard-bar-track"><span class="dashboard-bar-fill dashboard-bar-fill--clay" style="--bar-width:@(listingBar)%"></span></div></div>
+            </div>
+            <p class="dashboard-chart-note">Bars compare current queue sizes; they update as reviews are completed.</p>
+        </article>
+    </div>
+
+    <div class="dashboard-section-heading dashboard-section-heading--spaced"><div><p class="eyebrow">WORKSPACES</p><h2>Pick up where you need to</h2></div><span>ADMIN TOOLS</span></div>
+    <div class="dashboard-workspaces">
+        <a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminVerificationsIndex"><span class="dashboard-workspace__index">01 / PEOPLE</span><span class="dashboard-workspace__icon">↗</span><h3>Student<br />verification</h3><p>Check submissions and approve eligible students.</p><strong>Open review queue <span>↗</span></strong></a>
+        <a class="dashboard-workspace dashboard-workspace--market" asp-route="AdminMarketplaceListingsIndex"><span class="dashboard-workspace__index">02 / MARKETPLACE</span><span class="dashboard-workspace__icon">↗</span><h3>Listing<br />approval</h3><p>Review sale, borrowing, and rental offers before they go live.</p><strong>Review listings <span>↗</span></strong></a>
+        <a class="dashboard-workspace dashboard-workspace--browse" asp-route="MarketplaceIndex"><span class="dashboard-workspace__index">03 / COMMUNITY</span><span class="dashboard-workspace__icon">↗</span><h3>Explore the<br />marketplace</h3><p>See what students have shared with the campus.</p><strong>Browse marketplace <span>↗</span></strong></a>
+        <a class="dashboard-workspace dashboard-workspace--browse" asp-route="ResourcesIndex"><span class="dashboard-workspace__index">04 / RESOURCE SHARE</span><span class="dashboard-workspace__icon">↗</span><h3>Borrow &amp; rent<br />resources</h3><p>Browse approved resources and see the student exchange space.</p><strong>Explore resources <span>↗</span></strong></a>
+    </div>
+
+    <div class="dashboard-queue-preview">
+        <div class="dashboard-queue-preview__heading"><div><p class="eyebrow">UP NEXT</p><h2>Review snapshot</h2></div><span>@(Model.PendingVerifications.Count + Model.PendingListings.Count) items</span></div>
+        <div class="dashboard-queue-preview__columns">
+            <div><h3>Student verifications <a asp-route="AdminVerificationsIndex">View queue ↗</a></h3>
+                @if (Model.PendingVerifications.Count == 0) { <p class="dashboard-quiet">No student requests are waiting.</p> }
+                else { @foreach (var item in Model.PendingVerifications.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot"></span><div><strong>@(item.Email ?? item.UniversityEmail ?? "Student request")</strong><small>ID @item.StudentIdNumber · @item.SubmittedAt.ToLocalTime().ToString("MMM d")</small></div></div> } }
+            </div>
+            <div><h3>Marketplace offers <a asp-route="AdminMarketplaceListingsIndex">View queue ↗</a></h3>
+                @if (Model.PendingListings.Count == 0) { <p class="dashboard-quiet">No listings are waiting.</p> }
+                else { @foreach (var item in Model.PendingListings.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot dashboard-queue-row__dot--clay"></span><div><strong>@item.Title</strong><small>@item.Category · @item.CreatedAt.ToLocalTime().ToString("MMM d")</small></div></div> } }
+            </div>
+        </div>
+    </div>
+</section>

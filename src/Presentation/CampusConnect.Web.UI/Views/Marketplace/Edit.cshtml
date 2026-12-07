@@ -1,0 +1,33 @@
+@model CampusConnect.Web.UI.Models.Marketplace.MarketplaceListingFormViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    var editing = Model.Id.HasValue;
+    ViewData["Title"] = editing ? "Edit listing" : "Post an item";
+    ViewData["PageClass"] = "marketplace-page";
+}
+
+<section class="marketplace-form-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to marketplace</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> YOUR CAMPUS EXCHANGE</p>
+    <h1>@(editing ? "Update your listing." : "Give a good thing\na second life.")</h1>
+    @if (!editing)
+    { <p class="marketplace-form-intro">Only verified students can submit items. An administrator reviews each listing before it appears in the marketplace.</p> }
+    <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
+    <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="marketplace-form">
+        <input asp-for="ImageUrl" type="hidden" />
+        <div class="form-field"><label asp-for="ImageFile"></label><input asp-for="ImageFile" type="file" accept="image/jpeg,image/png,image/webp" /><span asp-validation-for="ImageFile" class="field-error"></span><small>JPEG, PNG, or WebP; maximum 5 MB.</small>
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl)) { <img class="marketplace-form__current-image" src="@Model.ImageUrl" alt="Current listing photo" /> }
+        </div>
+        <div class="form-field"><label asp-for="Title"></label><input asp-for="Title" maxlength="120" placeholder="e.g. Casio scientific calculator" /><span asp-validation-for="Title" class="field-error"></span></div>
+        <div class="marketplace-form__row">
+            <div class="form-field"><label asp-for="Category"></label><select asp-for="Category" asp-items="Html.GetEnumSelectList<MarketplaceCategory>()"><option value="">Choose a category</option></select><span asp-validation-for="Category" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="Condition"></label><select asp-for="Condition" asp-items="Html.GetEnumSelectList<ItemCondition>()"></select><span asp-validation-for="Condition" class="field-error"></span></div>
+        </div>
+        <div class="form-field"><label asp-for="Price"></label><div class="marketplace-price-field"><span>৳</span><input asp-for="Price" type="number" min="0" max="999999999" step="1" placeholder="0" /></div><span asp-validation-for="Price" class="field-error"></span><small>Enter 0 if you’re giving it away.</small></div>
+        <div class="form-field"><label asp-for="Description"></label><textarea asp-for="Description" rows="6" maxlength="3000" placeholder="Describe the item, its condition, and anything a buyer should know."></textarea><span asp-validation-for="Description" class="field-error"></span></div>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">@(editing ? "Save and resubmit" : "Submit for review") <span aria-hidden="true">↗</span></button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

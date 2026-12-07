@@ -1,0 +1,69 @@
+@model CampusConnect.Web.UI.Models.Auth.LoginViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Sign in";
+    ViewData["PageClass"] = "auth-page";
+}
+
+<div class="auth-shell">
+    <aside class="auth-story auth-story--login">
+        <a class="auth-story__topline" asp-controller="Home" asp-action="Index">
+            <span class="story-mark">C</span><span>CampusConnect</span>
+        </a>
+        <div class="auth-story__content">
+            <p class="eyebrow eyebrow--light">YOUR CAMPUS, CONNECTED</p>
+            <h1>Pick up<br />where <em>you left off.</em></h1>
+            <p class="auth-story__copy">The useful things, the good people, the moments that make a place feel like yours.</p>
+        </div>
+        <div class="auth-story__signature"><span class="signature-line"></span><span>Made for student life</span></div>
+        <svg class="auth-story__drawing" viewBox="0 0 420 270" fill="none" aria-hidden="true">
+            <path d="M-20 195C74 195 54 70 151 70s77 137 177 137 78-94 132-94" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 8" />
+            <path d="M-22 227C88 227 77 110 162 110s84 124 177 124 68-58 125-58" stroke="currentColor" stroke-opacity=".35" />
+            <circle cx="151" cy="70" r="6" fill="#D8F17D" /><circle cx="328" cy="207" r="6" fill="#F08E72" />
+            <rect x="74" y="17" width="42" height="42" rx="12" transform="rotate(-9 74 17)" fill="currentColor" fill-opacity=".12" />
+            <rect x="263" y="118" width="42" height="42" rx="12" transform="rotate(9 263 118)" fill="currentColor" fill-opacity=".12" />
+            <text x="18" y="254" fill="currentColor" fill-opacity=".65" font-size="10" letter-spacing="3">SOMEWHERE BETWEEN CLASS & EVERYTHING ELSE</text>
+        </svg>
+    </aside>
+
+    <section class="auth-panel">
+        <div class="auth-panel__switch">New around here? <a asp-action="Register">Create an account <span aria-hidden="true">↗</span></a></div>
+        <div class="auth-form-wrap">
+            <p class="eyebrow">WELCOME BACK</p>
+            <h2>Good to see<br />you again.</h2>
+            <p class="auth-intro">Sign in with the email you used to join CampusConnect.</p>
+
+            <form asp-action="Login" method="post" class="auth-form">
+                <input asp-for="ReturnUrl" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+                <div class="field">
+                    <label asp-for="Email"></label>
+                    <input asp-for="Email" class="field__input" autocomplete="email" placeholder="you@university.edu" />
+                    <span asp-validation-for="Email" class="field__error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Password"></label>
+                    <div class="password-input">
+                        <input asp-for="Password" class="field__input" autocomplete="current-password" placeholder="Your password" />
+                        <button class="password-toggle" type="button" data-password-toggle="Password" aria-label="Show password">Show</button>
+                    </div>
+                    <span asp-validation-for="Password" class="field__error"></span>
+                </div>
+                <label class="check-row" asp-for="RememberMe">
+                    <input asp-for="RememberMe" />
+                    <span class="check-row__box" aria-hidden="true"></span>
+                    <span>Keep me signed in on this device</span>
+                </label>
+                <button class="button button--dark button--wide" type="submit">
+                    <span>Sign in</span><span class="button__arrow" aria-hidden="true">↗</span>
+                </button>
+            </form>
+
+            <p class="auth-privacy">Your session stays on this device. Your password never reaches the browser's storage.</p>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

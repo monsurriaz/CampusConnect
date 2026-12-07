@@ -1,6 +1,44 @@
-using CampusConnect.DataAccess;
+using CampusConnect.Web.UI.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
+
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddDataAccess(builder.Configuration);
+
+var authenticationApiBaseAddress = builder.Configuration["AuthenticationApi:BaseAddress"]
+    ?? throw new InvalidOperationException(
+        "Configuration value 'AuthenticationApi:BaseAddress' is required.");
+
+builder.Services.AddHttpClient<AuthenticationApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<StudentVerificationApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<MarketplaceApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<StudentProfileApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "CampusConnect.Session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.LoginPath = "/auth/login";
+        options.AccessDeniedPath = "/auth/login";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -16,8 +54,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Marketplace photos are added at runtime, so serve files from wwwroot in addition to build-time assets.
+app.UseStaticFiles();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

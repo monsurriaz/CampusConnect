@@ -1,0 +1,51 @@
+@model CampusConnect.Web.UI.Models.Marketplace.MarketplaceListingViewModel
+@using System.Security.Claims
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = Model.Title;
+    ViewData["PageClass"] = "marketplace-page";
+    var isOwner = User.FindFirstValue(ClaimTypes.NameIdentifier) == Model.SellerUserId;
+    var contactSubject = Uri.EscapeDataString("CampusConnect listing: " + Model.Title);
+}
+
+<section class="marketplace-detail-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to marketplace</a>
+    @if (ViewData["StatusMessage"] is string message) { <div class="notice notice--success" role="status">@message</div> }
+    <div class="marketplace-detail-grid">
+        @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
+        { <img class="marketplace-detail-photo" src="@Model.ImageUrl" alt="Photo of @Model.Title" /> }
+        else
+        { <div class="marketplace-detail-art" aria-hidden="true"><span>@Model.Category</span><small>CAMPUS EXCHANGE</small></div> }
+        <article class="marketplace-detail-card">
+            <div class="marketplace-card__meta"><span>@Model.Category</span><span>@Model.Condition</span><span class="marketplace-status marketplace-status--@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span></div>
+            <h1>@Model.Title</h1>
+            <strong class="marketplace-detail-price">@(Model.Price == 0 ? "Free" : $"৳{Model.Price:N0}")</strong>
+            <p class="marketplace-detail-description">@Model.Description</p>
+            @if (isOwner && Model.Status == MarketplaceListingStatus.PendingReview)
+            { <p class="marketplace-review-note">Your listing is waiting for admin approval and is hidden from the marketplace.</p> }
+            @if (isOwner && Model.Status == MarketplaceListingStatus.Rejected && !string.IsNullOrWhiteSpace(Model.ReviewNotes))
+            { <p class="marketplace-review-note marketplace-review-note--rejected"><strong>Admin feedback</strong><br />@Model.ReviewNotes</p> }
+            <dl class="marketplace-detail-facts"><div><dt>Listed</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</dd></div><div><dt>Seller</dt><dd><a asp-controller="Profiles" asp-action="Public" asp-route-userId="@Model.SellerUserId">View student profile ↗</a></dd></div></dl>
+            @if (isOwner)
+            {
+                <div class="marketplace-detail-actions">
+                    @if (Model.Status is MarketplaceListingStatus.Available or MarketplaceListingStatus.PendingReview or MarketplaceListingStatus.Rejected)
+                    {
+                        <a class="button button--outline" asp-action="Edit" asp-route-id="@Model.Id">@(Model.Status == MarketplaceListingStatus.Available ? "Edit listing" : "Edit and resubmit")</a>
+                    }
+                    @if (Model.Status == MarketplaceListingStatus.Available)
+                    {
+                        <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post"><input type="hidden" name="status" value="Sold" /><button class="button button--dark" type="submit">Mark as sold</button></form>
+                        <form asp-action="SetStatus" asp-route-id="@Model.Id" method="post"><input type="hidden" name="status" value="Removed" /><button class="marketplace-text-link" type="submit">Remove listing</button></form>
+                    }
+                </div>
+            }
+            else
+            {
+                <a class="button button--dark marketplace-contact" href="mailto:@Model.SellerEmail?subject=@contactSubject">Contact seller <span aria-hidden="true">↗</span></a>
+            }
+            <p class="marketplace-safety-note">Arrange any exchange directly with the seller. Meet in a public place on campus.</p>
+        </article>
+    </div>
+</section>
