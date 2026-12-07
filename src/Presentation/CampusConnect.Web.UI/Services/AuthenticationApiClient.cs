@@ -35,6 +35,11 @@ public sealed class AuthenticationApiClient(HttpClient httpClient)
             return AuthenticationApiResult.Failure(
                 await ReadErrorsAsync(response, endpoint.EndsWith("login", StringComparison.Ordinal)));
         }
+        catch (TaskCanceledException)
+        {
+            return AuthenticationApiResult.Failure(
+                "The API request timed out after 100 seconds. If you are debugging, resume the API; otherwise check that SQL Server is running and reachable.");
+        }
         catch (HttpRequestException)
         {
             return AuthenticationApiResult.Failure(
@@ -92,7 +97,12 @@ public sealed class AuthenticationApiClient(HttpClient httpClient)
             // Use a generic message for non-JSON API responses.
         }
 
-        return ["We couldn't complete that request. Please try again."];
+        return (int)response.StatusCode switch
+        {
+            404 => ["The API registration endpoint returned 404. Check that the API is running the current build."],
+            >= 500 and <= 599 => [$"The API returned a server error ({(int)response.StatusCode}). Check the API terminal for the exception details."],
+            var statusCode => [$"The API returned an unexpected response ({statusCode}). Please try again."]
+        };
     }
 }
 

@@ -27,39 +27,53 @@ public sealed class AuthenticationService(
         cancellationToken.ThrowIfCancellationRequested();
 
         var normalizedEmail = email.Trim();
-        var user = new ApplicationUser
-        {
-            UserName = normalizedEmail,
-            Email = normalizedEmail
-        };
+        var executionStrategy = dbContext.Database.CreateExecutionStrategy();
+        var registration = await executionStrategy.ExecuteAsync(
+            normalizedEmail,
+            async (_, currentEmail, operationCancellationToken) =>
+            {
+                var user = new ApplicationUser
+                {
+                    UserName = currentEmail,
+                    Email = currentEmail
+                };
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-        var createResult = await userManager.CreateAsync(user, password);
-        if (!createResult.Succeeded)
+                await using var transaction = await dbContext.Database.BeginTransactionAsync(operationCancellationToken);
+                var createResult = await userManager.CreateAsync(user, password);
+                if (!createResult.Succeeded)
+                {
+                    await transaction.RollbackAsync(operationCancellationToken);
+                    return (User: (ApplicationUser?)null,
+                        Errors: createResult.Errors.Select(error => error.Description).ToArray());
+                }
+
+                var roleResult = await userManager.AddToRoleAsync(user, ApplicationRoles.Student);
+                if (!roleResult.Succeeded)
+                {
+                    await transaction.RollbackAsync(operationCancellationToken);
+                    return (User: (ApplicationUser?)null,
+                        Errors: new[] { "The account was created, but its default role could not be assigned." });
+                }
+
+                dbContext.StudentProfiles.Add(new StudentProfile
+                {
+                    UserId = user.Id,
+                    FirstName = firstName?.Trim() ?? string.Empty,
+                    LastName = lastName?.Trim() ?? string.Empty
+                });
+                await dbContext.SaveChangesAsync(operationCancellationToken);
+                await transaction.CommitAsync(operationCancellationToken);
+                return (User: (ApplicationUser?)user, Errors: Array.Empty<string>());
+            },
+            verifySucceeded: null,
+            cancellationToken: cancellationToken);
+
+        if (registration.User is null)
         {
-            await transaction.RollbackAsync(cancellationToken);
-            return AuthenticationResult.Failure(
-                createResult.Errors.Select(error => error.Description));
+            return AuthenticationResult.Failure(registration.Errors);
         }
 
-        var roleResult = await userManager.AddToRoleAsync(user, ApplicationRoles.Student);
-        if (!roleResult.Succeeded)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return AuthenticationResult.Failure(
-                ["The account was created, but its default role could not be assigned."]);
-        }
-
-        dbContext.StudentProfiles.Add(new StudentProfile
-        {
-            UserId = user.Id,
-            FirstName = firstName?.Trim() ?? string.Empty,
-            LastName = lastName?.Trim() ?? string.Empty
-        });
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-
-        return await CreateAuthenticationResultAsync(user);
+        return await CreateAuthenticationResultAsync(registration.User);
     }
 
     public async Task<AuthenticationResult> LoginAsync(
