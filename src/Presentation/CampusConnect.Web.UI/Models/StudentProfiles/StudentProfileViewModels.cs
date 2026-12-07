@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CampusConnect.Web.UI.Models.StudentProfiles;
 
-public sealed class StudentProfileEditViewModel
+public sealed class StudentProfileEditViewModel : IValidatableObject
 {
     [Required, StringLength(100, MinimumLength = 1)]
     [Display(Name = "First name")]
@@ -27,10 +27,37 @@ public sealed class StudentProfileEditViewModel
     [Display(Name = "About you")]
     public string? Bio { get; set; }
 
+    [Display(Name = "Offer peer tutoring")]
+    public bool OffersTutoring { get; set; }
+
+    [StringLength(300)]
+    [Display(Name = "Subjects you can tutor")]
+    public string? TutoringSubjects { get; set; }
+
+    [StringLength(1000)]
+    [Display(Name = "Tutoring introduction")]
+    public string? TutoringIntroduction { get; set; }
+
+    [Range(typeof(decimal), "0", "999999.99")]
+    [Display(Name = "Hourly rate in BDT (leave blank for free tutoring)")]
+    public decimal? TutoringHourlyRate { get; set; }
+
+    [StringLength(300)]
+    [Display(Name = "Availability")]
+    public string? TutoringAvailability { get; set; }
+
     [Display(Name = "Profile photo")]
     public IFormFile? Photo { get; set; }
 
     public string? ProfileImageUrl { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (OffersTutoring && string.IsNullOrWhiteSpace(TutoringSubjects))
+            yield return new ValidationResult("List at least one tutoring subject.", [nameof(TutoringSubjects)]);
+        if (OffersTutoring && string.IsNullOrWhiteSpace(TutoringIntroduction))
+            yield return new ValidationResult("Add a short tutoring introduction.", [nameof(TutoringIntroduction)]);
+    }
 }
 
 public sealed record StudentProfileApiItem(
@@ -42,7 +69,15 @@ public sealed record StudentProfileApiItem(
     string? AcademicBatch,
     string? Bio,
     string? ProfileImageUrl,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    bool OffersTutoring,
+    string? TutoringSubjects,
+    string? TutoringIntroduction,
+    decimal? TutoringHourlyRate,
+    string? TutoringAvailability,
+    string TutorOfferStatus,
+    string? TutorReviewNotes,
+    DateTime? TutorReviewedAt);
 
 public sealed record StudentProfileLookupApiResponse(bool Exists, StudentProfileApiItem? Profile);
 
@@ -53,6 +88,39 @@ public sealed record StudentProfileApiInput(
     string? Program,
     string? AcademicBatch,
     string? Bio,
-    string? ProfileImageUrl);
+    string? ProfileImageUrl,
+    bool OffersTutoring,
+    string? TutoringSubjects,
+    string? TutoringIntroduction,
+    decimal? TutoringHourlyRate,
+    string? TutoringAvailability);
 
 public sealed record StudentProfilePageViewModel(StudentProfileApiItem? Profile, bool Exists, bool IsOwner, string? RequestedUserId);
+
+public sealed record TutorDirectoryViewModel(string? Search, IReadOnlyList<StudentProfileApiItem> Tutors, string? ErrorMessage);
+
+public sealed record ReviewTutorApiInput(bool Approve, string? ReviewNotes);
+
+public sealed class TutorReviewViewModel
+{
+    public IReadOnlyList<StudentProfileApiItem> PendingOffers { get; init; } = [];
+}
+
+public sealed class ReviewTutorOfferViewModel : System.ComponentModel.DataAnnotations.IValidatableObject
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public string UserId { get; set; } = string.Empty;
+
+    public bool Approve { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(1000)]
+    public string? ReviewNotes { get; set; }
+
+    public IEnumerable<System.ComponentModel.DataAnnotations.ValidationResult> Validate(
+        System.ComponentModel.DataAnnotations.ValidationContext validationContext)
+    {
+        if (!Approve && string.IsNullOrWhiteSpace(ReviewNotes))
+            yield return new System.ComponentModel.DataAnnotations.ValidationResult(
+                "Add a reason before rejecting a tutor offer.", [nameof(ReviewNotes)]);
+    }
+}

@@ -14,6 +14,7 @@
             <p class="verification-intro">Listings stay private until approved. Review each item and leave a clear reason when rejecting it.</p>
         </div>
         <div class="queue-count"><strong>@Model.Requests.Count.ToString("00")</strong><span>waiting</span></div>
+        <a class="button button--outline" asp-route="AdminTutorReviewsIndex">Review tutor offers ↗</a>
     </div>
 
     @if (TempData["StatusMessage"] is string statusMessage)

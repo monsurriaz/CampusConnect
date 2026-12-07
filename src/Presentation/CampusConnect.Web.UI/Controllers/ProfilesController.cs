@@ -64,7 +64,9 @@ public sealed class ProfilesController(
         var imageUrl = newImageUrl ?? oldImageUrl;
         var result = await apiClient.SaveMineAsync(token, new StudentProfileApiInput(
             model.FirstName, model.LastName, model.Department, model.Program,
-            model.AcademicBatch, model.Bio, imageUrl), cancellationToken);
+            model.AcademicBatch, model.Bio, imageUrl, model.OffersTutoring,
+            model.TutoringSubjects, model.TutoringIntroduction, model.TutoringHourlyRate,
+            model.TutoringAvailability), cancellationToken);
         if (!result.Succeeded)
         {
             if (newImageUrl is not null) DeleteImage(newImageUrl, CurrentUserId());
@@ -99,7 +101,12 @@ public sealed class ProfilesController(
         Program = profile?.Program,
         AcademicBatch = profile?.AcademicBatch,
         Bio = profile?.Bio,
-        ProfileImageUrl = profile?.ProfileImageUrl
+        ProfileImageUrl = profile?.ProfileImageUrl,
+        OffersTutoring = profile?.OffersTutoring == true,
+        TutoringSubjects = profile?.TutoringSubjects,
+        TutoringIntroduction = profile?.TutoringIntroduction,
+        TutoringHourlyRate = profile?.TutoringHourlyRate,
+        TutoringAvailability = profile?.TutoringAvailability
     };
 
     private async Task<string?> SaveImageAsync(IFormFile? image, string? userId, CancellationToken cancellationToken)

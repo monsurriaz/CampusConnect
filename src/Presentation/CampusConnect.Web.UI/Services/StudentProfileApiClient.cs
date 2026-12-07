@@ -15,6 +15,26 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
         string token, string userId, CancellationToken cancellationToken = default) =>
         SendAsync<StudentProfileLookupApiResponse>(HttpMethod.Get, $"api/profiles/{Uri.EscapeDataString(userId)}", token, null, cancellationToken);
 
+    public Task<ApiResult<IReadOnlyList<StudentProfileApiItem>>> SearchTutorsAsync(
+        string token, string? search, CancellationToken cancellationToken = default)
+    {
+        var path = "api/profiles/tutors" + (string.IsNullOrWhiteSpace(search)
+            ? string.Empty
+            : "?search=" + Uri.EscapeDataString(search.Trim()));
+        return SendAsync<IReadOnlyList<StudentProfileApiItem>>(HttpMethod.Get, path, token, null, cancellationToken);
+    }
+
+    public Task<ApiResult<IReadOnlyList<StudentProfileApiItem>>> GetPendingTutorsAsync(
+        string token, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<StudentProfileApiItem>>(
+            HttpMethod.Get, "api/profiles/tutors/pending", token, null, cancellationToken);
+
+    public Task<ApiResult<StudentProfileApiItem>> ReviewTutorAsync(
+        string token, string userId, ReviewTutorApiInput body,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<StudentProfileApiItem>(HttpMethod.Post,
+            $"api/profiles/tutors/{Uri.EscapeDataString(userId)}/review", token, body, cancellationToken);
+
     public Task<ApiResult<StudentProfileApiItem>> SaveMineAsync(
         string token, StudentProfileApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<StudentProfileApiItem>(HttpMethod.Put, "api/profiles/me", token, body, cancellationToken);
@@ -51,6 +71,9 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
             var root = document.RootElement;
             if (root.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String)
                 return detail.GetString() ?? "The request could not be completed.";
+            if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object)
+                return string.Join(" ", errors.EnumerateObject().SelectMany(item => item.Value.EnumerateArray())
+                    .Where(item => item.ValueKind == JsonValueKind.String).Select(item => item.GetString()));
         }
         catch (JsonException) { }
         return (int)response.StatusCode switch

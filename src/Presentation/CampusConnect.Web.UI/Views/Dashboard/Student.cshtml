@@ -24,6 +24,7 @@
     <div class="dashboard-section-heading dashboard-section-heading--spaced"><div><p class="eyebrow">SHORTCUTS</p><h2>What would you like to do?</h2></div><span>YOUR CAMPUS TOOLS</span></div>
     <div class="dashboard-shortcuts">
         <a asp-action="Index" asp-controller="Marketplace"><span>01</span><strong>Find or sell something</strong><small>Explore the student marketplace</small><b>↗</b></a>
+        <a asp-route="TutorsIndex"><span>02</span><strong>Find a peer tutor</strong><small>Learn from another verified student</small><b>↗</b></a>
         <a asp-action="Index" asp-controller="Resources"><span>02</span><strong>Borrow or rent</strong><small>Request a resource or share one</small><b>↗</b></a>
         <a asp-action="MyRequests" asp-controller="Resources"><span>03</span><strong>Track your requests</strong><small>@activeRequests active request@(activeRequests == 1 ? "" : "s")</small><b>↗</b></a>
         <a asp-route="StudentVerificationIndex"><span>04</span><strong>Student verification</strong><small>View or submit your verification</small><b>↗</b></a>

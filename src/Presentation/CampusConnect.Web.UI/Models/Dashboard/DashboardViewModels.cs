@@ -1,6 +1,7 @@
 using CampusConnect.Entities.Enums;
 using CampusConnect.Web.UI.Models.Marketplace;
 using CampusConnect.Web.UI.Models.Resources;
+using CampusConnect.Web.UI.Models.StudentProfiles;
 using CampusConnect.Web.UI.Services;
 
 namespace CampusConnect.Web.UI.Models.Dashboard;
@@ -9,6 +10,7 @@ public sealed class AdministratorDashboardViewModel
 {
     public IReadOnlyList<PendingStudentVerificationApiItem> PendingVerifications { get; init; } = [];
     public IReadOnlyList<MarketplaceApiListing> PendingListings { get; init; } = [];
+    public IReadOnlyList<StudentProfileApiItem> PendingTutors { get; init; } = [];
     public IReadOnlyList<string> Errors { get; init; } = [];
 }
 

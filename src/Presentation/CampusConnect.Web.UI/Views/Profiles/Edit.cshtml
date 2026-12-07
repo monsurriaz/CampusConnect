@@ -22,6 +22,16 @@
         </div>
         <div class="form-field"><label asp-for="AcademicBatch"></label><input asp-for="AcademicBatch" placeholder="e.g. 2024–2028" /><span asp-validation-for="AcademicBatch" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Bio"></label><textarea asp-for="Bio" rows="5" placeholder="What are you studying? What are you interested in?" maxlength="1000"></textarea><span asp-validation-for="Bio" class="field-error"></span></div>
+        <fieldset class="tutor-edit">
+            <legend>Peer tutoring</legend>
+            <label class="tutor-edit__toggle"><input asp-for="OffersTutoring" /><span><strong>I can tutor other students</strong><small>Your offer appears after student verification and administrator approval. Editing an approved offer sends it for review again.</small></span></label>
+            <div class="form-field"><label asp-for="TutoringSubjects"></label><input asp-for="TutoringSubjects" placeholder="e.g. Calculus, C#, Database Design" /><span asp-validation-for="TutoringSubjects" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="TutoringIntroduction"></label><textarea asp-for="TutoringIntroduction" rows="3" placeholder="Your experience and how you like to teach"></textarea><span asp-validation-for="TutoringIntroduction" class="field-error"></span></div>
+            <div class="profile-edit-form__names">
+                <div class="form-field"><label asp-for="TutoringHourlyRate"></label><input asp-for="TutoringHourlyRate" type="number" min="0" step="0.01" placeholder="0 for free" /><span asp-validation-for="TutoringHourlyRate" class="field-error"></span></div>
+                <div class="form-field"><label asp-for="TutoringAvailability"></label><input asp-for="TutoringAvailability" placeholder="e.g. Weekday evenings" /><span asp-validation-for="TutoringAvailability" class="field-error"></span></div>
+            </div>
+        </fieldset>
         <div class="form-field"><label asp-for="Photo"></label><input asp-for="Photo" type="file" accept="image/jpeg,image/png,image/webp" /><small>JPEG, PNG, or WebP · up to 5 MB</small><span asp-validation-for="Photo" class="field-error"></span>
             @if (!string.IsNullOrWhiteSpace(Model.ProfileImageUrl)) { <img class="profile-edit-preview" src="@Model.ProfileImageUrl" alt="Current profile photo" /> }
         </div>

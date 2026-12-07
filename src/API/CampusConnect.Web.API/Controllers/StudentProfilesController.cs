@@ -34,8 +34,46 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
             return BadRequest(new ProblemDetails { Detail = "A profile photo must belong to the signed-in account." });
         var saved = await profiles.SaveAsync(userId, new(
             request.FirstName, request.LastName, request.Department, request.Program,
-            request.AcademicBatch, request.Bio, request.ProfileImageUrl), cancellationToken);
+            request.AcademicBatch, request.Bio, request.ProfileImageUrl,
+            request.OffersTutoring, request.TutoringSubjects, request.TutoringIntroduction,
+            request.TutoringHourlyRate, request.TutoringAvailability), cancellationToken);
         return Ok(ToResponse(saved));
+    }
+
+    [Authorize(Roles = ApplicationRoles.Student)]
+    [HttpGet("tutors")]
+    public async Task<ActionResult<IReadOnlyList<StudentProfileResponse>>> Tutors(
+        [FromQuery] string? search,
+        CancellationToken cancellationToken)
+    {
+        var results = await profiles.SearchTutorsAsync(search, cancellationToken);
+        return Ok(results.Select(ToResponse).ToArray());
+    }
+
+    [Authorize(Policy = ApplicationPermissions.ListingModerate)]
+    [HttpGet("tutors/pending")]
+    public async Task<ActionResult<IReadOnlyList<StudentProfileResponse>>> PendingTutors(
+        CancellationToken cancellationToken)
+    {
+        var results = await profiles.GetPendingTutorsAsync(cancellationToken);
+        return Ok(results.Select(ToResponse).ToArray());
+    }
+
+    [Authorize(Policy = ApplicationPermissions.ListingModerate)]
+    [HttpPost("tutors/{userId}/review")]
+    public async Task<ActionResult<StudentProfileResponse>> ReviewTutorOffer(
+        string userId,
+        ReviewTutorOfferRequest request,
+        CancellationToken cancellationToken)
+    {
+        var reviewerUserId = GetUserId();
+        if (reviewerUserId is null) return Unauthorized();
+        var result = await profiles.ReviewTutorOfferAsync(
+            userId, reviewerUserId, request.Approve, request.ReviewNotes, cancellationToken);
+        if (result.NotFound) return NotFound(new ProblemDetails { Detail = result.Error });
+        if (!result.Succeeded)
+            return Conflict(new ProblemDetails { Detail = result.Error ?? "The tutor offer could not be reviewed." });
+        return Ok(ToResponse(result.Profile!));
     }
 
     [HttpGet("{userId}")]
@@ -43,7 +81,7 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
         string userId,
         CancellationToken cancellationToken)
     {
-        var profile = await profiles.GetByUserIdAsync(userId, cancellationToken);
+        var profile = await profiles.GetPublicByUserIdAsync(userId, cancellationToken);
         return Ok(ToLookup(profile));
     }
 
@@ -51,7 +89,10 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
 
     private static StudentProfileResponse ToResponse(StudentProfileItem item) => new(
         item.UserId, item.FirstName, item.LastName, item.Department, item.Program,
-        item.AcademicBatch, item.Bio, item.ProfileImageUrl, item.UpdatedAt);
+        item.AcademicBatch, item.Bio, item.ProfileImageUrl, item.UpdatedAt,
+        item.OffersTutoring, item.TutoringSubjects, item.TutoringIntroduction,
+        item.TutoringHourlyRate, item.TutoringAvailability,
+        item.TutorOfferStatus.ToString(), item.TutorReviewNotes, item.TutorReviewedAt);
 
     private static StudentProfileLookupResponse ToLookup(StudentProfileItem? item)
     {

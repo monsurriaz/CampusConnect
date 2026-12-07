@@ -26,15 +26,18 @@ public sealed class DashboardController(
         {
             var listingsTask = marketplaceApi.GetPendingReviewAsync(token, cancellationToken);
             var verificationsTask = verificationApi.GetPendingAsync(token, cancellationToken);
-            await Task.WhenAll(listingsTask, verificationsTask);
+            var tutorsTask = profileApi.GetPendingTutorsAsync(token, cancellationToken);
+            await Task.WhenAll(listingsTask, verificationsTask, tutorsTask);
 
             var listings = await listingsTask;
             var verifications = await verificationsTask;
+            var tutors = await tutorsTask;
             return View("Administrator", new AdministratorDashboardViewModel
             {
                 PendingListings = listings.Value ?? [],
                 PendingVerifications = verifications.Value ?? [],
-                Errors = listings.Errors.Concat(verifications.Errors).Distinct().ToArray()
+                PendingTutors = tutors.Value ?? [],
+                Errors = listings.Errors.Concat(verifications.Errors).Concat(tutors.Errors).Distinct().ToArray()
             });
         }
 

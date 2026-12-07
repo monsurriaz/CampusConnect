@@ -27,6 +27,15 @@
                     @if (!string.IsNullOrWhiteSpace(profile.AcademicBatch)) { <div><span>ACADEMIC BATCH</span><strong>@profile.AcademicBatch</strong></div> }
                 </div>
                 @if (!string.IsNullOrWhiteSpace(profile.Bio)) { <div class="profile-bio"><p class="eyebrow">A LITTLE ABOUT ME</p><p>@profile.Bio</p></div> }
+                @if (profile.OffersTutoring)
+                {
+                    <section class="tutor-profile"><p class="eyebrow">PEER TUTOR</p><h2>Learn together</h2><p class="tutor-profile__subjects">@profile.TutoringSubjects</p><p>@profile.TutoringIntroduction</p>
+                        <div class="tutor-profile__facts">
+                            @if (!string.IsNullOrWhiteSpace(profile.TutoringAvailability)) { <span><strong>Availability</strong> @profile.TutoringAvailability</span> }
+                            <span><strong>Rate</strong> @(profile.TutoringHourlyRate is null or 0 ? "Free" : $"৳{profile.TutoringHourlyRate:N2} / hour")</span>
+                        </div>
+                    </section>
+                }
                 <div class="profile-card__footer"><span>CampusConnect student</span><span>Only public profile details are shown here</span></div>
             </div>
         </article>

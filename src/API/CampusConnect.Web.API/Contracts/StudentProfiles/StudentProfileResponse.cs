@@ -9,6 +9,14 @@ public sealed record StudentProfileResponse(
     string? AcademicBatch,
     string? Bio,
     string? ProfileImageUrl,
-    DateTime? UpdatedAt);
+    DateTime? UpdatedAt,
+    bool OffersTutoring,
+    string? TutoringSubjects,
+    string? TutoringIntroduction,
+    decimal? TutoringHourlyRate,
+    string? TutoringAvailability,
+    string TutorOfferStatus,
+    string? TutorReviewNotes,
+    DateTime? TutorReviewedAt);
 
 public sealed record StudentProfileLookupResponse(bool Exists, StudentProfileResponse? Profile);

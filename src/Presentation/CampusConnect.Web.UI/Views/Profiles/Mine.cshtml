@@ -31,6 +31,13 @@
                     @if (!string.IsNullOrWhiteSpace(profile.AcademicBatch)) { <div><span>ACADEMIC BATCH</span><strong>@profile.AcademicBatch</strong></div> }
                 </div>
                 @if (!string.IsNullOrWhiteSpace(profile.Bio)) { <div class="profile-bio"><p class="eyebrow">A LITTLE ABOUT ME</p><p>@profile.Bio</p></div> }
+                @if (profile.OffersTutoring)
+                {
+                    <div class="profile-bio tutor-review-status"><p class="eyebrow">TUTOR OFFER · @profile.TutorOfferStatus</p>
+                        @if (profile.TutorOfferStatus == "Rejected" && !string.IsNullOrWhiteSpace(profile.TutorReviewNotes)) { <p class="tutor-review-status__note"><strong>Admin feedback:</strong> @profile.TutorReviewNotes</p> }
+                        else if (profile.TutorOfferStatus == "PendingReview") { <p>Your tutor offer is waiting for administrator approval. It appears in the directory after approval.</p> }
+                    </div>
+                }
                 <div class="profile-card__footer"><span>Visible to signed-in CampusConnect students</span><a asp-route="PublicStudentProfile" asp-route-userId="@profile.UserId">Preview public profile ↗</a></div>
             </div>
         </article>

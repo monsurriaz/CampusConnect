@@ -1,5 +1,6 @@
 using CampusConnect.DataAccess.Identity;
 using CampusConnect.Entities.Students;
+using CampusConnect.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -40,6 +41,32 @@ public class StudentProfileConfiguration
 
         builder.Property(x => x.ProfileImageUrl)
             .HasMaxLength(2048);
+
+        builder.Property(x => x.OffersTutoring)
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.TutoringSubjects)
+            .HasMaxLength(300);
+
+        builder.Property(x => x.TutoringIntroduction)
+            .HasMaxLength(1000);
+
+        builder.Property(x => x.TutoringHourlyRate)
+            .HasPrecision(10, 2);
+
+        builder.Property(x => x.TutoringAvailability)
+            .HasMaxLength(300);
+
+        builder.Property(x => x.TutorOfferStatus)
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(TutorOfferStatus.None);
+
+        builder.Property(x => x.TutorReviewNotes)
+            .HasMaxLength(1000);
+
+        builder.Property(x => x.TutorReviewerUserId)
+            .HasMaxLength(450);
 
         builder.HasIndex(x => x.UserId)
             .IsUnique();

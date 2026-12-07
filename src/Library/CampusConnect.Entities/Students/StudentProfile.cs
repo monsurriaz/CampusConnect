@@ -1,4 +1,5 @@
 using CampusConnect.Entities.Common;
+using CampusConnect.Entities.Enums;
 
 namespace CampusConnect.Entities.Students;
 
@@ -21,4 +22,22 @@ public class StudentProfile : BaseEntity
     public string? Bio { get; set; }
 
     public string? ProfileImageUrl { get; set; }
+
+    public bool OffersTutoring { get; set; }
+
+    public string? TutoringSubjects { get; set; }
+
+    public string? TutoringIntroduction { get; set; }
+
+    public decimal? TutoringHourlyRate { get; set; }
+
+    public string? TutoringAvailability { get; set; }
+
+    public TutorOfferStatus TutorOfferStatus { get; set; }
+
+    public string? TutorReviewNotes { get; set; }
+
+    public string? TutorReviewerUserId { get; set; }
+
+    public DateTime? TutorReviewedAt { get; set; }
 }
