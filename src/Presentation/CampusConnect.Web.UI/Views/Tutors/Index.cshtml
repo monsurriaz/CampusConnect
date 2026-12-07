@@ -24,8 +24,15 @@
                         else { <span class="tutor-card__initials" aria-hidden="true">@tutor.FirstName[..1]@tutor.LastName[..1]</span> }
                         <span class="tutor-card__verified">✓ VERIFIED STUDENT</span>
                     </div>
-                    <div class="tutor-card__body"><p class="eyebrow">@(tutor.Program ?? tutor.Department ?? "CAMPUS TUTOR")</p><h3>@tutor.FirstName @tutor.LastName</h3><strong>@tutor.TutoringSubjects</strong><p>@tutor.TutoringIntroduction</p>
-                        <div class="tutor-card__footer"><span>@(tutor.TutoringHourlyRate is null or 0 ? "Free tutoring" : $"৳{tutor.TutoringHourlyRate:N2} / hour")</span><a asp-route="PublicStudentProfile" asp-route-userId="@tutor.UserId">View profile ↗</a></div>
+                    <div class="tutor-card__body">
+                        <p class="eyebrow">@(tutor.Program ?? tutor.Department ?? "CAMPUS TUTOR")</p>
+                        <h3>@tutor.FirstName @tutor.LastName</h3>
+                        <strong>@tutor.TutoringSubjects</strong>
+                        <p>@tutor.TutoringIntroduction</p>
+                        <div class="tutor-card__footer">
+                            <span>@(tutor.TutoringHourlyRate is null or 0 ? "Free tutoring" : $"৳{tutor.TutoringHourlyRate:N2} / hour")</span>
+                            <a asp-route="PublicStudentProfile" asp-route-userId="@tutor.UserId">View profile ↗</a>
+                        </div>
                         @if (!string.IsNullOrWhiteSpace(tutor.TutoringAvailability)) { <small>Usually available: @tutor.TutoringAvailability</small> }
                         @if (tutor.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
                         {

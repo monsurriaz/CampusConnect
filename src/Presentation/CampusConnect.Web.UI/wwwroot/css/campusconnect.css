@@ -1050,12 +1050,12 @@ html[data-theme="dark"] .profile-facts span,html[data-theme="dark"] .profile-car
 .tutor-search > div { display:flex; gap:10px; }
 .tutor-search input { flex:1; min-width:0; padding:13px 14px; border:1px solid #dce0d7; border-radius:8px; color:var(--ink); background:#fff; }
 .tutor-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
-.tutor-card { overflow:hidden; border:1px solid #e2e5dc; border-radius:16px; background:#fff; box-shadow:0 10px 28px rgba(36,51,39,.04); }
+.tutor-card { display: flex; flex-direction: column; overflow:hidden; border:1px solid #e2e5dc; border-radius:16px; background:#fff; box-shadow:0 10px 28px rgba(36,51,39,.04); }
 .tutor-card__top { display:flex; min-height:108px; align-items:center; justify-content:space-between; padding:20px; background:radial-gradient(circle at 82% 20%,rgba(217,231,178,.3),transparent 30%),linear-gradient(120deg,#263c30,#405b46); }
 .tutor-card__top img,.tutor-card__initials { width:64px; height:64px; border:3px solid #fff; border-radius:50%; object-fit:cover; }
 .tutor-card__initials { display:grid; place-items:center; color:#3e5943; background:#e8ecdf; font-family:var(--serif); font-size:22px; }
 .tutor-card__verified { padding:7px 9px; border:1px solid #b7ccb3; border-radius:20px; color:#e5f0da; font-size:8px; font-weight:750; letter-spacing:.09em; }
-.tutor-card__body { padding:20px; }
+.tutor-card__body { flex: 1; padding:20px; }
 .tutor-card__body .eyebrow { margin:0 0 7px; font-size:9px; }
 .tutor-card__body h3 { margin:0 0 10px; color:var(--ink); font-family:var(--serif); font-size:25px; font-weight:400; }
 .tutor-card__body > strong { color:#425d47; font-size:13px; }
