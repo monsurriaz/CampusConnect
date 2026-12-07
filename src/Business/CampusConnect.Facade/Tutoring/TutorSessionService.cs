@@ -14,9 +14,13 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
         LoadListAsync(tutorUserId, student: false, cancellationToken);
 
     public async Task<TutorSessionOperationResult> CreateAsync(
-        string tutorUserId, string studentUserId, CreateTutorSessionInput input,
+        int tutorOfferId, string studentUserId, CreateTutorSessionInput input,
         CancellationToken cancellationToken = default)
     {
+        var offer = await dbContext.TutorOffers.AsNoTracking().SingleOrDefaultAsync(x => x.TutorOfferId == tutorOfferId
+            && x.Status == TutorOfferStatus.Approved && x.IsActive, cancellationToken);
+        if (offer is null) return new(null, "This tutoring offer is not available for requests.", NotFound: true);
+        var tutorUserId = offer.UserId;
         if (tutorUserId == studentUserId)
             return new(null, "You cannot request a session with yourself.", Forbidden: true);
         if (input.RequestedFor <= DateTimeOffset.UtcNow)
@@ -24,10 +28,7 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
         if (!await IsVerifiedAsync(studentUserId, cancellationToken))
             return new(null, "Only verified students can request tutoring sessions.", Forbidden: true);
 
-        var tutor = await dbContext.StudentProfiles.SingleOrDefaultAsync(profile =>
-            profile.UserId == tutorUserId && profile.OffersTutoring
-                && profile.TutorOfferStatus == TutorOfferStatus.Approved, cancellationToken);
-        if (tutor is null || !await IsVerifiedAsync(tutorUserId, cancellationToken))
+        if (!await IsVerifiedAsync(tutorUserId, cancellationToken))
             return new(null, "This tutor is not currently available for session requests.", NotFound: true);
 
         var subject = input.Subject?.Trim();
@@ -38,6 +39,7 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
 
         var request = new TutorSessionRequest
         {
+            TutorOfferId = tutorOfferId,
             TutorUserId = tutorUserId,
             StudentUserId = studentUserId,
             Subject = subject,
@@ -111,7 +113,7 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
             where student ? request.StudentUserId == userId : request.TutorUserId == userId
             orderby request.Status, request.RequestedFor descending
             select new TutorSessionRequestItem(
-                request.TutorSessionRequestId, request.TutorUserId,
+                request.TutorSessionRequestId, request.TutorOfferId, request.TutorUserId,
                 tutor.FirstName + " " + tutor.LastName, request.StudentUserId,
                 learner.FirstName + " " + learner.LastName, request.Subject,
                 request.RequestedFor, request.Message, request.Status,
@@ -133,7 +135,7 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
                join learner in dbContext.StudentProfiles.AsNoTracking() on request.StudentUserId equals learner.UserId
                where request.TutorSessionRequestId == requestId
                select new TutorSessionRequestItem(
-                   request.TutorSessionRequestId, request.TutorUserId,
+                   request.TutorSessionRequestId, request.TutorOfferId, request.TutorUserId,
                    tutor.FirstName + " " + tutor.LastName, request.StudentUserId,
                    learner.FirstName + " " + learner.LastName, request.Subject,
                    request.RequestedFor, request.Message, request.Status,

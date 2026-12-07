@@ -5,6 +5,7 @@ using CampusConnect.Facade.Resources;
 using CampusConnect.Facade.StudentProfiles;
 using CampusConnect.Facade.Tutoring;
 using CampusConnect.Facade.Collaborations;
+using CampusConnect.Facade.CommunityFeed;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusConnect.Facade;
@@ -19,7 +20,9 @@ public static class DependencyInjection
         services.AddScoped<IResourceRequestService, ResourceRequestService>();
         services.AddScoped<IStudentProfileService, StudentProfileService>();
         services.AddScoped<ITutorSessionService, TutorSessionService>();
+        services.AddScoped<ITutorOfferService, TutorOfferService>();
         services.AddScoped<ICollaborationService, CollaborationService>();
+        services.AddScoped<ICommunityFeedService, CommunityFeedService>();
         services.AddScoped<IMarketplacePurchaseService, MarketplacePurchaseService>();
         return services;
     }

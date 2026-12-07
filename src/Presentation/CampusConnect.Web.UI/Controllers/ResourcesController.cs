@@ -185,6 +185,8 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
     private static MarketplaceApiRequest ToApiRequest(ResourceOfferFormViewModel model) => new(
         model.Title,
         model.Description,
+        MarketplaceListingKind.Product,
+        null,
         model.Category,
         model.Condition,
         0,

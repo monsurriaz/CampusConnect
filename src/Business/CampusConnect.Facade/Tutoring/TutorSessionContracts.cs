@@ -6,6 +6,7 @@ public sealed record CreateTutorSessionInput(string Subject, DateTimeOffset Requ
 
 public sealed record TutorSessionRequestItem(
     int Id,
+    int? TutorOfferId,
     string TutorUserId,
     string TutorName,
     string StudentUserId,
@@ -31,7 +32,7 @@ public interface ITutorSessionService
 {
     Task<IReadOnlyList<TutorSessionRequestItem>> GetMineAsync(string studentUserId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<TutorSessionRequestItem>> GetInboxAsync(string tutorUserId, CancellationToken cancellationToken = default);
-    Task<TutorSessionOperationResult> CreateAsync(string tutorUserId, string studentUserId, CreateTutorSessionInput input, CancellationToken cancellationToken = default);
+    Task<TutorSessionOperationResult> CreateAsync(int tutorOfferId, string studentUserId, CreateTutorSessionInput input, CancellationToken cancellationToken = default);
     Task<TutorSessionOperationResult> RespondAsync(int requestId, string tutorUserId, bool accept, string? decisionNote, CancellationToken cancellationToken = default);
     Task<TutorSessionOperationResult> CompleteAsync(int requestId, string tutorUserId, CancellationToken cancellationToken = default);
 }

@@ -3,17 +3,18 @@
     Layout = "_CampusConnectLayout";
     ViewData["Title"] = "Request a tutoring session";
     ViewData["PageClass"] = "marketplace-page";
-    var tutor = Model.Tutor;
+    var tutor = Model.Offer;
 }
 <section class="marketplace-form-wrap">
     <a class="marketplace-back-link" asp-action="Index">← Back to peer tutors</a>
     <p class="eyebrow"><span class="eyebrow__dot"></span> PEER LEARNING</p>
-    <h1>Learn with<br />@tutor.FirstName.</h1>
-    <div class="resource-request-offer"><strong>@tutor.TutoringSubjects</strong><span>@(tutor.TutoringHourlyRate is null or 0 ? "Free session" : $"৳{tutor.TutoringHourlyRate:N2} / hour")</span></div>
+    <h1>Learn with<br />@tutor.TutorName.</h1>
+    <div class="resource-request-offer"><strong>@tutor.Subject</strong><span>@(tutor.HourlyRate is null or 0 ? "Free session" : $"৳{tutor.HourlyRate:N2} / hour")</span></div>
     <p class="resource-mode-note">Choose a preferred start time for a one-hour session. The tutor must accept before it is confirmed.</p>
     <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
-    <form asp-action="RequestSession" asp-route-userId="@tutor.UserId" method="post" class="marketplace-form">
-        <div class="form-field"><label asp-for="Form.Subject"></label><input asp-for="Form.Subject" placeholder="e.g. Database normalization" /><span asp-validation-for="Form.Subject" class="field-error"></span></div>
+    <form asp-action="RequestSession" asp-route-offerId="@tutor.Id" method="post" class="marketplace-form">
+        <input asp-for="Form.Subject" type="hidden" />
+        <div class="form-field"><label>Offer</label><input value="@tutor.Subject" readonly /></div>
         <div class="form-field"><label asp-for="Form.RequestedFor"></label><input asp-for="Form.RequestedFor" type="datetime-local" step="900" /><span asp-validation-for="Form.RequestedFor" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Form.Message"></label><textarea asp-for="Form.Message" rows="4" maxlength="1000" placeholder="Share what you want help with or ask about availability."></textarea><span asp-validation-for="Form.Message" class="field-error"></span></div>
         <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Send session request ↗</button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>

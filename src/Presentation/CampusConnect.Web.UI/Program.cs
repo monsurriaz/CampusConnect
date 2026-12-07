@@ -27,6 +27,10 @@ builder.Services.AddHttpClient<CollaborationApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<CommunityFeedApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

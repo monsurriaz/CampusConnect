@@ -33,14 +33,14 @@ public sealed class TutorSessionRequestsController(ITutorSessionService sessions
     }
 
     [Authorize(Policy = ApplicationPermissions.TutoringRequest)]
-    [HttpPost("tutors/{tutorUserId}")]
+    [HttpPost("offers/{tutorOfferId:int}")]
     [ProducesResponseType<TutorSessionRequestResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<TutorSessionRequestResponse>> Create(
-        string tutorUserId, CreateTutorSessionRequest request, CancellationToken cancellationToken)
+        int tutorOfferId, CreateTutorSessionRequest request, CancellationToken cancellationToken)
     {
         var studentUserId = GetUserId();
         if (studentUserId is null) return Unauthorized();
-        var result = await sessions.CreateAsync(tutorUserId, studentUserId,
+        var result = await sessions.CreateAsync(tutorOfferId, studentUserId,
             new(request.Subject, request.RequestedFor, request.Message), cancellationToken);
         if (!result.Succeeded) return ProblemResult(result);
         return Created("/api/tutoring-requests/mine", ToResponse(result.Item!));
@@ -72,7 +72,7 @@ public sealed class TutorSessionRequestsController(ITutorSessionService sessions
     private string? GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     private static TutorSessionRequestResponse ToResponse(TutorSessionRequestItem item) => new(
-        item.Id, item.TutorUserId, item.TutorName, item.StudentUserId, item.StudentName,
+        item.Id, item.TutorOfferId, item.TutorUserId, item.TutorName, item.StudentUserId, item.StudentName,
         item.Subject, item.RequestedFor, item.Message, item.Status.ToString(),
         item.DecisionNote, item.RequestedAt, item.RespondedAt);
 

@@ -128,34 +128,8 @@ public sealed class StudentProfileService(ApplicationDbContext dbContext) : IStu
         profile.AcademicBatch = Clean(input.AcademicBatch);
         profile.Bio = Clean(input.Bio);
         profile.ProfileImageUrl = Clean(input.ProfileImageUrl);
-        var subjects = input.OffersTutoring ? Clean(input.TutoringSubjects) : null;
-        var introduction = input.OffersTutoring ? Clean(input.TutoringIntroduction) : null;
-        var hourlyRate = input.OffersTutoring ? input.TutoringHourlyRate : null;
-        var availability = input.OffersTutoring ? Clean(input.TutoringAvailability) : null;
-        var tutorDetailsChanged = profile.OffersTutoring != input.OffersTutoring
-            || profile.TutoringSubjects != subjects
-            || profile.TutoringIntroduction != introduction
-            || profile.TutoringHourlyRate != hourlyRate
-            || profile.TutoringAvailability != availability;
-        profile.OffersTutoring = input.OffersTutoring;
-        profile.TutoringSubjects = subjects;
-        profile.TutoringIntroduction = introduction;
-        profile.TutoringHourlyRate = hourlyRate;
-        profile.TutoringAvailability = availability;
-        if (!input.OffersTutoring)
-        {
-            profile.TutorOfferStatus = TutorOfferStatus.None;
-            profile.TutorReviewNotes = null;
-            profile.TutorReviewerUserId = null;
-            profile.TutorReviewedAt = null;
-        }
-        else if (tutorDetailsChanged)
-        {
-            profile.TutorOfferStatus = TutorOfferStatus.PendingReview;
-            profile.TutorReviewNotes = null;
-            profile.TutorReviewerUserId = null;
-            profile.TutorReviewedAt = null;
-        }
+        // Keep legacy profile-tutor columns intact. Tutoring offers are now managed
+        // independently as TutorOffer rows; profile edits must never erase them.
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToItem(profile);

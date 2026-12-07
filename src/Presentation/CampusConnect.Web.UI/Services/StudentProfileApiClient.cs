@@ -16,34 +16,47 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
         string token, string userId, CancellationToken cancellationToken = default) =>
         SendAsync<StudentProfileLookupApiResponse>(HttpMethod.Get, $"api/profiles/{Uri.EscapeDataString(userId)}", token, null, cancellationToken);
 
-    public Task<ApiResult<IReadOnlyList<StudentProfileApiItem>>> SearchTutorsAsync(
+    public Task<ApiResult<IReadOnlyList<TutorOfferApiItem>>> SearchTutorsAsync(
         string token, string? search, CancellationToken cancellationToken = default)
     {
-        var path = "api/profiles/tutors" + (string.IsNullOrWhiteSpace(search)
+        var path = "api/tutor-offers" + (string.IsNullOrWhiteSpace(search)
             ? string.Empty
             : "?search=" + Uri.EscapeDataString(search.Trim()));
-        return SendAsync<IReadOnlyList<StudentProfileApiItem>>(HttpMethod.Get, path, token, null, cancellationToken);
+        return SendAsync<IReadOnlyList<TutorOfferApiItem>>(HttpMethod.Get, path, token, null, cancellationToken);
     }
 
-    public Task<ApiResult<IReadOnlyList<StudentProfileApiItem>>> GetPendingTutorsAsync(
+    public Task<ApiResult<IReadOnlyList<TutorOfferApiItem>>> GetPendingTutorsAsync(
         string token, CancellationToken cancellationToken = default) =>
-        SendAsync<IReadOnlyList<StudentProfileApiItem>>(
-            HttpMethod.Get, "api/profiles/tutors/pending", token, null, cancellationToken);
+        SendAsync<IReadOnlyList<TutorOfferApiItem>>(
+            HttpMethod.Get, "api/tutor-offers/pending", token, null, cancellationToken);
 
-    public Task<ApiResult<StudentProfileApiItem>> ReviewTutorAsync(
-        string token, string userId, ReviewTutorApiInput body,
+    public Task<ApiResult<TutorOfferApiItem>> ReviewTutorAsync(
+        string token, int offerId, TutorOfferReviewApiInput body,
         CancellationToken cancellationToken = default) =>
-        SendAsync<StudentProfileApiItem>(HttpMethod.Post,
-            $"api/profiles/tutors/{Uri.EscapeDataString(userId)}/review", token, body, cancellationToken);
+        SendAsync<TutorOfferApiItem>(HttpMethod.Post,
+            $"api/tutor-offers/{offerId}/review", token, body, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<TutorOfferApiItem>>> GetMyTutorOffersAsync(string token, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<TutorOfferApiItem>>(HttpMethod.Get, "api/tutor-offers/mine", token, null, ct);
+    public Task<ApiResult<TutorOfferApiItem>> GetTutorOfferAsync(string token, int id, CancellationToken ct = default) =>
+        SendAsync<TutorOfferApiItem>(HttpMethod.Get, $"api/tutor-offers/{id}", token, null, ct);
+    public Task<ApiResult<IReadOnlyList<TutorOfferApiItem>>> GetTutorOffersForStudentAsync(string token, string userId, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<TutorOfferApiItem>>(HttpMethod.Get, $"api/tutor-offers/users/{Uri.EscapeDataString(userId)}", token, null, ct);
+    public Task<ApiResult<TutorOfferApiItem>> CreateTutorOfferAsync(string token, TutorOfferApiInput body, CancellationToken ct = default) =>
+        SendAsync<TutorOfferApiItem>(HttpMethod.Post, "api/tutor-offers", token, body, ct);
+    public Task<ApiResult<TutorOfferApiItem>> UpdateTutorOfferAsync(string token, int id, TutorOfferApiInput body, CancellationToken ct = default) =>
+        SendAsync<TutorOfferApiItem>(HttpMethod.Put, $"api/tutor-offers/{id}", token, body, ct);
+    public Task<ApiResult<TutorOfferApiItem>> SetTutorOfferActiveAsync(string token, int id, bool active, CancellationToken ct = default) =>
+        SendAsync<TutorOfferApiItem>(HttpMethod.Patch, $"api/tutor-offers/{id}/active", token, new { Active = active }, ct);
 
     public Task<ApiResult<StudentProfileApiItem>> SaveMineAsync(
         string token, StudentProfileApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<StudentProfileApiItem>(HttpMethod.Put, "api/profiles/me", token, body, cancellationToken);
 
     public Task<ApiResult<TutorSessionApiItem>> CreateTutorSessionAsync(
-        string token, string tutorUserId, TutorSessionApiInput body, CancellationToken cancellationToken = default) =>
+        string token, int tutorOfferId, TutorSessionApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<TutorSessionApiItem>(HttpMethod.Post,
-            $"api/tutoring-requests/tutors/{Uri.EscapeDataString(tutorUserId)}", token, body, cancellationToken);
+            $"api/tutoring-requests/offers/{tutorOfferId}", token, body, cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<TutorSessionApiItem>>> GetMyTutorSessionsAsync(
         string token, CancellationToken cancellationToken = default) =>

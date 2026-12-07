@@ -27,14 +27,11 @@
                     @if (!string.IsNullOrWhiteSpace(profile.AcademicBatch)) { <div><span>ACADEMIC BATCH</span><strong>@profile.AcademicBatch</strong></div> }
                 </div>
                 @if (!string.IsNullOrWhiteSpace(profile.Bio)) { <div class="profile-bio"><p class="eyebrow">A LITTLE ABOUT ME</p><p>@profile.Bio</p></div> }
-                @if (profile.OffersTutoring)
+                @if (Model.TutorOffers?.Count > 0)
                 {
-                    <section class="tutor-profile"><p class="eyebrow">PEER TUTOR</p><h2>Learn together</h2><p class="tutor-profile__subjects">@profile.TutoringSubjects</p><p>@profile.TutoringIntroduction</p>
-                        <div class="tutor-profile__facts">
-                            @if (!string.IsNullOrWhiteSpace(profile.TutoringAvailability)) { <span><strong>Availability</strong> @profile.TutoringAvailability</span> }
-                            <span><strong>Rate</strong> @(profile.TutoringHourlyRate is null or 0 ? "Free" : $"৳{profile.TutoringHourlyRate:N2} / hour")</span>
-                            @if (!Model.IsOwner && profile.TutorOfferStatus == "Approved") { <a class="button button--dark" asp-controller="Tutors" asp-action="RequestSession" asp-route-userId="@profile.UserId">Request a session ↗</a> }
-                        </div>
+                    <section class="tutor-profile"><p class="eyebrow">PEER TUTOR</p><h2>Available tutoring</h2>
+                        @foreach (var offer in Model.TutorOffers!) { <article class="tutor-profile__offer"><p class="tutor-profile__subjects">@offer.Subject</p><p>@offer.Introduction</p><div class="tutor-profile__facts"><span><strong>Rate</strong> @(offer.HourlyRate is null or 0 ? "Free" : $"৳{offer.HourlyRate:N2} / hour")</span>@if (!string.IsNullOrWhiteSpace(offer.Availability)) { <span><strong>Availability</strong> @offer.Availability</span> }@if (!Model.IsOwner) { <a class="button button--dark" asp-controller="Tutors" asp-action="RequestSession" asp-route-offerId="@offer.Id">Request this session ↗</a> }</div></article> }
+                        @if (Model.IsOwner) { <a class="button button--outline" asp-controller="Tutors" asp-action="MyOffers">Manage your offers ↗</a> }
                     </section>
                 }
                 <div class="profile-card__footer"><span>CampusConnect student</span><span>Only public profile details are shown here</span></div>

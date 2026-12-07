@@ -95,21 +95,22 @@ public sealed record StudentProfileApiInput(
     decimal? TutoringHourlyRate,
     string? TutoringAvailability);
 
-public sealed record StudentProfilePageViewModel(StudentProfileApiItem? Profile, bool Exists, bool IsOwner, string? RequestedUserId);
+public sealed record StudentProfilePageViewModel(StudentProfileApiItem? Profile, bool Exists, bool IsOwner, string? RequestedUserId,
+    IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorOfferApiItem>? TutorOffers = null, bool IsVerified = false);
 
-public sealed record TutorDirectoryViewModel(string? Search, IReadOnlyList<StudentProfileApiItem> Tutors, string? ErrorMessage);
+public sealed record TutorDirectoryViewModel(string? Search, IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorOfferApiItem> Tutors, string? ErrorMessage);
 
 public sealed record ReviewTutorApiInput(bool Approve, string? ReviewNotes);
 
 public sealed class TutorReviewViewModel
 {
-    public IReadOnlyList<StudentProfileApiItem> PendingOffers { get; init; } = [];
+    public IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorOfferApiItem> PendingOffers { get; init; } = [];
 }
 
 public sealed class ReviewTutorOfferViewModel : System.ComponentModel.DataAnnotations.IValidatableObject
 {
     [System.ComponentModel.DataAnnotations.Required]
-    public string UserId { get; set; } = string.Empty;
+    public int OfferId { get; set; }
 
     public bool Approve { get; set; }
 

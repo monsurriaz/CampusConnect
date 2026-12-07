@@ -24,5 +24,7 @@ public sealed class TutorSessionRequestConfiguration : IEntityTypeConfiguration<
             .OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(item => item.StudentUserId)
             .OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<TutorOffer>().WithMany().HasForeignKey(item => item.TutorOfferId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

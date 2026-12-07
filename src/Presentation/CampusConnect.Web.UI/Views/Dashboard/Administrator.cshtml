@@ -71,7 +71,7 @@
             </div>
             <div><h3>Tutor offers <a asp-route="AdminTutorReviewsIndex">View queue ↗</a></h3>
                 @if (Model.PendingTutors.Count == 0) { <p class="dashboard-quiet">No tutor offers are waiting.</p> }
-                else { @foreach (var item in Model.PendingTutors.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot dashboard-queue-row__dot--clay"></span><div><strong>@item.FirstName @item.LastName</strong><small>@item.TutoringSubjects</small></div></div> } }
+                else { @foreach (var item in Model.PendingTutors.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot dashboard-queue-row__dot--clay"></span><div><strong>@item.TutorName · @item.Subject</strong><small>@item.Introduction</small></div></div> } }
             </div>
         </div>
     </div>

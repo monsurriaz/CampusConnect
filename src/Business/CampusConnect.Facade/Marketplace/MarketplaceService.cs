@@ -138,6 +138,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             SellerUserId = userId,
             Title = input.Title.Trim(),
             Description = input.Description.Trim(),
+            Kind = input.Kind,
+            ServiceCategory = input.ServiceCategory,
             Category = input.Category,
             Condition = input.Condition,
             Price = input.Mode == MarketplaceListingMode.Sale ? input.Price : 0,
@@ -175,6 +177,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
 
         listing.Title = input.Title.Trim();
         listing.Description = input.Description.Trim();
+        listing.Kind = input.Kind;
+        listing.ServiceCategory = input.ServiceCategory;
         listing.Category = input.Category;
         listing.Condition = input.Condition;
         listing.Price = input.Mode == MarketplaceListingMode.Sale ? input.Price : 0;
@@ -283,7 +287,12 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
 
     private static bool IsValidInput(MarketplaceListingInput input)
     {
-        if (!Enum.IsDefined(input.Mode)) return false;
+        if (!Enum.IsDefined(input.Mode) || !Enum.IsDefined(input.Kind)) return false;
+        if (input.Kind == MarketplaceListingKind.Service)
+        {
+            if (input.ServiceCategory is null || !Enum.IsDefined(input.ServiceCategory.Value)) return false;
+        }
+        else if (input.ServiceCategory is not null) return false;
         var needsRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;
         return needsRentalRate
             ? input.DailyRentalRate is > 0
@@ -297,6 +306,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             sellerEmail,
             listing.Title,
             listing.Description,
+            listing.Kind,
+            listing.ServiceCategory,
             listing.Category,
             listing.Condition,
             listing.Price,

@@ -18,13 +18,13 @@
         @foreach (var tutor in Model.PendingOffers)
         {
             <article class="admin-request">
-                <div class="admin-request__identity"><span class="verification-card__topline">TUTOR OFFER</span><h2>@tutor.FirstName @tutor.LastName</h2><p>@(tutor.Program ?? tutor.Department ?? "Student") · Submitted @tutor.UpdatedAt?.ToLocalTime().ToString("MMM d, yyyy")</p></div>
-                <dl class="admin-request__details"><div><dt>Subjects</dt><dd>@tutor.TutoringSubjects</dd></div><div><dt>Rate</dt><dd>@(tutor.TutoringHourlyRate is null or 0 ? "Free" : $"৳{tutor.TutoringHourlyRate:N2} / hour")</dd></div><div><dt>Availability</dt><dd>@(tutor.TutoringAvailability ?? "Not provided")</dd></div></dl>
-                <p class="admin-listing-request__description">@tutor.TutoringIntroduction</p>
+                <div class="admin-request__identity"><span class="verification-card__topline">TUTOR OFFER · @tutor.Subject</span><h2>@tutor.TutorName</h2><p>@(tutor.Program ?? tutor.Department ?? "Student") · Submitted @tutor.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</p></div>
+                <dl class="admin-request__details"><div><dt>Subject</dt><dd>@tutor.Subject</dd></div><div><dt>Rate</dt><dd>@(tutor.HourlyRate is null or 0 ? "Free" : $"৳{tutor.HourlyRate:N2} / hour")</dd></div><div><dt>Availability</dt><dd>@(tutor.Availability ?? "Not provided")</dd></div></dl>
+                <p class="admin-listing-request__description">@tutor.Introduction</p>
                 <a class="marketplace-text-link" asp-route="PublicStudentProfile" asp-route-userId="@tutor.UserId">Review student profile ↗</a>
                 <form asp-action="Review" method="post" class="admin-review-form">
-                    <input type="hidden" name="UserId" value="@tutor.UserId" />
-                    <div class="form-field"><label for="tutor-review-@tutor.UserId">Review note <span>(required when rejecting)</span></label><textarea id="tutor-review-@tutor.UserId" name="ReviewNotes" rows="2" maxlength="1000" placeholder="Explain what should change if you reject this offer"></textarea></div>
+                    <input type="hidden" name="OfferId" value="@tutor.Id" />
+                    <div class="form-field"><label for="tutor-review-@tutor.Id">Review note <span>(required when rejecting)</span></label><textarea id="tutor-review-@tutor.Id" name="ReviewNotes" rows="2" maxlength="1000" placeholder="Explain what should change if you reject this offer"></textarea></div>
                     <div class="admin-review-form__actions"><button class="button button--dark" type="submit" name="Approve" value="true">Approve tutor</button><button class="button button--reject" type="submit" name="Approve" value="false">Reject tutor</button></div>
                 </form>
             </article>

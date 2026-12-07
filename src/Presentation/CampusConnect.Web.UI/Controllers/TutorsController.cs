@@ -10,7 +10,7 @@ namespace CampusConnect.Web.UI.Controllers;
 
 [Authorize(Roles = ApplicationRoles.Student)]
 [Route("tutors")]
-public sealed class TutorsController(StudentProfileApiClient apiClient) : Controller
+public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi) : Controller
 {
     [HttpGet("", Name = "TutorsIndex")]
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
@@ -22,43 +22,108 @@ public sealed class TutorsController(StudentProfileApiClient apiClient) : Contro
             result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
 
-    [HttpGet("request/{userId}")]
-    public async Task<IActionResult> RequestSession(string userId, CancellationToken cancellationToken)
+    [HttpGet("offers", Name = "TutorOffersMine")]
+    public async Task<IActionResult> MyOffers(CancellationToken cancellationToken)
     {
         var token = await GetTokenAsync();
         if (token is null) return RedirectToAction("Login", "Auth");
-        var result = await apiClient.GetPublicAsync(token, userId, cancellationToken);
-        if (!result.Succeeded || result.Value?.Profile is null) return NotFound();
-        var tutor = result.Value.Profile;
-        if (tutor.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return Forbid();
-        if (tutor.TutorOfferStatus != "Approved" || !tutor.OffersTutoring) return NotFound();
-        return View("Request", new TutorSessionPageViewModel(tutor, new()));
+        var offers = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
+        var verified = await IsVerifiedAsync(token, cancellationToken);
+        if (!offers.Succeeded) ViewData["ServiceError"] = string.Join(" ", offers.Errors);
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        return View("Mine", new TutorOffersPageViewModel { Offers = offers.Value ?? [], IsVerified = verified });
     }
 
-    [HttpPost("request/{userId}")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> RequestSession(
-        string userId, [Bind(Prefix = "Form")] TutorSessionRequestFormViewModel model,
-        CancellationToken cancellationToken)
+    [HttpGet("offers/new")]
+    public async Task<IActionResult> CreateOffer(CancellationToken cancellationToken)
     {
         var token = await GetTokenAsync();
         if (token is null) return RedirectToAction("Login", "Auth");
-        var profileResult = await apiClient.GetPublicAsync(token, userId, cancellationToken);
-        if (!profileResult.Succeeded || profileResult.Value?.Profile is null) return NotFound();
-        var tutor = profileResult.Value.Profile;
-        if (tutor.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return Forbid();
-        if (!ModelState.IsValid)
-            return View("Request", new TutorSessionPageViewModel(tutor, model));
+        if (!await IsVerifiedAsync(token, cancellationToken)) return RedirectToAction(nameof(MyOffers));
+        return View("OfferForm", new TutorOfferFormViewModel());
+    }
 
-        var localTime = DateTime.SpecifyKind(model.RequestedFor, DateTimeKind.Local);
-        var requestedFor = new DateTimeOffset(localTime).ToUniversalTime();
-        var result = await apiClient.CreateTutorSessionAsync(token, userId,
-            new TutorSessionApiInput(model.Subject, requestedFor, model.Message), cancellationToken);
+    [HttpPost("offers/new")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateOffer(TutorOfferFormViewModel model, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        if (!ModelState.IsValid) return View("OfferForm", model);
+        var result = await apiClient.CreateTutorOfferAsync(token,
+            new(model.Subject, model.Introduction, model.HourlyRate, model.Availability), cancellationToken);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors));
-            return View("Request", new TutorSessionPageViewModel(tutor, model));
+            return View("OfferForm", model);
         }
+        TempData["StatusMessage"] = "Tutoring offer submitted. It will appear after admin review.";
+        return RedirectToAction(nameof(MyOffers));
+    }
+
+    [HttpGet("offers/{id:int}/edit")]
+    public async Task<IActionResult> EditOffer(int id, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
+        var offer = result.Value?.SingleOrDefault(x => x.Id == id);
+        if (offer is null) return NotFound();
+        return View("OfferForm", new TutorOfferFormViewModel { Id = id, Subject = offer.Subject,
+            Introduction = offer.Introduction, HourlyRate = offer.HourlyRate, Availability = offer.Availability });
+    }
+
+    [HttpPost("offers/{id:int}/edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditOffer(int id, TutorOfferFormViewModel model, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        if (!ModelState.IsValid) { model.Id = id; return View("OfferForm", model); }
+        var result = await apiClient.UpdateTutorOfferAsync(token, id,
+            new(model.Subject, model.Introduction, model.HourlyRate, model.Availability), cancellationToken);
+        if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); model.Id = id; return View("OfferForm", model); }
+        TempData["StatusMessage"] = "Changes submitted for admin review.";
+        return RedirectToAction(nameof(MyOffers));
+    }
+
+    [HttpPost("offers/{id:int}/active")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetOfferActive(int id, bool active, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.SetTutorOfferActiveAsync(token, id, active, cancellationToken);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? (active ? "Offer is active in the tutor directory." : "Offer hidden from the tutor directory.")
+            : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(MyOffers));
+    }
+
+    [HttpGet("request/{offerId:int}")]
+    public async Task<IActionResult> RequestSession(int offerId, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetTutorOfferAsync(token, offerId, cancellationToken);
+        if (!result.Succeeded || result.Value is null || result.Value.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return NotFound();
+        return View("Request", new TutorSessionPageViewModel(result.Value, new() { Subject = result.Value.Subject }));
+    }
+
+    [HttpPost("request/{offerId:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestSession(int offerId, [Bind(Prefix = "Form")] TutorSessionRequestFormViewModel model, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var offer = await apiClient.GetTutorOfferAsync(token, offerId, cancellationToken);
+        if (!offer.Succeeded || offer.Value is null || offer.Value.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return NotFound();
+        model.Subject = offer.Value.Subject;
+        if (!ModelState.IsValid) return View("Request", new TutorSessionPageViewModel(offer.Value, model));
+        var localTime = DateTime.SpecifyKind(model.RequestedFor, DateTimeKind.Local);
+        var result = await apiClient.CreateTutorSessionAsync(token, offerId,
+            new TutorSessionApiInput(model.Subject, new DateTimeOffset(localTime).ToUniversalTime(), model.Message), cancellationToken);
+        if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View("Request", new TutorSessionPageViewModel(offer.Value, model)); }
         TempData["StatusMessage"] = "Your session request was sent to the tutor. It is not confirmed until they accept it.";
         return RedirectToAction(nameof(MySessions));
     }
@@ -113,4 +178,10 @@ public sealed class TutorsController(StudentProfileApiClient apiClient) : Contro
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
+
+    private async Task<bool> IsVerifiedAsync(string token, CancellationToken cancellationToken)
+    {
+        var result = await verificationApi.GetMineAsync(token, cancellationToken);
+        return result.Value?.Any(item => item.Status == CampusConnect.Entities.Enums.StudentVerificationStatus.Approved) == true;
+    }
 }

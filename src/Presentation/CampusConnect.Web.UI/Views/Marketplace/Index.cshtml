@@ -57,9 +57,9 @@
                         @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
                         { <img class="marketplace-card__photo" src="@item.ImageUrl" alt="Photo of @item.Title" /> }
                         else
-                        { <div class="marketplace-card__art" aria-hidden="true"><span>@item.Category.ToString().Substring(0, 1)</span><small>@item.Category</small></div> }
+                        { <div class="marketplace-card__art" aria-hidden="true"><span>@(item.Kind == MarketplaceListingKind.Service ? "S" : item.Category.ToString()[..1])</span><small>@(item.Kind == MarketplaceListingKind.Service ? item.ServiceCategory?.ToString() : item.Category.ToString())</small></div> }
                         <div class="marketplace-card__body">
-                            <div class="marketplace-card__meta"><span>@item.Category</span><span>@item.Condition</span></div>
+                            <div class="marketplace-card__meta"><span>@(item.Kind == MarketplaceListingKind.Service ? item.ServiceCategory?.ToString() : item.Category.ToString())</span>@if (item.Kind == MarketplaceListingKind.Product) { <span>@item.Condition</span> } else { <span>Student service</span> }</div>
                             <h3>@item.Title</h3>
                             <p>@(item.Description.Length > 112 ? item.Description[..112] + "…" : item.Description)</p>
                             <div class="marketplace-card__bottom"><strong>@(item.Price == 0 ? "Free" : $"৳{item.Price:N0}")</strong><span>View item ↗</span></div>

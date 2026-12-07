@@ -21,6 +21,12 @@ public class ApplicationDbContext
     // Student entities
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
 
+    public DbSet<TutorOffer> TutorOffers => Set<TutorOffer>();
+
+    public DbSet<CommunityPost> CommunityPosts => Set<CommunityPost>();
+
+    public DbSet<CommunityPostReply> CommunityPostReplies => Set<CommunityPostReply>();
+
     public DbSet<StudentVerification> StudentVerifications =>
         Set<StudentVerification>();
 

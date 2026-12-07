@@ -16,13 +16,12 @@ public sealed class TutorSessionRequestFormViewModel
     public string? Message { get; set; }
 }
 
-public sealed record TutorSessionPageViewModel(StudentProfileApiItem Tutor, TutorSessionRequestFormViewModel Form);
-
 public sealed record TutorSessionApiInput(string Subject, DateTimeOffset RequestedFor, string? Message);
 public sealed record TutorSessionDecisionApiInput(bool Accept, string? DecisionNote);
 
 public sealed record TutorSessionApiItem(
     int Id,
+    int? TutorOfferId,
     string TutorUserId,
     string TutorName,
     string StudentUserId,

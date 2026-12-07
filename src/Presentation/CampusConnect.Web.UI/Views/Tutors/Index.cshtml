@@ -20,27 +20,27 @@
             {
                 <article class="tutor-card">
                     <div class="tutor-card__top">
-                        @if (!string.IsNullOrWhiteSpace(tutor.ProfileImageUrl)) { <img src="@tutor.ProfileImageUrl" alt="Profile photo of @tutor.FirstName @tutor.LastName" /> }
-                        else { <span class="tutor-card__initials" aria-hidden="true">@tutor.FirstName[..1]@tutor.LastName[..1]</span> }
+                        @if (!string.IsNullOrWhiteSpace(tutor.ProfileImageUrl)) { <img src="@tutor.ProfileImageUrl" alt="Profile photo of @tutor.TutorName" /> }
+                        else { <span class="tutor-card__initials" aria-hidden="true">@tutor.TutorName[..1]</span> }
                         <span class="tutor-card__verified">✓ VERIFIED STUDENT</span>
                     </div>
                     <div class="tutor-card__body">
-                        <p class="eyebrow">@(tutor.Program ?? tutor.Department ?? "CAMPUS TUTOR")</p>
-                        <h3>@tutor.FirstName @tutor.LastName</h3>
-                        <strong>@tutor.TutoringSubjects</strong>
-                        <p>@tutor.TutoringIntroduction</p>
+                        <p class="eyebrow">@(tutor.Program ?? tutor.Department ?? "CAMPUS TUTOR") · @tutor.Subject</p>
+                        <h3>@tutor.TutorName</h3>
+                        <strong>@tutor.Subject</strong>
+                        <p>@tutor.Introduction</p>
                         <div class="tutor-card__footer">
-                            <span>@(tutor.TutoringHourlyRate is null or 0 ? "Free tutoring" : $"৳{tutor.TutoringHourlyRate:N2} / hour")</span>
+                            <span>@(tutor.HourlyRate is null or 0 ? "Free tutoring" : $"৳{tutor.HourlyRate:N2} / hour")</span>
                             <a asp-route="PublicStudentProfile" asp-route-userId="@tutor.UserId">View profile ↗</a>
                         </div>
-                        @if (!string.IsNullOrWhiteSpace(tutor.TutoringAvailability)) { <small>Usually available: @tutor.TutoringAvailability</small> }
+                        @if (!string.IsNullOrWhiteSpace(tutor.Availability)) { <small>Usually available: @tutor.Availability</small> }
                         @if (tutor.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
                         {
-                            <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-userId="@tutor.UserId">Request a session ↗</a>
+                            <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-offerId="@tutor.Id">Request a session ↗</a>
                         }
                         else
                         {
-                            <div class="tutor-card__owner-note"><span>Your tutoring offer</span><a asp-controller="Profiles" asp-action="Edit">Manage offer ↗</a></div>
+                            <div class="tutor-card__owner-note"><span>Your tutoring offer</span><a asp-action="MyOffers">Manage offers ↗</a></div>
                         }
                     </div>
                 </article>

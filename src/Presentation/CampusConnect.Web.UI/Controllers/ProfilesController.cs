@@ -21,9 +21,10 @@ public sealed class ProfilesController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.GetMineAsync(token, cancellationToken);
         if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
+        var tutorOffers = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
         ViewData["StatusMessage"] = TempData["StatusMessage"];
         return View("Mine", new StudentProfilePageViewModel(
-            result.Value?.Profile, result.Value?.Exists == true, IsOwner: true, CurrentUserId()));
+            result.Value?.Profile, result.Value?.Exists == true, IsOwner: true, CurrentUserId(), tutorOffers.Value ?? []));
     }
 
     [HttpGet("edit")]
@@ -86,8 +87,9 @@ public sealed class ProfilesController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.GetPublicAsync(token, userId, cancellationToken);
         if (!result.Succeeded) return NotFound();
+        var tutorOffers = await apiClient.GetTutorOffersForStudentAsync(token, userId, cancellationToken);
         return View("Public", new StudentProfilePageViewModel(
-            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId));
+            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? []));
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");

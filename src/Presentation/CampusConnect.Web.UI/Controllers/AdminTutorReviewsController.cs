@@ -1,6 +1,7 @@
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.StudentProfiles;
 using CampusConnect.Web.UI.Services;
+using CampusConnect.Web.UI.Models.Tutoring;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,8 +29,8 @@ public sealed class AdminTutorReviewsController(StudentProfileApiClient apiClien
         if (string.IsNullOrWhiteSpace(token)) return RedirectToAction("Login", "Auth");
         if (!ModelState.IsValid) return await RenderQueueAsync(token, cancellationToken);
 
-        var result = await apiClient.ReviewTutorAsync(token, model.UserId,
-            new ReviewTutorApiInput(model.Approve, model.ReviewNotes), cancellationToken);
+        var result = await apiClient.ReviewTutorAsync(token, model.OfferId,
+            new TutorOfferReviewApiInput(model.Approve, model.ReviewNotes), cancellationToken);
         if (!result.Succeeded)
         {
             foreach (var error in result.Errors) ModelState.AddModelError(string.Empty, error);

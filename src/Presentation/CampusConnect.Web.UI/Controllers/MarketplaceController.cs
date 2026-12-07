@@ -80,6 +80,7 @@ public sealed class MarketplaceController(
         return View(new MarketplaceListingFormViewModel
         {
             Id = result.Value.Id, Title = result.Value.Title, Description = result.Value.Description,
+            Kind = result.Value.Kind, ServiceCategory = result.Value.ServiceCategory,
             Category = result.Value.Category, Condition = result.Value.Condition, Price = result.Value.Price,
             ImageUrl = result.Value.ImageUrl
         });
@@ -149,7 +150,7 @@ public sealed class MarketplaceController(
         var result = await apiClient.GetAsync(token, id, cancellationToken);
         if (!result.Succeeded || result.Value is null || result.Value.SellerUserId == CurrentUserId() || result.Value.Status != MarketplaceListingStatus.Available)
             return NotFound();
-        return View(new MarketplacePurchaseFormViewModel { ListingId = id, ListingTitle = result.Value.Title, Price = result.Value.Price });
+        return View(new MarketplacePurchaseFormViewModel { ListingId = id, ListingTitle = result.Value.Title, Price = result.Value.Price, Kind = result.Value.Kind });
     }
 
     [HttpPost("{id:int}/purchase")]
@@ -161,7 +162,7 @@ public sealed class MarketplaceController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var listing = await apiClient.GetAsync(token, id, cancellationToken);
         if (!listing.Succeeded || listing.Value is null || listing.Value.SellerUserId == CurrentUserId()) return NotFound();
-        model.ListingId = id; model.ListingTitle = listing.Value.Title; model.Price = listing.Value.Price;
+        model.ListingId = id; model.ListingTitle = listing.Value.Title; model.Price = listing.Value.Price; model.Kind = listing.Value.Kind;
         if (!ModelState.IsValid) return View(model);
         var result = await apiClient.CreatePurchaseAsync(token, id, new(model.PaymentMethod, model.TransactionId, model.Note), cancellationToken);
         if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
@@ -211,13 +212,13 @@ public sealed class MarketplaceController(
     private string? CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     private static MarketplaceApiRequest ToRequest(MarketplaceListingFormViewModel model) =>
-        new(model.Title, model.Description, model.Category, model.Condition, model.Price,
+        new(model.Title, model.Description, model.Kind, model.Kind == MarketplaceListingKind.Service ? model.ServiceCategory : null, model.Category, model.Condition, model.Price,
             MarketplaceListingMode.Sale, null, model.ImageUrl);
 
     private static MarketplaceListingViewModel ToViewModel(MarketplaceApiListing item) => new()
     {
         Id = item.Id, SellerUserId = item.SellerUserId, SellerEmail = item.SellerEmail,
-        Title = item.Title, Description = item.Description, Category = item.Category,
+        Title = item.Title, Description = item.Description, Kind = item.Kind, ServiceCategory = item.ServiceCategory, Category = item.Category,
         Condition = item.Condition, Price = item.Price, Mode = item.Mode,
         DailyRentalRate = item.DailyRentalRate, ImageUrl = item.ImageUrl,
         Status = item.Status, CreatedAt = item.CreatedAt,
