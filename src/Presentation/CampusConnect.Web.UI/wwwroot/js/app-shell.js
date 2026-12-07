@@ -42,6 +42,7 @@
     writePreference("campusconnect.sidebar-collapsed", String(collapsed));
   };
   applyCollapsed(readPreference("campusconnect.sidebar-collapsed", "false") === "true");
+  requestAnimationFrame(() => requestAnimationFrame(() => shell.classList.add("is-ready")));
   document.querySelectorAll("[data-sidebar-collapse]").forEach((button) => {
     button.addEventListener("click", () => applyCollapsed(shell.dataset.sidebarCollapsed !== "true"));
   });
