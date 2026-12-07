@@ -91,6 +91,14 @@ builder.Services.AddAuthorization(options =>
         ApplicationPermissions.ListingModerate,
         policy => policy.RequireAuthenticatedUser().AddRequirements(
             new PermissionRequirement(ApplicationPermissions.ListingModerate)));
+    options.AddPolicy(ApplicationPermissions.ResourceView,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceView)));
+    options.AddPolicy(ApplicationPermissions.ResourceCreate,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceCreate)));
+    options.AddPolicy(ApplicationPermissions.ResourceRequest,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceRequest)));
+    options.AddPolicy(ApplicationPermissions.ResourceManageRequests,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceManageRequests)));
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

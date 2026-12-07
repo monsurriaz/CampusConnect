@@ -13,6 +13,10 @@ public sealed class MarketplaceListing : BaseEntity
     public ItemCondition Condition { get; set; }
     public decimal Price { get; set; }
 
+    public MarketplaceListingMode Mode { get; set; } = MarketplaceListingMode.Sale;
+
+    public decimal? DailyRentalRate { get; set; }
+
     public string? ImageUrl { get; set; }
 
     public string? ReviewNotes { get; set; }

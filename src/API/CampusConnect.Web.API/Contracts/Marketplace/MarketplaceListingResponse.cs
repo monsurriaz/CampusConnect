@@ -11,6 +11,8 @@ public sealed record MarketplaceListingResponse(
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
+    MarketplaceListingMode Mode,
+    decimal? DailyRentalRate,
     string? ImageUrl,
     MarketplaceListingStatus Status,
     DateTime CreatedAt,

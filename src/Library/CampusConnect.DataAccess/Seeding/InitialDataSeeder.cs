@@ -18,7 +18,11 @@ public sealed class InitialDataSeeder(
         (ApplicationPermissions.ListingCreate, "Listing", "Create a student listing. Verified-student rules must also be enforced by the application."),
         (ApplicationPermissions.ListingModerate, "Listing", "Moderate student listings."),
         (ApplicationPermissions.UserManage, "User", "Manage user accounts."),
-        (ApplicationPermissions.PermissionManage, "Permission", "Manage permissions and role assignments.")
+        (ApplicationPermissions.PermissionManage, "Permission", "Manage permissions and role assignments."),
+        (ApplicationPermissions.ResourceView, "Resource", "Browse resource borrowing and rental listings."),
+        (ApplicationPermissions.ResourceCreate, "Resource", "Create and manage resource offers."),
+        (ApplicationPermissions.ResourceRequest, "Resource", "Request to borrow or rent a resource."),
+        (ApplicationPermissions.ResourceManageRequests, "Resource", "Respond to requests for the user's resources.")
     ];
 
     private static readonly (string Role, string Permission)[] RoleAssignments =
@@ -32,7 +36,15 @@ public sealed class InitialDataSeeder(
         (ApplicationRoles.Administrator, ApplicationPermissions.ListingCreate),
         (ApplicationRoles.Administrator, ApplicationPermissions.ListingModerate),
         (ApplicationRoles.Administrator, ApplicationPermissions.UserManage),
-        (ApplicationRoles.Administrator, ApplicationPermissions.PermissionManage)
+        (ApplicationRoles.Administrator, ApplicationPermissions.PermissionManage),
+        (ApplicationRoles.Student, ApplicationPermissions.ResourceView),
+        (ApplicationRoles.Student, ApplicationPermissions.ResourceCreate),
+        (ApplicationRoles.Student, ApplicationPermissions.ResourceRequest),
+        (ApplicationRoles.Student, ApplicationPermissions.ResourceManageRequests),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ResourceView),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ResourceCreate),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ResourceRequest),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ResourceManageRequests)
     ];
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)

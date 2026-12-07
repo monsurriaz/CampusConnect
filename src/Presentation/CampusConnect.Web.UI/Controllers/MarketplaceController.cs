@@ -143,13 +143,15 @@ public sealed class MarketplaceController(
     private string? CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     private static MarketplaceApiRequest ToRequest(MarketplaceListingFormViewModel model) =>
-        new(model.Title, model.Description, model.Category, model.Condition, model.Price, model.ImageUrl);
+        new(model.Title, model.Description, model.Category, model.Condition, model.Price,
+            MarketplaceListingMode.Sale, null, model.ImageUrl);
 
     private static MarketplaceListingViewModel ToViewModel(MarketplaceApiListing item) => new()
     {
         Id = item.Id, SellerUserId = item.SellerUserId, SellerEmail = item.SellerEmail,
         Title = item.Title, Description = item.Description, Category = item.Category,
-        Condition = item.Condition, Price = item.Price, ImageUrl = item.ImageUrl,
+        Condition = item.Condition, Price = item.Price, Mode = item.Mode,
+        DailyRentalRate = item.DailyRentalRate, ImageUrl = item.ImageUrl,
         Status = item.Status, CreatedAt = item.CreatedAt,
         ReviewNotes = item.ReviewNotes, ReviewedAt = item.ReviewedAt
     };

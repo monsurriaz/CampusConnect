@@ -21,6 +21,8 @@ public sealed class MarketplaceListingViewModel
     public MarketplaceCategory Category { get; init; }
     public ItemCondition Condition { get; init; }
     public decimal Price { get; init; }
+    public MarketplaceListingMode Mode { get; init; }
+    public decimal? DailyRentalRate { get; init; }
     public string? ImageUrl { get; init; }
     public MarketplaceListingStatus Status { get; init; }
     public DateTime CreatedAt { get; init; }
@@ -51,6 +53,10 @@ public sealed class MarketplaceListingFormViewModel
     [Display(Name = "Price (BDT)")]
     public decimal Price { get; set; }
 
+    public MarketplaceListingMode Mode { get; set; } = MarketplaceListingMode.Sale;
+
+    public decimal? DailyRentalRate { get; set; }
+
     [Display(Name = "Item photo (optional)")]
     public IFormFile? ImageFile { get; set; }
 
@@ -66,6 +72,8 @@ public sealed record MarketplaceApiListing(
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
+    MarketplaceListingMode Mode,
+    decimal? DailyRentalRate,
     string? ImageUrl,
     MarketplaceListingStatus Status,
     DateTime CreatedAt,
@@ -78,6 +86,8 @@ public sealed record MarketplaceApiRequest(
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
+    MarketplaceListingMode Mode,
+    decimal? DailyRentalRate,
     string? ImageUrl);
 
 public sealed record MarketplaceApiStatusRequest(MarketplaceListingStatus Status);

@@ -11,6 +11,8 @@ public sealed record MarketplaceListingItem(
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
+    MarketplaceListingMode Mode,
+    decimal? DailyRentalRate,
     string? ImageUrl,
     MarketplaceListingStatus Status,
     DateTime CreatedAt,
@@ -23,6 +25,8 @@ public sealed record MarketplaceListingInput(
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
+    MarketplaceListingMode Mode,
+    decimal? DailyRentalRate,
     string? ImageUrl);
 
 public sealed record MarketplaceOperationResult(
@@ -41,7 +45,16 @@ public interface IMarketplaceService
         MarketplaceCategory? category,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<MarketplaceListingItem>> BrowseResourcesAsync(
+        string? search,
+        MarketplaceCategory? category,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<MarketplaceListingItem>> GetMineAsync(
+        string userId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MarketplaceListingItem>> GetMyResourcesAsync(
         string userId,
         CancellationToken cancellationToken = default);
 

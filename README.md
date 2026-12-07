@@ -56,7 +56,9 @@ The API applies its initial role and permission seed data at startup. Its databa
 
 ## Current features
 
-- Student and administrator role-aware navigation
+- Separate student and administrator dashboards with current review queues, account activity, and links to existing tools
+- Signed-in workspace sidebar with expandable compact mode and persistent light/dark appearance
+- Administrator live review-queue charts for student verification and listing approvals
 - Registration and sign-in through the API, with a browser session in the UI
 - Student verification request submission and personal request history
 - Administrator pending-request queue with approve/reject decisions

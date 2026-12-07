@@ -15,6 +15,7 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         var query = from listing in dbContext.MarketplaceListings.AsNoTracking()
                     join seller in dbContext.Users.AsNoTracking() on listing.SellerUserId equals seller.Id
                     where listing.Status == MarketplaceListingStatus.Available
+                        && listing.Mode == MarketplaceListingMode.Sale
                     select new { Listing = listing, SellerEmail = seller.Email! };
         if (category.HasValue)
         {
@@ -34,13 +35,48 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         return matches.Select(item => ToItem(item.Listing, item.SellerEmail)).ToArray();
     }
 
+    public async Task<IReadOnlyList<MarketplaceListingItem>> BrowseResourcesAsync(
+        string? search,
+        MarketplaceCategory? category,
+        CancellationToken cancellationToken = default)
+    {
+        var query = from listing in dbContext.MarketplaceListings.AsNoTracking()
+                    join seller in dbContext.Users.AsNoTracking() on listing.SellerUserId equals seller.Id
+                    where listing.Status == MarketplaceListingStatus.Available
+                        && listing.Mode != MarketplaceListingMode.Sale
+                    select new { Listing = listing, SellerEmail = seller.Email! };
+        if (category.HasValue) query = query.Where(item => item.Listing.Category == category.Value);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(item => item.Listing.Title.Contains(term)
+                || item.Listing.Description.Contains(term));
+        }
+        var matches = await query.OrderByDescending(item => item.Listing.CreatedAt)
+            .ToListAsync(cancellationToken);
+        return matches.Select(item => ToItem(item.Listing, item.SellerEmail)).ToArray();
+    }
+
     public async Task<IReadOnlyList<MarketplaceListingItem>> GetMineAsync(
         string userId,
         CancellationToken cancellationToken = default)
     {
         var listings = await (from listing in dbContext.MarketplaceListings.AsNoTracking()
                               join seller in dbContext.Users.AsNoTracking() on listing.SellerUserId equals seller.Id
-                              where listing.SellerUserId == userId
+                              where listing.SellerUserId == userId && listing.Mode == MarketplaceListingMode.Sale
+                              orderby listing.CreatedAt descending
+                              select new { Listing = listing, SellerEmail = seller.Email! })
+            .ToListAsync(cancellationToken);
+        return listings.Select(item => ToItem(item.Listing, item.SellerEmail)).ToArray();
+    }
+
+    public async Task<IReadOnlyList<MarketplaceListingItem>> GetMyResourcesAsync(
+        string userId,
+        CancellationToken cancellationToken = default)
+    {
+        var listings = await (from listing in dbContext.MarketplaceListings.AsNoTracking()
+                              join seller in dbContext.Users.AsNoTracking() on listing.SellerUserId equals seller.Id
+                              where listing.SellerUserId == userId && listing.Mode != MarketplaceListingMode.Sale
                               orderby listing.CreatedAt descending
                               select new { Listing = listing, SellerEmail = seller.Email! })
             .ToListAsync(cancellationToken);
@@ -79,6 +115,7 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         MarketplaceListingInput input,
         CancellationToken cancellationToken = default)
     {
+        if (!IsValidInput(input)) return new(null, "The listing mode and daily rate are inconsistent.");
         var isVerified = await dbContext.StudentVerifications.AnyAsync(item =>
             item.UserId == userId && item.Status == StudentVerificationStatus.Approved,
             cancellationToken);
@@ -103,7 +140,10 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             Description = input.Description.Trim(),
             Category = input.Category,
             Condition = input.Condition,
-            Price = input.Price,
+            Price = input.Mode == MarketplaceListingMode.Sale ? input.Price : 0,
+            Mode = input.Mode,
+            DailyRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent
+                ? input.DailyRentalRate : null,
             ImageUrl = input.ImageUrl,
             Status = MarketplaceListingStatus.PendingReview
         };
@@ -118,6 +158,7 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         MarketplaceListingInput input,
         CancellationToken cancellationToken = default)
     {
+        if (!IsValidInput(input)) return new(null, "The listing mode and daily rate are inconsistent.");
         var listing = await dbContext.MarketplaceListings.SingleOrDefaultAsync(
             item => item.MarketplaceListingId == listingId,
             cancellationToken);
@@ -136,7 +177,10 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         listing.Description = input.Description.Trim();
         listing.Category = input.Category;
         listing.Condition = input.Condition;
-        listing.Price = input.Price;
+        listing.Price = input.Mode == MarketplaceListingMode.Sale ? input.Price : 0;
+        listing.Mode = input.Mode;
+        listing.DailyRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent
+            ? input.DailyRentalRate : null;
         if (input.ImageUrl is not null) listing.ImageUrl = input.ImageUrl;
         listing.Status = MarketplaceListingStatus.PendingReview;
         listing.ReviewNotes = null;
@@ -188,6 +232,17 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             return new(null, "Moderators can remove listings through this action.", Forbidden: true);
         }
 
+        if (!isModerator && status == MarketplaceListingStatus.Removed
+            && listing.Mode != MarketplaceListingMode.Sale
+            && await dbContext.ResourceRequests.AnyAsync(request =>
+                request.MarketplaceListingId == listingId
+                && (request.Status == ResourceRequestStatus.Pending
+                    || request.Status == ResourceRequestStatus.Accepted),
+                cancellationToken))
+        {
+            return new(null, "Resolve pending requests and complete active reservations before withdrawing this resource.");
+        }
+
         listing.Status = status;
         await dbContext.SaveChangesAsync(cancellationToken);
         var sellerEmail = await dbContext.Users.AsNoTracking()
@@ -226,6 +281,15 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         return new(ToItem(listing, sellerEmail), null);
     }
 
+    private static bool IsValidInput(MarketplaceListingInput input)
+    {
+        if (!Enum.IsDefined(input.Mode)) return false;
+        var needsRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;
+        return needsRentalRate
+            ? input.DailyRentalRate is > 0
+            : input.DailyRentalRate is null;
+    }
+
     private static MarketplaceListingItem ToItem(MarketplaceListing listing, string sellerEmail) =>
         new(
             listing.MarketplaceListingId,
@@ -236,6 +300,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
             listing.Category,
             listing.Condition,
             listing.Price,
+            listing.Mode,
+            listing.DailyRentalRate,
             listing.ImageUrl,
             listing.Status,
             listing.CreatedAt,

@@ -2,6 +2,7 @@ using CampusConnect.DataAccess.Identity;
 using CampusConnect.Entities.Authorization;
 using CampusConnect.Entities.Common;
 using CampusConnect.Entities.Marketplace;
+using CampusConnect.Entities.Resources;
 using CampusConnect.Entities.Students;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,8 @@ public class ApplicationDbContext
 
     public DbSet<MarketplaceListing> MarketplaceListings =>
         Set<MarketplaceListing>();
+
+    public DbSet<ResourceRequest> ResourceRequests => Set<ResourceRequest>();
 
     // Authorization entities
     public DbSet<Permission> Permissions => Set<Permission>();

@@ -51,7 +51,13 @@
                             <dl class="admin-request__details">
                                 <div><dt>Category</dt><dd>@listing.Category</dd></div>
                                 <div><dt>Condition</dt><dd>@listing.Condition</dd></div>
-                                <div><dt>Asking price</dt><dd>@(listing.Price == 0 ? "Free" : $"৳{listing.Price:N0}")</dd></div>
+                                @if (listing.Mode == MarketplaceListingMode.Sale)
+                                { <div><dt>Asking price</dt><dd>@(listing.Price == 0 ? "Free" : $"৳{listing.Price:N0}")</dd></div> }
+                                else
+                                {
+                                    <div><dt>Offer type</dt><dd>@(listing.Mode == MarketplaceListingMode.BorrowOrRent ? "Borrow or rent" : listing.Mode.ToString())</dd></div>
+                                    <div><dt>Rental rate</dt><dd>@(listing.DailyRentalRate is null ? "Free to borrow" : $"৳{listing.DailyRentalRate:N2} / day")</dd></div>
+                                }
                             </dl>
                             <p class="admin-listing-request__description">@listing.Description</p>
                         </div>

@@ -1,4 +1,5 @@
 using CampusConnect.DataAccess.Identity;
+using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Marketplace;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,7 +18,10 @@ public sealed class MarketplaceListingConfiguration : IEntityTypeConfiguration<M
         builder.Property(item => item.Category).HasConversion<string>().HasMaxLength(40);
         builder.Property(item => item.Condition).HasConversion<string>().HasMaxLength(30);
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(30);
+        builder.Property(item => item.Mode).HasConversion<string>().HasMaxLength(30)
+            .HasDefaultValue(MarketplaceListingMode.Sale);
         builder.Property(item => item.Price).HasPrecision(12, 2);
+        builder.Property(item => item.DailyRentalRate).HasPrecision(12, 2);
         builder.Property(item => item.ImageUrl).HasMaxLength(2048);
         builder.Property(item => item.ReviewNotes).HasMaxLength(1000);
         builder.Property(item => item.ReviewerUserId).HasMaxLength(450);

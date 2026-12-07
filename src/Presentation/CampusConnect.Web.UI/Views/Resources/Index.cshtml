@@ -1,0 +1,66 @@
+@model CampusConnect.Web.UI.Models.Resources.ResourceBrowseViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Borrow and rent resources";
+    ViewData["PageClass"] = "marketplace-page";
+}
+<section class="marketplace-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> SHARE WHAT STUDENTS NEED</p>
+    <div class="marketplace-heading">
+        <div><h1>Use it for a while.<br /><span>Pass it on.</span></h1>
+            <p>Borrow for free or rent by the day. Owners review each request and decide whether the dates work.</p></div>
+        @if (User.IsInRole("Student"))
+        {
+            <div class="marketplace-heading__actions">
+                <a class="button button--dark" asp-action="Create">Offer a resource ↗</a>
+                <a class="marketplace-text-link" asp-action="Mine">Your offers</a>
+                <a class="marketplace-text-link" asp-action="MyRequests">Your requests</a>
+                <a class="marketplace-text-link" asp-action="Inbox">Request inbox</a>
+            </div>
+        }
+    </div>
+    @if (TempData["StatusMessage"] is string statusMessage) { <div class="notice notice--success" role="status">@statusMessage</div> }
+    @if (TempData["ErrorMessage"] is string errorMessage) { <div class="notice notice--error" role="alert">@errorMessage</div> }
+    @if (ViewData["ServiceError"] is string serviceError) { <div class="notice notice--error" role="alert">@serviceError</div> }
+
+    <form method="get" class="marketplace-filters">
+        <label class="marketplace-search"><span class="visually-hidden">Search resources</span><input type="search" name="search" value="@Model.Search" placeholder="Search calculators, books, equipment" /></label>
+        <label><span class="visually-hidden">Category</span><select name="category"><option value="">All categories</option>
+            @foreach (var category in Enum.GetValues<MarketplaceCategory>())
+            { <option value="@category" selected="@(Model.Category == category)">@category</option> }
+        </select></label>
+        <button class="button button--dark" type="submit">Find resources</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Search) || Model.Category.HasValue) { <a class="marketplace-text-link" asp-action="Index">Clear</a> }
+    </form>
+
+    <div class="marketplace-results-heading"><h2>Available resources</h2><span>@Model.Offers.Count.ToString("00") offers</span></div>
+    @if (Model.Offers.Count == 0)
+    {
+        <div class="marketplace-empty"><span>No resource offers yet.</span><p>Try another search or offer something students can borrow or rent.</p>
+            @if (User.IsInRole("Student")) { <a class="button button--outline" asp-action="Create">Offer a resource</a> }
+        </div>
+    }
+    else
+    {
+        <div class="marketplace-grid">
+            @foreach (var offer in Model.Offers)
+            {
+                var modeLabel = offer.Mode == MarketplaceListingMode.BorrowOrRent ? "Borrow or rent"
+                    : offer.Mode.ToString();
+                <article class="marketplace-card">
+                    <a class="marketplace-card__link" asp-action="Details" asp-route-id="@offer.Id">
+                        <div class="marketplace-card__art" aria-hidden="true"><span>@offer.Category.ToString()[0]</span><small>RESOURCE SHARE</small></div>
+                        <div class="marketplace-card__body">
+                            <div class="marketplace-card__meta"><span>@offer.Category</span><span>@modeLabel</span></div>
+                            <h3>@offer.Title</h3>
+                            <p>@(offer.Description.Length > 112 ? offer.Description[..112] + "…" : offer.Description)</p>
+                            <div class="marketplace-card__bottom"><strong>@(offer.Mode == MarketplaceListingMode.Borrow ? "Free to borrow" : $"৳{offer.DailyRentalRate:N0} / day")</strong><span>View offer ↗</span></div>
+                        </div>
+                    </a>
+                </article>
+            }
+        </div>
+    }
+    <div class="marketplace-footnote"><span aria-hidden="true">✳</span><p>CampusConnect does not collect or verify rental payments. Any payment is arranged directly with the owner; an MFS transaction reference is only a record for the owner to check.</p></div>
+</section>

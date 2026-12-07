@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Web.UI.Models.Marketplace;
+using CampusConnect.Web.UI.Models.Resources;
 
 namespace CampusConnect.Web.UI.Services;
 
@@ -22,6 +23,18 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
             HttpMethod.Get, path, accessToken, null, cancellationToken);
     }
 
+    public Task<ApiResult<IReadOnlyList<MarketplaceApiListing>>> BrowseResourcesAsync(
+        string accessToken, string? search, MarketplaceCategory? category,
+        CancellationToken cancellationToken = default)
+    {
+        var query = new List<string>();
+        if (!string.IsNullOrWhiteSpace(search)) query.Add($"search={Uri.EscapeDataString(search.Trim())}");
+        if (category.HasValue) query.Add($"category={category.Value}");
+        var path = "api/resources" + (query.Count == 0 ? string.Empty : "?" + string.Join("&", query));
+        return SendAsync<IReadOnlyList<MarketplaceApiListing>>(
+            HttpMethod.Get, path, accessToken, null, cancellationToken);
+    }
+
     public Task<ApiResult<IReadOnlyList<MarketplaceApiListing>>> GetMineAsync(
         string accessToken, CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<MarketplaceApiListing>>(
@@ -31,6 +44,24 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         string accessToken, CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<MarketplaceApiListing>>(
             HttpMethod.Get, "api/marketplace/pending-review", accessToken, null, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<MarketplaceApiListing>>> GetMyResourcesAsync(
+        string accessToken, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<MarketplaceApiListing>>(
+            HttpMethod.Get, "api/resources/mine", accessToken, null, cancellationToken);
+
+    public Task<ApiResult<MarketplaceApiListing>> GetResourceAsync(
+        string accessToken, int id, CancellationToken cancellationToken = default) =>
+        SendAsync<MarketplaceApiListing>(
+            HttpMethod.Get, $"api/resources/{id}", accessToken, null, cancellationToken);
+
+    public Task<ApiResult<MarketplaceApiListing>> CreateResourceAsync(
+        string accessToken, MarketplaceApiRequest body, CancellationToken cancellationToken = default) =>
+        SendAsync<MarketplaceApiListing>(HttpMethod.Post, "api/resources", accessToken, body, cancellationToken);
+
+    public Task<ApiResult<MarketplaceApiListing>> UpdateResourceAsync(
+        string accessToken, int id, MarketplaceApiRequest body, CancellationToken cancellationToken = default) =>
+        SendAsync<MarketplaceApiListing>(HttpMethod.Put, $"api/resources/{id}", accessToken, body, cancellationToken);
 
     public Task<ApiResult<MarketplaceApiListing>> GetAsync(
         string accessToken, int id, CancellationToken cancellationToken = default) =>
@@ -58,6 +89,29 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         CancellationToken cancellationToken = default) =>
         SendAsync<MarketplaceApiListing>(
             HttpMethod.Post, $"api/marketplace/{id}/review", accessToken, body, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<ResourceRequestApiItem>>> GetMyResourceRequestsAsync(
+        string accessToken, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<ResourceRequestApiItem>>(
+            HttpMethod.Get, "api/resource-requests/mine", accessToken, null, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<ResourceRequestApiItem>>> GetResourceRequestInboxAsync(
+        string accessToken, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<ResourceRequestApiItem>>(
+            HttpMethod.Get, "api/resource-requests/inbox", accessToken, null, cancellationToken);
+
+    public Task<ApiResult<ResourceRequestApiItem>> CreateResourceRequestAsync(
+        string accessToken, ResourceRequestApiInput body, CancellationToken cancellationToken = default) =>
+        SendAsync<ResourceRequestApiItem>(HttpMethod.Post, "api/resource-requests", accessToken, body, cancellationToken);
+
+    public Task<ApiResult<ResourceRequestApiItem>> RespondResourceRequestAsync(
+        string accessToken, int id, ResourceRequestDecisionApiInput body,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<ResourceRequestApiItem>(HttpMethod.Post, $"api/resource-requests/{id}/respond", accessToken, body, cancellationToken);
+
+    public Task<ApiResult<ResourceRequestApiItem>> CompleteResourceRequestAsync(
+        string accessToken, int id, CancellationToken cancellationToken = default) =>
+        SendAsync<ResourceRequestApiItem>(HttpMethod.Post, $"api/resource-requests/{id}/complete", accessToken, new { }, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method, string path, string accessToken, object? body,

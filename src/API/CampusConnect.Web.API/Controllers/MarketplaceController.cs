@@ -64,6 +64,8 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
         MarketplaceListingRequest request,
         CancellationToken cancellationToken)
     {
+        if (request.Mode != MarketplaceListingMode.Sale)
+            return BadRequest(new ProblemDetails { Detail = "Borrow and rental offers belong in Resources." });
         var userId = GetUserId();
         if (userId is null) return Unauthorized();
         var result = await marketplace.CreateAsync(userId, ToInput(request), cancellationToken);
@@ -79,6 +81,8 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
         MarketplaceListingRequest request,
         CancellationToken cancellationToken)
     {
+        if (request.Mode != MarketplaceListingMode.Sale)
+            return BadRequest(new ProblemDetails { Detail = "Marketplace sale listings must keep sale mode." });
         var userId = GetUserId();
         if (userId is null) return Unauthorized();
         var result = await marketplace.UpdateAsync(listingId, userId, ToInput(request), cancellationToken);
@@ -130,11 +134,13 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
         User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     private static MarketplaceListingInput ToInput(MarketplaceListingRequest request) =>
-        new(request.Title, request.Description, request.Category, request.Condition, request.Price, request.ImageUrl);
+        new(request.Title, request.Description, request.Category, request.Condition, request.Price,
+            request.Mode, request.DailyRentalRate, request.ImageUrl);
 
     private static MarketplaceListingResponse ToResponse(MarketplaceListingItem item) =>
         new(item.Id, item.SellerUserId, item.SellerEmail, item.Title, item.Description,
-            item.Category, item.Condition, item.Price, item.ImageUrl, item.Status, item.CreatedAt,
+            item.Category, item.Condition, item.Price, item.Mode, item.DailyRentalRate,
+            item.ImageUrl, item.Status, item.CreatedAt,
             item.ReviewNotes, item.ReviewedAt);
 
     private ActionResult ProblemResult(MarketplaceOperationResult result)

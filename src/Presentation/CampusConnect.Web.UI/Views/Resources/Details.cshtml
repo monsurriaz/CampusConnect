@@ -1,0 +1,36 @@
+@model CampusConnect.Web.UI.Models.Resources.ResourceDetailsViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = Model.Offer.Title;
+    ViewData["PageClass"] = "marketplace-page";
+    var offer = Model.Offer;
+    var modeLabel = offer.Mode == MarketplaceListingMode.BorrowOrRent ? "Borrow or rent" : offer.Mode.ToString();
+}
+<section class="marketplace-detail-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to resources</a>
+    @if (ViewData["StatusMessage"] is string statusMessage) { <div class="notice notice--success" role="status">@statusMessage</div> }
+    <div class="marketplace-detail-grid">
+        <div class="marketplace-detail-art" aria-hidden="true"><span>@offer.Category</span><small>RESOURCE SHARE</small></div>
+        <article class="marketplace-detail-card">
+            <div class="marketplace-card__meta"><span>@offer.Category</span><span>@offer.Condition</span><span class="marketplace-status marketplace-status--@offer.Status.ToString().ToLowerInvariant()">@offer.Status</span></div>
+            <h1>@offer.Title</h1>
+            <strong class="marketplace-detail-price">@(offer.Mode == MarketplaceListingMode.Borrow ? "Free to borrow" : $"৳{offer.DailyRentalRate:N2} per day")</strong>
+            <p class="marketplace-detail-description">@offer.Description</p>
+            <p class="resource-mode-note">Offer type: @modeLabel</p>
+            @if (Model.IsOwner)
+            {
+                @if (offer.Status == MarketplaceListingStatus.PendingReview)
+                { <p class="marketplace-review-note">Your offer is waiting for admin approval and is hidden from other students.</p> }
+                @if (offer.Status == MarketplaceListingStatus.Rejected && !string.IsNullOrWhiteSpace(offer.ReviewNotes))
+                { <p class="marketplace-review-note marketplace-review-note--rejected"><strong>Admin feedback</strong><br />@offer.ReviewNotes</p> }
+                <a class="marketplace-text-link" asp-action="Mine">Manage your resource offers</a>
+            }
+            else if (offer.Status == MarketplaceListingStatus.Available && User.IsInRole("Student"))
+            {
+                <a class="button button--dark marketplace-contact" asp-action="RequestResource" asp-route-id="@offer.Id">Request to borrow or rent ↗</a>
+            }
+            <div class="marketplace-safety-note">Borrow requests are free. Rentals use a daily rate. Owners accept or decline after reviewing your dates and message.</div>
+        </article>
+    </div>
+</section>

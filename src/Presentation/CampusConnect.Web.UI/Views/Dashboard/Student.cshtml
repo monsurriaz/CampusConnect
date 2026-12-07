@@ -1,0 +1,45 @@
+@model CampusConnect.Web.UI.Models.Dashboard.StudentDashboardViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Student dashboard";
+    ViewData["PageClass"] = "dashboard-page";
+    var activeRequests = Model.Requests.Count(item => item.Status is ResourceRequestStatus.Pending or ResourceRequestStatus.Accepted);
+    var waitingForYou = Model.Inbox.Count(item => item.Status == ResourceRequestStatus.Pending);
+}
+<section class="dashboard-wrap">
+    <div class="dashboard-welcome dashboard-welcome--student">
+        <div><p class="eyebrow"><span class="eyebrow__dot"></span> YOUR CAMPUS / YOUR SPACE</p><h1>Welcome back,<br /><span>@User.Identity?.Name?.Split('@')[0].</span></h1><p>A clear view of what you’ve shared, requested, and can do next.</p></div>
+        <div class="dashboard-welcome__badge dashboard-welcome__badge--student"><span>STUDENT SPACE</span><strong>Make campus<br />work for you.</strong><i aria-hidden="true">↗</i></div>
+    </div>
+    @if (Model.Errors.Count > 0) { <div class="notice notice--error" role="alert">Some dashboard information could not load: @string.Join(" ", Model.Errors)</div> }
+    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>At a glance</h2></div><a asp-route="MarketplaceIndex">Explore marketplace ↗</a></div>
+    <div class="dashboard-metrics dashboard-metrics--student">
+        <a class="dashboard-metric dashboard-metric--olive" asp-route="StudentVerificationIndex"><span>Student verification</span><strong class="dashboard-metric__word">@(Model.VerificationStatus?.ToString() ?? "Start")</strong><small>@(Model.HasVerificationRequest ? "Your latest review status" : "Submit your student details") <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--paper" asp-action="Index" asp-controller="Marketplace"><span>Your listings</span><strong>@Model.Listings.Count.ToString("00")</strong><small>Sale listings <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--paper" asp-action="Mine" asp-controller="Resources"><span>Resource offers</span><strong>@Model.ResourceOffers.Count.ToString("00")</strong><small>Borrow or rent <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--clay" asp-action="Inbox" asp-controller="Resources"><span>Requests for you</span><strong>@waitingForYou.ToString("00")</strong><small>Awaiting your response <b>↗</b></small></a>
+    </div>
+
+    <div class="dashboard-section-heading dashboard-section-heading--spaced"><div><p class="eyebrow">SHORTCUTS</p><h2>What would you like to do?</h2></div><span>YOUR CAMPUS TOOLS</span></div>
+    <div class="dashboard-shortcuts">
+        <a asp-action="Index" asp-controller="Marketplace"><span>01</span><strong>Find or sell something</strong><small>Explore the student marketplace</small><b>↗</b></a>
+        <a asp-action="Index" asp-controller="Resources"><span>02</span><strong>Borrow or rent</strong><small>Request a resource or share one</small><b>↗</b></a>
+        <a asp-action="MyRequests" asp-controller="Resources"><span>03</span><strong>Track your requests</strong><small>@activeRequests active request@(activeRequests == 1 ? "" : "s")</small><b>↗</b></a>
+        <a asp-route="StudentVerificationIndex"><span>04</span><strong>Student verification</strong><small>View or submit your verification</small><b>↗</b></a>
+    </div>
+
+    <div class="dashboard-queue-preview dashboard-queue-preview--student">
+        <div class="dashboard-queue-preview__heading"><div><p class="eyebrow">RESOURCE ACTIVITY</p><h2>Your latest requests</h2></div><a asp-action="MyRequests" asp-controller="Resources">See all ↗</a></div>
+        @if (Model.Requests.Count == 0) { <div class="dashboard-empty"><strong>Nothing in motion yet.</strong><p>When you request a borrow or rental, its dates and status will show up here.</p><a class="button button--outline" asp-action="Index" asp-controller="Resources">Browse resources</a></div> }
+        else
+        {
+            <div class="dashboard-activity-list">
+                @foreach (var request in Model.Requests.OrderByDescending(item => item.RequestedAt).Take(4))
+                {
+                    <a class="dashboard-activity-row" asp-action="MyRequests" asp-controller="Resources"><span class="dashboard-activity-row__mark">@(request.Kind == ResourceRequestKind.Borrow ? "↔" : "৳")</span><span class="dashboard-activity-row__main"><strong>@request.ListingTitle</strong><small>@request.Kind · @request.StartDate.ToString("MMM d") – @request.EndDate.ToString("MMM d")</small></span><span class="marketplace-status marketplace-status--@request.Status.ToString().ToLowerInvariant()">@request.Status</span><b>↗</b></a>
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -3,7 +3,7 @@ using CampusConnect.Entities.Enums;
 
 namespace CampusConnect.Web.API.Contracts.Marketplace;
 
-public sealed class MarketplaceListingRequest
+public sealed class MarketplaceListingRequest : IValidatableObject
 {
     [Required]
     [StringLength(120, MinimumLength = 4)]
@@ -22,7 +22,22 @@ public sealed class MarketplaceListingRequest
     [Range(typeof(decimal), "0", "999999999")]
     public decimal Price { get; init; }
 
+    [EnumDataType(typeof(MarketplaceListingMode))]
+    public MarketplaceListingMode Mode { get; init; } = MarketplaceListingMode.Sale;
+
+    [Range(typeof(decimal), "0.01", "999999999")]
+    public decimal? DailyRentalRate { get; init; }
+
     [MaxLength(2048)]
     [RegularExpression("^/uploads/marketplace/[A-Za-z0-9_-]+\\.(jpg|png|webp)$")]
     public string? ImageUrl { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        var requiresRate = Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;
+        if (requiresRate && DailyRentalRate is null or <= 0)
+            yield return new ValidationResult("Enter a daily rental rate.", [nameof(DailyRentalRate)]);
+        if (!requiresRate && DailyRentalRate is not null)
+            yield return new ValidationResult("A daily rate is only used for rental offers.", [nameof(DailyRentalRate)]);
+    }
 }

@@ -15,10 +15,12 @@
         {
             <div class="marketplace-heading__actions">
                 <a class="button button--dark" asp-action="Create">Post an item <span aria-hidden="true">↗</span></a>
+                <a class="marketplace-text-link" asp-controller="Resources" asp-action="Index">Borrow or rent resources →</a>
                 <a class="marketplace-text-link" asp-action="Mine">Your listings</a>
             </div>
         }
     </div>
+    <div class="marketplace-resource-promo"><div><span class="eyebrow">A DIFFERENT WAY TO SHARE</span><h2>Need it for a week, not forever?</h2><p>Request a free borrow or a daily rental from another verified student.</p></div><a class="button button--outline" asp-controller="Resources" asp-action="Index">Explore resources ↗</a></div>
     @if (TempData["StatusMessage"] is string message)
     { <div class="notice notice--success" role="status">@message</div> }
     @if (TempData["ErrorMessage"] is string errorMessage)

@@ -17,7 +17,7 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "Dashboard");
         }
 
         return View(new LoginViewModel { ReturnUrl = returnUrl });
@@ -46,7 +46,7 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
             return LocalRedirect(model.ReturnUrl);
         }
 
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Dashboard");
     }
 
     [AllowAnonymous]
@@ -55,7 +55,7 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
     {
         if (User.Identity?.IsAuthenticated == true)
         {
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Index", "Dashboard");
         }
 
         return View(new RegisterViewModel());
@@ -79,7 +79,7 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
         }
 
         await CreateSessionAsync(result.Response!, rememberMe: false);
-        return RedirectToAction("Index", "Home");
+        return RedirectToAction("Index", "Dashboard");
     }
 
     [Authorize]
