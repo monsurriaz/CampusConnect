@@ -33,6 +33,7 @@
                         <div class="tutor-profile__facts">
                             @if (!string.IsNullOrWhiteSpace(profile.TutoringAvailability)) { <span><strong>Availability</strong> @profile.TutoringAvailability</span> }
                             <span><strong>Rate</strong> @(profile.TutoringHourlyRate is null or 0 ? "Free" : $"৳{profile.TutoringHourlyRate:N2} / hour")</span>
+                            @if (!Model.IsOwner && profile.TutorOfferStatus == "Approved") { <a class="button button--dark" asp-controller="Tutors" asp-action="RequestSession" asp-route-userId="@profile.UserId">Request a session ↗</a> }
                         </div>
                     </section>
                 }

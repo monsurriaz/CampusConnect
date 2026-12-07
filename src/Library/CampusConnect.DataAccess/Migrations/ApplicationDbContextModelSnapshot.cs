@@ -488,6 +488,63 @@ namespace CampusConnect.DataAccess.Migrations
                     b.ToTable("StudentVerifications", (string)null);
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Students.TutorSessionRequest", b =>
+                {
+                    b.Property<int>("TutorSessionRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TutorSessionRequestId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("RequestedFor")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("StudentUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("TutorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("TutorSessionRequestId");
+
+                    b.HasIndex("StudentUserId", "CreatedAt");
+
+                    b.HasIndex("TutorUserId", "Status", "RequestedFor");
+
+                    b.ToTable("TutorSessionRequests", (string)null);
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -708,6 +765,21 @@ namespace CampusConnect.DataAccess.Migrations
                     b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
                         .WithMany("StudentVerifications")
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.TutorSessionRequest", b =>
+                {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("TutorUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

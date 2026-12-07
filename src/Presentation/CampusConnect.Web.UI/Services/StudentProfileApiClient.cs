@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CampusConnect.Web.UI.Models.StudentProfiles;
+using CampusConnect.Web.UI.Models.Tutoring;
 
 namespace CampusConnect.Web.UI.Services;
 
@@ -38,6 +39,27 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
     public Task<ApiResult<StudentProfileApiItem>> SaveMineAsync(
         string token, StudentProfileApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<StudentProfileApiItem>(HttpMethod.Put, "api/profiles/me", token, body, cancellationToken);
+
+    public Task<ApiResult<TutorSessionApiItem>> CreateTutorSessionAsync(
+        string token, string tutorUserId, TutorSessionApiInput body, CancellationToken cancellationToken = default) =>
+        SendAsync<TutorSessionApiItem>(HttpMethod.Post,
+            $"api/tutoring-requests/tutors/{Uri.EscapeDataString(tutorUserId)}", token, body, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<TutorSessionApiItem>>> GetMyTutorSessionsAsync(
+        string token, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<TutorSessionApiItem>>(HttpMethod.Get, "api/tutoring-requests/mine", token, null, cancellationToken);
+
+    public Task<ApiResult<IReadOnlyList<TutorSessionApiItem>>> GetTutorSessionInboxAsync(
+        string token, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<TutorSessionApiItem>>(HttpMethod.Get, "api/tutoring-requests/inbox", token, null, cancellationToken);
+
+    public Task<ApiResult<TutorSessionApiItem>> RespondTutorSessionAsync(
+        string token, int id, TutorSessionDecisionApiInput body, CancellationToken cancellationToken = default) =>
+        SendAsync<TutorSessionApiItem>(HttpMethod.Post, $"api/tutoring-requests/{id}/respond", token, body, cancellationToken);
+
+    public Task<ApiResult<TutorSessionApiItem>> CompleteTutorSessionAsync(
+        string token, int id, CancellationToken cancellationToken = default) =>
+        SendAsync<TutorSessionApiItem>(HttpMethod.Post, $"api/tutoring-requests/{id}/complete", token, new { }, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method, string path, string token, object? body, CancellationToken cancellationToken)

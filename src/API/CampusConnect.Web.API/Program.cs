@@ -99,6 +99,10 @@ builder.Services.AddAuthorization(options =>
         policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceRequest)));
     options.AddPolicy(ApplicationPermissions.ResourceManageRequests,
         policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceManageRequests)));
+    options.AddPolicy(ApplicationPermissions.TutoringRequest,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.TutoringRequest)));
+    options.AddPolicy(ApplicationPermissions.TutoringManageRequests,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.TutoringManageRequests)));
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

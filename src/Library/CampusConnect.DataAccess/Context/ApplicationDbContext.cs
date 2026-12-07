@@ -29,6 +29,8 @@ public class ApplicationDbContext
 
     public DbSet<ResourceRequest> ResourceRequests => Set<ResourceRequest>();
 
+    public DbSet<TutorSessionRequest> TutorSessionRequests => Set<TutorSessionRequest>();
+
     // Authorization entities
     public DbSet<Permission> Permissions => Set<Permission>();
 

@@ -22,7 +22,9 @@ public sealed class InitialDataSeeder(
         (ApplicationPermissions.ResourceView, "Resource", "Browse resource borrowing and rental listings."),
         (ApplicationPermissions.ResourceCreate, "Resource", "Create and manage resource offers."),
         (ApplicationPermissions.ResourceRequest, "Resource", "Request to borrow or rent a resource."),
-        (ApplicationPermissions.ResourceManageRequests, "Resource", "Respond to requests for the user's resources.")
+        (ApplicationPermissions.ResourceManageRequests, "Resource", "Respond to requests for the user's resources."),
+        (ApplicationPermissions.TutoringRequest, "Tutoring", "Request a session with an approved peer tutor."),
+        (ApplicationPermissions.TutoringManageRequests, "Tutoring", "Respond to requests for the user's tutoring sessions.")
     ];
 
     private static readonly (string Role, string Permission)[] RoleAssignments =
@@ -44,7 +46,11 @@ public sealed class InitialDataSeeder(
         (ApplicationRoles.Administrator, ApplicationPermissions.ResourceView),
         (ApplicationRoles.Administrator, ApplicationPermissions.ResourceCreate),
         (ApplicationRoles.Administrator, ApplicationPermissions.ResourceRequest),
-        (ApplicationRoles.Administrator, ApplicationPermissions.ResourceManageRequests)
+        (ApplicationRoles.Administrator, ApplicationPermissions.ResourceManageRequests),
+        (ApplicationRoles.Student, ApplicationPermissions.TutoringRequest),
+        (ApplicationRoles.Student, ApplicationPermissions.TutoringManageRequests),
+        (ApplicationRoles.Administrator, ApplicationPermissions.TutoringRequest),
+        (ApplicationRoles.Administrator, ApplicationPermissions.TutoringManageRequests)
     ];
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)

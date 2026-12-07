@@ -1,0 +1,28 @@
+@model IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorSessionApiItem>
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "My tutoring sessions";
+    ViewData["PageClass"] = "marketplace-page";
+}
+<section class="marketplace-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> PEER LEARNING</p>
+    <div class="marketplace-results-heading"><h1>My session requests</h1><a class="marketplace-text-link" asp-action="Inbox">Tutor inbox →</a></div>
+    @if (ViewData["StatusMessage"] is string success) { <div class="notice notice--success" role="status">@success</div> }
+    @if (ViewData["ServiceError"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
+    @if (Model.Count == 0 && ViewData["ServiceError"] is null) { <div class="marketplace-empty"><span>No tutoring requests yet.</span><p>Browse peer tutors and request a session when you find someone who can help.</p><a class="button button--outline" asp-action="Index">Browse tutors</a></div> }
+    else if (Model.Count > 0)
+    {
+        <div class="resource-request-list">
+            @foreach (var item in Model)
+            {
+                <article class="resource-request-card">
+                    <div class="resource-request-card__top"><div><span class="marketplace-card__meta">One-hour session · @item.Subject</span><h2>@item.TutorName</h2></div><span class="marketplace-status marketplace-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+                    <p>Preferred time: @item.RequestedFor.ToLocalTime().ToString("ddd, MMM d, yyyy · h:mm tt")</p>
+                    @if (!string.IsNullOrWhiteSpace(item.Message)) { <p class="resource-request-card__note">Your note: @item.Message</p> }
+                    @if (!string.IsNullOrWhiteSpace(item.DecisionNote)) { <p class="resource-request-card__decision">Tutor’s note: @item.DecisionNote</p> }
+                    @if (item.Status == "Accepted") { <p class="resource-mode-note">Your session is confirmed. The tutor will coordinate the meeting details with you.</p> }
+                </article>
+            }
+        </div>
+    }
+</section>

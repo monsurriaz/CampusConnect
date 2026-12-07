@@ -1,4 +1,5 @@
 @model CampusConnect.Web.UI.Models.StudentProfiles.TutorDirectoryViewModel
+@using System.Security.Claims
 @{
     Layout = "_CampusConnectLayout";
     ViewData["Title"] = "Peer tutors";
@@ -26,6 +27,10 @@
                     <div class="tutor-card__body"><p class="eyebrow">@(tutor.Program ?? tutor.Department ?? "CAMPUS TUTOR")</p><h3>@tutor.FirstName @tutor.LastName</h3><strong>@tutor.TutoringSubjects</strong><p>@tutor.TutoringIntroduction</p>
                         <div class="tutor-card__footer"><span>@(tutor.TutoringHourlyRate is null or 0 ? "Free tutoring" : $"৳{tutor.TutoringHourlyRate:N2} / hour")</span><a asp-route="PublicStudentProfile" asp-route-userId="@tutor.UserId">View profile ↗</a></div>
                         @if (!string.IsNullOrWhiteSpace(tutor.TutoringAvailability)) { <small>Usually available: @tutor.TutoringAvailability</small> }
+                        @if (tutor.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
+                        {
+                            <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-userId="@tutor.UserId">Request a session ↗</a>
+                        }
                     </div>
                 </article>
             }

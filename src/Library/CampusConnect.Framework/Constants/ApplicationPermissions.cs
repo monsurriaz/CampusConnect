@@ -13,4 +13,6 @@ public static class ApplicationPermissions
     public const string ResourceCreate = "Resource.Create";
     public const string ResourceRequest = "Resource.Request";
     public const string ResourceManageRequests = "Resource.ManageRequests";
+    public const string TutoringRequest = "Tutoring.Request";
+    public const string TutoringManageRequests = "Tutoring.ManageRequests";
 }
