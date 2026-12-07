@@ -1,0 +1,25 @@
+@model CampusConnect.Web.UI.Models.Collaborations.CollaborationFormViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Create a collaboration";
+    ViewData["PageClass"] = "collaboration-page";
+}
+<section class="collaboration-form-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to opportunities</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> BRING A GOOD IDEA TO LIFE</p>
+    <h1>Start with a<br /><span>shared goal.</span></h1>
+    <p class="collaboration-form-intro">Create a focused study group or project opportunity. You’ll be the first member and decide who joins.</p>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <form asp-action="Create" method="post" class="collaboration-form">
+        <div class="form-field"><label asp-for="Kind"></label><select asp-for="Kind"><option value="StudyGroup">Study group</option><option value="Project">Project team</option></select><span asp-validation-for="Kind" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Title"></label><input asp-for="Title" placeholder="e.g. Weekly algorithms practice" /><span asp-validation-for="Title" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Topic"></label><input asp-for="Topic" placeholder="e.g. Data structures and algorithms" /><span asp-validation-for="Topic" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Description"></label><textarea asp-for="Description" rows="5" placeholder="What will the group work on? What would a good first meeting look like?"></textarea><span asp-validation-for="Description" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="RequiredSkills"></label><input asp-for="RequiredSkills" placeholder="e.g. C#, research, UI design" /><span asp-validation-for="RequiredSkills" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Schedule"></label><input asp-for="Schedule" placeholder="e.g. Tuesday evenings, weekly" /><span asp-validation-for="Schedule" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="MaximumMembers"></label><input asp-for="MaximumMembers" type="number" min="2" max="50" /><span asp-validation-for="MaximumMembers" class="field-error"></span><small>Includes you as the creator. Choose between 2 and 50 people.</small></div>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Publish opportunity ↗</button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>
+    </form>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

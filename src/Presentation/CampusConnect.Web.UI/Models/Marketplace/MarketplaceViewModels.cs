@@ -91,3 +91,18 @@ public sealed record MarketplaceApiRequest(
     string? ImageUrl);
 
 public sealed record MarketplaceApiStatusRequest(MarketplaceListingStatus Status);
+
+public sealed class MarketplacePurchaseFormViewModel
+{
+    [EnumDataType(typeof(MarketplacePaymentMethod))] public MarketplacePaymentMethod PaymentMethod { get; set; }
+    [Required, StringLength(120, MinimumLength = 3)] [Display(Name = "Transaction ID / reference")] public string TransactionId { get; set; } = string.Empty;
+    [StringLength(1000)] [Display(Name = "Message to seller (optional)")] public string? Note { get; set; }
+    public int ListingId { get; set; }
+    public string ListingTitle { get; set; } = string.Empty;
+    public decimal Price { get; set; }
+}
+
+public sealed record MarketplacePurchaseApiItem(int Id, int ListingId, string ListingTitle, decimal Price,
+    string BuyerUserId, string SellerUserId, MarketplacePaymentMethod PaymentMethod, string TransactionId,
+    string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt);
+public sealed record MarketplacePurchaseApiInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note);

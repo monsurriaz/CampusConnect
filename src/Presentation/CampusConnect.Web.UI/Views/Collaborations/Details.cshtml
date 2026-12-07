@@ -1,0 +1,68 @@
+@model CampusConnect.Web.UI.Models.Collaborations.CollaborationDetailsViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Collaboration details";
+    ViewData["PageClass"] = "collaboration-page";
+    var item = Model.Opportunity;
+}
+<section class="collaboration-detail-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← All opportunities</a>
+    @if (ViewData["StatusMessage"] is string success) { <div class="notice notice--success" role="status">@success</div> }
+    @if (ViewData["ErrorMessage"] is string actionError) { <div class="notice notice--error" role="alert">@actionError</div> }
+    <article class="collaboration-detail">
+        <div class="collaboration-detail__eyebrow"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+        <p class="collaboration-card__topic">@item.Topic</p><h1>@item.Title</h1><p class="collaboration-detail__description">@item.Description</p>
+        <div class="collaboration-detail__facts"><div><span>CREATED BY</span><strong>@item.CreatorName</strong></div><div><span>MEMBERS</span><strong>@item.MemberCount of @item.MaximumMembers</strong></div><div><span>TYPE</span><strong>@(item.Kind == "StudyGroup" ? "Study group" : "Project team")</strong></div></div>
+        @if (!string.IsNullOrWhiteSpace(item.RequiredSkills)) { <div class="collaboration-detail__note"><span>SKILLS AND EXPERIENCE</span><p>@item.RequiredSkills</p></div> }
+        @if (!string.IsNullOrWhiteSpace(item.Schedule)) { <div class="collaboration-detail__note"><span>SCHEDULE / AVAILABILITY</span><p>@item.Schedule</p></div> }
+        @if (!Model.IsCreator)
+        {
+            @if (item.MyApplicationStatus is null && item.Status == "Open")
+            {
+                <div class="collaboration-apply"><p class="eyebrow">READY TO JOIN?</p><h2>Tell the creator why.</h2><div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+                    <form asp-action="Apply" asp-route-id="@item.Id" method="post" class="collaboration-form">
+                        <div class="form-field"><label asp-for="ApplicationForm.Message"></label><textarea asp-for="ApplicationForm.Message" rows="4" maxlength="1000" placeholder="Share your interest, relevant experience, or what you hope to contribute."></textarea><span asp-validation-for="ApplicationForm.Message" class="field-error"></span></div>
+                        <button class="button button--dark" type="submit">Apply to join ↗</button>
+                    </form>
+                </div>
+            }
+            else if (item.MyApplicationStatus is not null)
+            {
+                <div class="collaboration-member-state"><strong>Your application: @item.MyApplicationStatus</strong><p>@(item.MyApplicationStatus == "Accepted" ? "You are part of this collaboration. The creator can coordinate the next steps with you." : item.MyApplicationStatus == "Pending" ? "Your application is with the creator for review." : "The creator has reviewed this application.")</p></div>
+            }
+            else
+            {
+                <div class="collaboration-member-state"><strong>@item.Status</strong><p>This opportunity is not accepting applications right now.</p></div>
+            }
+        }
+    </article>
+    @if (Model.IsCreator)
+    {
+        <section class="collaboration-applications">
+            <div class="collaboration-section-heading"><div><p class="eyebrow">YOUR GROUP, YOUR CALL</p><h2>Applications</h2></div><span>@Model.Applications.Count(item => item.Status == "Pending") pending</span></div>
+            @if (Model.ApplicationsError is not null) { <div class="notice notice--error" role="alert">@Model.ApplicationsError</div> }
+            @if (Model.Applications.Count == 0 && Model.ApplicationsError is null) { <div class="collaboration-empty collaboration-empty--compact"><span>✳</span><h2>No applications yet.</h2><p>When a student applies, you can review their note here.</p></div> }
+            @foreach (var application in Model.Applications)
+            {
+                <article class="collaboration-application">
+                    <div class="collaboration-application__top"><div><span class="collaboration-card__topic">APPLICANT</span><h3>@application.ApplicantName</h3></div><span class="collaboration-status collaboration-status--@application.Status.ToLowerInvariant()">@application.Status</span></div>
+                    <p>@application.Message</p>
+                    @if (!string.IsNullOrWhiteSpace(application.DecisionNote)) { <p class="collaboration-card__decision">Your note: @application.DecisionNote</p> }
+                    @if (application.Status == "Pending")
+                    {
+                        <form asp-action="Decide" method="post" class="collaboration-decision">
+                            <input type="hidden" name="applicationId" value="@application.Id" /><input type="hidden" name="opportunityId" value="@item.Id" />
+                            <textarea name="decisionNote" rows="2" maxlength="1000" placeholder="Optional note to the student"></textarea>
+                            <div><button class="button button--dark" type="submit" name="accept" value="true" disabled="@(item.Status != "Open" || item.MemberCount >= item.MaximumMembers)">Accept application</button><button class="button button--reject" type="submit" name="accept" value="false">Decline</button></div>
+                        </form>
+                    }
+                </article>
+            }
+            @if (item.Status != "Closed")
+            {
+                <form asp-action="Close" asp-route-id="@item.Id" method="post" class="collaboration-close"><button class="button button--outline" type="submit">Close applications</button></form>
+            }
+        </section>
+    }
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -6,7 +6,6 @@
     ViewData["Title"] = Model.Title;
     ViewData["PageClass"] = "marketplace-page";
     var isOwner = User.FindFirstValue(ClaimTypes.NameIdentifier) == Model.SellerUserId;
-    var contactSubject = Uri.EscapeDataString("CampusConnect listing: " + Model.Title);
 }
 
 <section class="marketplace-detail-wrap">
@@ -43,9 +42,10 @@
             }
             else
             {
-                <a class="button button--dark marketplace-contact" href="mailto:@Model.SellerEmail?subject=@contactSubject">Contact seller <span aria-hidden="true">↗</span></a>
+                @if (Model.Status == MarketplaceListingStatus.Available && User.IsInRole("Student"))
+                { <a class="button button--dark marketplace-contact" asp-action="Purchase" asp-route-id="@Model.Id">Request purchase <span aria-hidden="true">↗</span></a> }
             }
-            <p class="marketplace-safety-note">Arrange any exchange directly with the seller. Meet in a public place on campus.</p>
+            <p class="marketplace-safety-note">CampusConnect does not process or verify payments. Only enter a transaction reference after paying through a method agreed with the seller. Never share your PIN or password.</p>
         </article>
     </div>
 </section>

@@ -97,6 +97,8 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
         if (token is null) return RedirectToAction("Login", "Auth");
         var listingResult = await apiClient.GetResourceAsync(token, id, cancellationToken);
         if (!listingResult.Succeeded) return NotFound();
+        if (listingResult.Value!.SellerUserId == CurrentUserId()) return Forbid();
+        if (listingResult.Value.Status != MarketplaceListingStatus.Available) return NotFound();
         if (!ModelState.IsValid)
             return View(new ResourceRequestPageViewModel(listingResult.Value!, model));
 

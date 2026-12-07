@@ -103,6 +103,14 @@ builder.Services.AddAuthorization(options =>
         policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.TutoringRequest)));
     options.AddPolicy(ApplicationPermissions.TutoringManageRequests,
         policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.TutoringManageRequests)));
+    options.AddPolicy(ApplicationPermissions.CollaborationView,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.CollaborationView)));
+    options.AddPolicy(ApplicationPermissions.CollaborationCreate,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.CollaborationCreate)));
+    options.AddPolicy(ApplicationPermissions.CollaborationApply,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.CollaborationApply)));
+    options.AddPolicy(ApplicationPermissions.CollaborationManage,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.CollaborationManage)));
 });
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

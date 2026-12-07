@@ -1,0 +1,27 @@
+@model IReadOnlyList<CampusConnect.Web.UI.Models.Collaborations.CollaborationApiItem>
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "My collaborations";
+    ViewData["PageClass"] = "collaboration-page";
+}
+<section class="collaboration-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Browse opportunities</a>
+    <div class="collaboration-section-heading"><div><p class="eyebrow">YOUR CAMPUS PROJECTS</p><h1>My collaborations</h1></div><a class="button button--dark" asp-action="Create">Start a group ↗</a></div>
+    @if (ViewData["StatusMessage"] is string success) { <div class="notice notice--success" role="status">@success</div> }
+    @if (ViewData["ServiceError"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
+    @if (Model.Count == 0 && ViewData["ServiceError"] is null) { <div class="collaboration-empty"><span>✳</span><h2>Your next good idea starts here.</h2><p>Create a study group, find project teammates, or apply to join an opportunity.</p><a class="button button--dark" asp-action="Index">Explore opportunities ↗</a></div> }
+    else if (Model.Count > 0)
+    {
+        <div class="collaboration-grid">
+            @foreach (var item in Model)
+            {
+                <article class="collaboration-card">
+                    <div class="collaboration-card__top"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+                    <p class="collaboration-card__topic">@item.Topic</p><h2>@item.Title</h2><p class="collaboration-card__description">@item.Description</p>
+                    <div class="collaboration-card__meta"><span>@(item.CreatorUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ? "Created by you" : $"By {item.CreatorName}")</span><span>@(item.MyApplicationStatus ?? "Creator") · @item.MemberCount / @item.MaximumMembers</span></div>
+                    <a class="button button--outline" asp-action="Details" asp-route-id="@item.Id">View details ↗</a>
+                </article>
+            }
+        </div>
+    }
+</section>

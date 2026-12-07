@@ -257,6 +257,66 @@ namespace CampusConnect.DataAccess.Migrations
                     b.ToTable("MarketplaceListings", (string)null);
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Marketplace.MarketplacePurchase", b =>
+                {
+                    b.Property<int>("MarketplacePurchaseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MarketplacePurchaseId"));
+
+                    b.Property<string>("BuyerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MarketplaceListingId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SellerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("TransactionId")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("MarketplacePurchaseId");
+
+                    b.HasIndex("MarketplaceListingId");
+
+                    b.HasIndex("BuyerUserId", "Status");
+
+                    b.HasIndex("SellerUserId", "Status");
+
+                    b.ToTable("MarketplacePurchases", (string)null);
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Resources.ResourceRequest", b =>
                 {
                     b.Property<int>("ResourceRequestId")
@@ -329,6 +389,121 @@ namespace CampusConnect.DataAccess.Migrations
                     b.HasIndex("RequesterUserId", "CreatedAt");
 
                     b.ToTable("ResourceRequests", (string)null);
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationApplication", b =>
+                {
+                    b.Property<int>("CollaborationApplicationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CollaborationApplicationId"));
+
+                    b.Property<string>("ApplicantUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int>("CollaborationOpportunityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CollaborationApplicationId");
+
+                    b.HasIndex("ApplicantUserId");
+
+                    b.HasIndex("CollaborationOpportunityId", "ApplicantUserId")
+                        .IsUnique();
+
+                    b.HasIndex("CollaborationOpportunityId", "Status");
+
+                    b.ToTable("CollaborationApplications", (string)null);
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationOpportunity", b =>
+                {
+                    b.Property<int>("CollaborationOpportunityId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CollaborationOpportunityId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("MaximumMembers")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RequiredSkills")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Schedule")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CollaborationOpportunityId");
+
+                    b.HasIndex("CreatorUserId");
+
+                    b.HasIndex("Status", "Kind", "CreatedAt");
+
+                    b.ToTable("CollaborationOpportunities", (string)null);
                 });
 
             modelBuilder.Entity("CampusConnect.Entities.Students.StudentProfile", b =>
@@ -731,6 +906,29 @@ namespace CampusConnect.DataAccess.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Marketplace.MarketplacePurchase", b =>
+                {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("BuyerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.Entities.Marketplace.MarketplaceListing", "Listing")
+                        .WithMany()
+                        .HasForeignKey("MarketplaceListingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("SellerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Listing");
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Resources.ResourceRequest", b =>
                 {
                     b.HasOne("CampusConnect.Entities.Marketplace.MarketplaceListing", null)
@@ -742,6 +940,30 @@ namespace CampusConnect.DataAccess.Migrations
                     b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("RequesterUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationApplication", b =>
+                {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApplicantUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.Entities.Students.CollaborationOpportunity", null)
+                        .WithMany()
+                        .HasForeignKey("CollaborationOpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationOpportunity", b =>
+                {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatorUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

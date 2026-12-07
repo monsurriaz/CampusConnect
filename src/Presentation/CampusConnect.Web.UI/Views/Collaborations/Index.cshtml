@@ -1,0 +1,40 @@
+@model CampusConnect.Web.UI.Models.Collaborations.CollaborationBrowseViewModel
+@using CampusConnect.Entities.Enums
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Study groups & projects";
+    ViewData["PageClass"] = "collaboration-page";
+}
+<section class="collaboration-wrap">
+    <div class="collaboration-hero">
+        <div><p class="eyebrow"><span class="eyebrow__dot"></span> BUILD SOMETHING TOGETHER</p><h1>Find your<br /><span>people to learn with.</span></h1><p>Join a focused study group or find teammates for a campus project. Small groups, shared goals, real progress.</p></div>
+        <div class="collaboration-hero__actions"><a class="button button--lime" asp-action="Create">Start a group ↗</a><a class="button button--outline" asp-action="Mine">My collaborations</a></div>
+    </div>
+    @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+    <form method="get" class="collaboration-filter">
+        <label for="collaboration-search">Explore opportunities</label>
+        <div><input id="collaboration-search" type="search" name="search" value="@Model.Search" placeholder="Search a subject, skill, or project" />
+            <select name="kind" aria-label="Filter opportunity type"><option value="">All opportunities</option><option value="StudyGroup" selected="@(Model.Kind == CollaborationKind.StudyGroup)">Study groups</option><option value="Project" selected="@(Model.Kind == CollaborationKind.Project)">Project teams</option></select>
+            <button class="button button--dark" type="submit">Search ↗</button></div>
+    </form>
+    <div class="collaboration-section-heading"><div><p class="eyebrow">THE CAMPUS COLLABORATION BOARD</p><h2>Open opportunities</h2></div><span>@Model.Opportunities.Count.ToString("00") opportunities</span></div>
+    @if (Model.Opportunities.Count == 0 && Model.ErrorMessage is null)
+    {
+        <div class="collaboration-empty"><span>✳</span><h2>Nothing here just yet.</h2><p>Try another search or be the first to start a study group or project.</p><a class="button button--dark" asp-action="Create">Create an opportunity ↗</a></div>
+    }
+    else if (Model.Opportunities.Count > 0)
+    {
+        <div class="collaboration-grid">
+            @foreach (var item in Model.Opportunities)
+            {
+                <article class="collaboration-card">
+                    <div class="collaboration-card__top"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+                    <p class="collaboration-card__topic">@item.Topic</p><h2>@item.Title</h2><p class="collaboration-card__description">@item.Description</p>
+                    @if (!string.IsNullOrWhiteSpace(item.RequiredSkills)) { <p class="collaboration-card__skills"><strong>Looking for</strong> @item.RequiredSkills</p> }
+                    <div class="collaboration-card__meta"><span>By @item.CreatorName</span><span>@item.MemberCount / @item.MaximumMembers members</span></div>
+                    <a class="button button--outline" asp-action="Details" asp-route-id="@item.Id">View opportunity ↗</a>
+                </article>
+            }
+        </div>
+    }
+</section>

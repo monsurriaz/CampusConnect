@@ -23,6 +23,10 @@ builder.Services.AddHttpClient<StudentProfileApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<CollaborationApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

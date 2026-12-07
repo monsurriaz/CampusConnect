@@ -16,6 +16,8 @@
         var controller = ViewContext.RouteData.Values["controller"]?.ToString();
         var action = ViewContext.RouteData.Values["action"]?.ToString();
         var isAdmin = User.IsInRole("Administrator");
+        var isExchangeSection = controller is "Tutors" or "Collaborations" or "Marketplace" or "Resources";
+        var isMarketplaceAction = controller == "Marketplace" && action is not "Purchases" and not "PurchaseInbox";
         var userInitial = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity.Name[..1].ToUpperInvariant();
         <div class="app-shell" id="app-shell">
             <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Close navigation"></button>
@@ -58,7 +60,11 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.2A4.8 4.8 0 0 1 7.8 14h2.4a4.8 4.8 0 0 1 4.8 4.8V20M16 4.8a3.5 3.5 0 0 1 0 6.4M17 14h.2a4.8 4.8 0 0 1 4.8 4.8V20"/></svg><span class="app-sidebar__label">Verification</span>
                         </a>
                     }
-                    <span class="app-sidebar__section app-sidebar__section--gap app-sidebar__label">CAMPUS EXCHANGE</span>
+                    <details class="app-sidebar__group" data-sidebar-group="exchange" data-active="@(isExchangeSection ? "true" : "false")">
+                        <summary class="app-sidebar__group-summary" title="Campus exchange">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16l-1 12H5l-1-12ZM3 8.5l2-5h14l2 5M9 8.5a3 3 0 0 0 6 0"/></svg>
+                            <span class="app-sidebar__label">CAMPUS EXCHANGE</span><i aria-hidden="true"></i>
+                        </summary>
                     @if (!isAdmin)
                     {
                         <a class="app-sidebar__link @(controller == "Tutors" && (action == "Index" || action == "RequestSession") ? "is-active" : "")" asp-route="TutorsIndex" title="Peer tutors">
@@ -70,10 +76,21 @@
                         <a class="app-sidebar__link @(controller == "Tutors" && action == "Inbox" ? "is-active" : "")" asp-controller="Tutors" asp-action="Inbox" title="Tutor request inbox">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Tutor inbox</span>
                         </a>
+                        <a class="app-sidebar__link @(controller == "Collaborations" && action != "Mine" ? "is-active" : "")" asp-route="CollaborationsIndex" title="Study groups and projects">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h1a5.5 5.5 0 0 1 5.5 5.5v1M15 14h1a5 5 0 0 1 5 5v1"/></svg><span class="app-sidebar__label">Study groups</span>
+                        </a>
+                        <a class="app-sidebar__link @(controller == "Collaborations" && action == "Mine" ? "is-active" : "")" asp-controller="Collaborations" asp-action="Mine" title="My collaborations">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My collaborations</span>
+                        </a>
                     }
-                    <a class="app-sidebar__link @(controller == "Marketplace" ? "is-active" : "")" asp-route="MarketplaceIndex" title="Marketplace">
+                    <a class="app-sidebar__link @(isMarketplaceAction ? "is-active" : "")" asp-route="MarketplaceIndex" title="Marketplace">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16l-1 12H5l-1-12ZM3 8.5l2-5h14l2 5M9 8.5a3 3 0 0 0 6 0"/></svg><span class="app-sidebar__label">Marketplace</span>
                     </a>
+                    @if (!isAdmin)
+                    {
+                        <a class="app-sidebar__link @(controller == "Marketplace" && action == "Purchases" ? "is-active" : "")" asp-controller="Marketplace" asp-action="Purchases" title="My purchases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h4"/></svg><span class="app-sidebar__label">My purchases</span></a>
+                        <a class="app-sidebar__link @(controller == "Marketplace" && action == "PurchaseInbox" ? "is-active" : "")" asp-controller="Marketplace" asp-action="PurchaseInbox" title="Purchase inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Purchase inbox</span></a>
+                    }
                     <a class="app-sidebar__link @(controller == "Resources" && action != "MyRequests" && action != "Inbox" ? "is-active" : "")" asp-route="ResourcesIndex" title="Borrow and rent">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3M7 7l10 10"/></svg><span class="app-sidebar__label">Borrow &amp; rent</span>
                     </a>
@@ -86,6 +103,7 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Request inbox</span>
                         </a>
                     }
+                    </details>
                 </nav>
 
                 <div class="app-sidebar__bottom">

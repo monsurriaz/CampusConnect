@@ -15,4 +15,8 @@ public static class ApplicationPermissions
     public const string ResourceManageRequests = "Resource.ManageRequests";
     public const string TutoringRequest = "Tutoring.Request";
     public const string TutoringManageRequests = "Tutoring.ManageRequests";
+    public const string CollaborationView = "Collaboration.View";
+    public const string CollaborationCreate = "Collaboration.Create";
+    public const string CollaborationApply = "Collaboration.Apply";
+    public const string CollaborationManage = "Collaboration.Manage";
 }

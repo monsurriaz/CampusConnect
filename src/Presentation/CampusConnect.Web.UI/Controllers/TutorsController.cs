@@ -30,6 +30,7 @@ public sealed class TutorsController(StudentProfileApiClient apiClient) : Contro
         var result = await apiClient.GetPublicAsync(token, userId, cancellationToken);
         if (!result.Succeeded || result.Value?.Profile is null) return NotFound();
         var tutor = result.Value.Profile;
+        if (tutor.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return Forbid();
         if (tutor.TutorOfferStatus != "Approved" || !tutor.OffersTutoring) return NotFound();
         return View("Request", new TutorSessionPageViewModel(tutor, new()));
     }
@@ -45,6 +46,7 @@ public sealed class TutorsController(StudentProfileApiClient apiClient) : Contro
         var profileResult = await apiClient.GetPublicAsync(token, userId, cancellationToken);
         if (!profileResult.Succeeded || profileResult.Value?.Profile is null) return NotFound();
         var tutor = profileResult.Value.Profile;
+        if (tutor.UserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value) return Forbid();
         if (!ModelState.IsValid)
             return View("Request", new TutorSessionPageViewModel(tutor, model));
 

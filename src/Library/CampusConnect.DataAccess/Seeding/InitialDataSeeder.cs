@@ -24,7 +24,11 @@ public sealed class InitialDataSeeder(
         (ApplicationPermissions.ResourceRequest, "Resource", "Request to borrow or rent a resource."),
         (ApplicationPermissions.ResourceManageRequests, "Resource", "Respond to requests for the user's resources."),
         (ApplicationPermissions.TutoringRequest, "Tutoring", "Request a session with an approved peer tutor."),
-        (ApplicationPermissions.TutoringManageRequests, "Tutoring", "Respond to requests for the user's tutoring sessions.")
+        (ApplicationPermissions.TutoringManageRequests, "Tutoring", "Respond to requests for the user's tutoring sessions."),
+        (ApplicationPermissions.CollaborationView, "Collaboration", "Browse study groups and project opportunities."),
+        (ApplicationPermissions.CollaborationCreate, "Collaboration", "Create study groups and project opportunities."),
+        (ApplicationPermissions.CollaborationApply, "Collaboration", "Apply to join an academic collaboration."),
+        (ApplicationPermissions.CollaborationManage, "Collaboration", "Review applications and manage owned collaborations.")
     ];
 
     private static readonly (string Role, string Permission)[] RoleAssignments =
@@ -50,7 +54,11 @@ public sealed class InitialDataSeeder(
         (ApplicationRoles.Student, ApplicationPermissions.TutoringRequest),
         (ApplicationRoles.Student, ApplicationPermissions.TutoringManageRequests),
         (ApplicationRoles.Administrator, ApplicationPermissions.TutoringRequest),
-        (ApplicationRoles.Administrator, ApplicationPermissions.TutoringManageRequests)
+        (ApplicationRoles.Administrator, ApplicationPermissions.TutoringManageRequests),
+        (ApplicationRoles.Student, ApplicationPermissions.CollaborationView),
+        (ApplicationRoles.Student, ApplicationPermissions.CollaborationCreate),
+        (ApplicationRoles.Student, ApplicationPermissions.CollaborationApply),
+        (ApplicationRoles.Student, ApplicationPermissions.CollaborationManage)
     ];
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)

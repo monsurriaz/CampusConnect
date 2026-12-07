@@ -27,9 +27,15 @@ public class ApplicationDbContext
     public DbSet<MarketplaceListing> MarketplaceListings =>
         Set<MarketplaceListing>();
 
+    public DbSet<MarketplacePurchase> MarketplacePurchases => Set<MarketplacePurchase>();
+
     public DbSet<ResourceRequest> ResourceRequests => Set<ResourceRequest>();
 
     public DbSet<TutorSessionRequest> TutorSessionRequests => Set<TutorSessionRequest>();
+
+    public DbSet<CollaborationOpportunity> CollaborationOpportunities => Set<CollaborationOpportunity>();
+
+    public DbSet<CollaborationApplication> CollaborationApplications => Set<CollaborationApplication>();
 
     // Authorization entities
     public DbSet<Permission> Permissions => Set<Permission>();

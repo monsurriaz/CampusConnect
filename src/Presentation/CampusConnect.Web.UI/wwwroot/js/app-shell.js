@@ -47,6 +47,13 @@
     button.addEventListener("click", () => applyCollapsed(shell.dataset.sidebarCollapsed !== "true"));
   });
 
+  document.querySelectorAll("[data-sidebar-group]").forEach((group) => {
+    const key = `campusconnect.sidebar-group.${group.dataset.sidebarGroup}`;
+    const saved = readPreference(key, null);
+    group.open = saved === null ? group.dataset.active === "true" : saved === "true";
+    group.addEventListener("toggle", () => writePreference(key, String(group.open)));
+  });
+
   const mobileToggle = document.querySelector("[data-sidebar-mobile]");
   const backdrop = document.querySelector("[data-sidebar-backdrop]");
   const setMobileOpen = (open) => {

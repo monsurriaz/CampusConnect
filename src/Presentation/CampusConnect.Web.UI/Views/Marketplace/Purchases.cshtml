@@ -1,0 +1,7 @@
+@model IReadOnlyList<CampusConnect.Web.UI.Models.Marketplace.MarketplacePurchaseApiItem>
+@using CampusConnect.Entities.Enums
+@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = "My purchases"; ViewData["PageClass"] = "marketplace-page"; }
+<section class="dashboard-wrap"><div class="dashboard-section-heading"><div><p class="eyebrow">MARKETPLACE / BUYER</p><h1>My purchase requests</h1></div><a asp-action="Index">Browse marketplace ↗</a></div>
+@if (ViewData["StatusMessage"] is string msg) { <div class="notice notice--success">@msg</div> } @if (ViewData["ServiceError"] is string err) { <div class="notice notice--error">@err</div> }
+@if (Model.Count == 0) { <div class="dashboard-empty"><strong>No purchase requests yet.</strong><p>When you request an item, its status and payment reference will appear here.</p></div> }
+else { <div class="dashboard-activity-list">@foreach (var x in Model) { <article class="dashboard-activity-row"><span class="dashboard-activity-row__main"><strong>@x.ListingTitle</strong><small>@(x.Price == 0 ? "Free" : $"৳{x.Price:N0}") · @x.PaymentMethod · Reference @x.TransactionId · @x.CreatedAt.ToLocalTime().ToString("MMM d")</small>@if (!string.IsNullOrWhiteSpace(x.Note)) { <small>@x.Note</small> }</span><span class="marketplace-status marketplace-status--@x.Status.ToString().ToLowerInvariant()">@x.Status</span></article> }</div> }</section>

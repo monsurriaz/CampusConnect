@@ -38,6 +38,10 @@
                         {
                             <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-userId="@tutor.UserId">Request a session ↗</a>
                         }
+                        else
+                        {
+                            <div class="tutor-card__owner-note"><span>Your tutoring offer</span><a asp-controller="Profiles" asp-action="Edit">Manage offer ↗</a></div>
+                        }
                     </div>
                 </article>
             }
