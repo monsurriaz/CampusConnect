@@ -99,7 +99,8 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, response.UserId),
-            new(ClaimTypes.Name, response.Email),
+            new(ClaimTypes.Name,
+                string.IsNullOrWhiteSpace(response.DisplayName) ? response.Email : response.DisplayName),
             new(ClaimTypes.Email, response.Email)
         };
         claims.AddRange(response.Roles.Select(role => new Claim(ClaimTypes.Role, role)));

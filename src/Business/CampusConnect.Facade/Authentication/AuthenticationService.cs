@@ -7,6 +7,7 @@ using CampusConnect.Entities.Students;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Framework.Security;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
 namespace CampusConnect.Facade.Authentication;
@@ -73,7 +74,7 @@ public sealed class AuthenticationService(
             return AuthenticationResult.Failure(registration.Errors);
         }
 
-        return await CreateAuthenticationResultAsync(registration.User);
+        return await CreateAuthenticationResultAsync(registration.User, cancellationToken);
     }
 
     public async Task<AuthenticationResult> LoginAsync(
@@ -99,7 +100,7 @@ public sealed class AuthenticationService(
             return AuthenticationResult.Failure(["Invalid email or password."]);
         }
 
-        return await CreateAuthenticationResultAsync(user);
+        return await CreateAuthenticationResultAsync(user, cancellationToken);
     }
 
     public async Task<CurrentUserResponse?> GetCurrentUserAsync(
@@ -119,9 +120,22 @@ public sealed class AuthenticationService(
     }
 
     private async Task<AuthenticationResult> CreateAuthenticationResultAsync(
-        ApplicationUser user)
+        ApplicationUser user,
+        CancellationToken cancellationToken)
     {
         var roles = await userManager.GetRolesAsync(user);
+        var profile = await dbContext.StudentProfiles.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UserId == user.Id, cancellationToken);
+        var displayName = profile is null
+            ? string.Empty
+            : string.Join(" ", new[] { profile.FirstName, profile.LastName }
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Select(name => name.Trim()));
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            displayName = user.Email ?? user.UserName ?? user.Id;
+        }
+
         var now = DateTime.UtcNow;
         var expiresAt = now.AddMinutes(jwtOptions.AccessTokenLifetimeMinutes);
         var claims = new List<Claim>
@@ -129,7 +143,7 @@ public sealed class AuthenticationService(
             new(JwtRegisteredClaimNames.Sub, user.Id),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new(ClaimTypes.NameIdentifier, user.Id),
-            new(ClaimTypes.Name, user.Email ?? user.UserName ?? user.Id),
+            new(ClaimTypes.Name, displayName),
             new(ClaimTypes.Email, user.Email ?? string.Empty)
         };
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
@@ -150,6 +164,7 @@ public sealed class AuthenticationService(
             expiresAt,
             user.Id,
             user.Email ?? string.Empty,
+            displayName,
             roles.ToArray()));
     }
 }

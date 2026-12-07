@@ -5,4 +5,5 @@ public sealed record AuthenticationResponse(
     DateTime ExpiresAtUtc,
     string UserId,
     string Email,
+    string DisplayName,
     IReadOnlyList<string> Roles);

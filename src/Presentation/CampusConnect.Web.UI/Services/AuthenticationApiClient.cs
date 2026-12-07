@@ -113,6 +113,7 @@ public sealed record AuthenticationApiResponse(
     DateTime ExpiresAtUtc,
     string UserId,
     string Email,
+    string DisplayName,
     IReadOnlyList<string> Roles);
 
 public sealed record AuthenticationApiResult(
