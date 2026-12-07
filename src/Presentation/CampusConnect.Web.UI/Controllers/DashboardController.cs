@@ -12,7 +12,8 @@ namespace CampusConnect.Web.UI.Controllers;
 [Route("dashboard")]
 public sealed class DashboardController(
     MarketplaceApiClient marketplaceApi,
-    StudentVerificationApiClient verificationApi) : Controller
+    StudentVerificationApiClient verificationApi,
+    StudentProfileApiClient profileApi) : Controller
 {
     [HttpGet("", Name = "DashboardIndex")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -42,13 +43,15 @@ public sealed class DashboardController(
         var myRequestsTask = marketplaceApi.GetMyResourceRequestsAsync(token, cancellationToken);
         var inboxTask = marketplaceApi.GetResourceRequestInboxAsync(token, cancellationToken);
         var verificationTask = verificationApi.GetMineAsync(token, cancellationToken);
-        await Task.WhenAll(saleListingsTask, resourceOffersTask, myRequestsTask, inboxTask, verificationTask);
+        var profileTask = profileApi.GetMineAsync(token, cancellationToken);
+        await Task.WhenAll(saleListingsTask, resourceOffersTask, myRequestsTask, inboxTask, verificationTask, profileTask);
 
         var saleListings = await saleListingsTask;
         var resourceOffers = await resourceOffersTask;
         var myRequests = await myRequestsTask;
         var inbox = await inboxTask;
         var verification = await verificationTask;
+        var profile = await profileTask;
         var latestVerification = verification.Value?.OrderByDescending(item => item.SubmittedAt).FirstOrDefault();
 
         return View("Student", new StudentDashboardViewModel
@@ -59,8 +62,9 @@ public sealed class DashboardController(
             Inbox = inbox.Value ?? [],
             VerificationStatus = latestVerification?.Status,
             HasVerificationRequest = latestVerification is not null,
+            HasProfile = profile.Value?.Exists == true,
             Errors = saleListings.Errors.Concat(resourceOffers.Errors).Concat(myRequests.Errors)
-                .Concat(inbox.Errors).Concat(verification.Errors).Distinct().ToArray()
+                .Concat(inbox.Errors).Concat(verification.Errors).Concat(profile.Errors).Distinct().ToArray()
         });
     }
 }

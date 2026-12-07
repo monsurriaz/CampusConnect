@@ -2,6 +2,8 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using CampusConnect.DataAccess.Identity;
+using CampusConnect.DataAccess.Context;
+using CampusConnect.Entities.Students;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Framework.Security;
 using Microsoft.AspNetCore.Identity;
@@ -12,11 +14,14 @@ namespace CampusConnect.Facade.Authentication;
 public sealed class AuthenticationService(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
+    ApplicationDbContext dbContext,
     JwtOptions jwtOptions) : IAuthenticationService
 {
     public async Task<AuthenticationResult> RegisterAsync(
         string email,
         string password,
+        string? firstName = null,
+        string? lastName = null,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -28,9 +33,11 @@ public sealed class AuthenticationService(
             Email = normalizedEmail
         };
 
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
         var createResult = await userManager.CreateAsync(user, password);
         if (!createResult.Succeeded)
         {
+            await transaction.RollbackAsync(cancellationToken);
             return AuthenticationResult.Failure(
                 createResult.Errors.Select(error => error.Description));
         }
@@ -38,10 +45,19 @@ public sealed class AuthenticationService(
         var roleResult = await userManager.AddToRoleAsync(user, ApplicationRoles.Student);
         if (!roleResult.Succeeded)
         {
-            await userManager.DeleteAsync(user);
+            await transaction.RollbackAsync(cancellationToken);
             return AuthenticationResult.Failure(
                 ["The account was created, but its default role could not be assigned."]);
         }
+
+        dbContext.StudentProfiles.Add(new StudentProfile
+        {
+            UserId = user.Id,
+            FirstName = firstName?.Trim() ?? string.Empty,
+            LastName = lastName?.Trim() ?? string.Empty
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await CreateAuthenticationResultAsync(user);
     }

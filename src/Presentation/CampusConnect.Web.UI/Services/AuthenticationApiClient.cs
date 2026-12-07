@@ -5,22 +5,24 @@ namespace CampusConnect.Web.UI.Services;
 
 public sealed class AuthenticationApiClient(HttpClient httpClient)
 {
-    public Task<AuthenticationApiResult> RegisterAsync(string email, string password) =>
-        SendAsync("api/auth/register", email, password);
+    public Task<AuthenticationApiResult> RegisterAsync(string email, string password, string firstName, string lastName) =>
+        SendAsync("api/auth/register", email, password, firstName, lastName);
 
     public Task<AuthenticationApiResult> LoginAsync(string email, string password) =>
-        SendAsync("api/auth/login", email, password);
+        SendAsync("api/auth/login", email, password, null, null);
 
     private async Task<AuthenticationApiResult> SendAsync(
         string endpoint,
         string email,
-        string password)
+        string password,
+        string? firstName,
+        string? lastName)
     {
         try
         {
             using var response = await httpClient.PostAsJsonAsync(
                 endpoint,
-                new AuthenticationRequest(email, password));
+                new AuthenticationRequest(email, password, firstName, lastName));
 
             if (response.IsSuccessStatusCode)
             {
@@ -94,7 +96,7 @@ public sealed class AuthenticationApiClient(HttpClient httpClient)
     }
 }
 
-public sealed record AuthenticationRequest(string Email, string Password);
+public sealed record AuthenticationRequest(string Email, string Password, string? FirstName, string? LastName);
 
 public sealed record AuthenticationApiResponse(
     string AccessToken,

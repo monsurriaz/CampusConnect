@@ -61,6 +61,7 @@ The API applies its initial role and permission seed data at startup. Its databa
 - Administrator live review-queue charts for student verification and listing approvals
 - Registration and sign-in through the API, with a browser session in the UI
 - Student verification request submission and personal request history
+- Student profiles with editable academic information, biography, profile photo, and signed-in public profile pages
 - Administrator pending-request queue with approve/reject decisions
 - Student marketplace listings with search, categories, seller contact, photo uploads, and an administrator approval queue
 - Permission catalog and role-based permission seeding
@@ -68,4 +69,4 @@ The API applies its initial role and permission seed data at startup. Its databa
 
 Student verification currently records the student ID and optional university email for administrator review. Email verification and sending email notifications are not part of this flow yet.
 
-Marketplace photos are stored under the UI project's `wwwroot/uploads/marketplace` directory for local development. Production deployments should use persistent object storage instead of relying on the application filesystem.
+Marketplace and profile photos are stored under the UI project's `wwwroot/uploads` directory for local development. Production deployments should use persistent object storage instead of relying on the application filesystem.

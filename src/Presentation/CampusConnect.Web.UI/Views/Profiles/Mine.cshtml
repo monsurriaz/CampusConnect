@@ -1,0 +1,38 @@
+@model CampusConnect.Web.UI.Models.StudentProfiles.StudentProfilePageViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "My student profile";
+    ViewData["PageClass"] = "profile-page";
+}
+<section class="profile-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> YOUR CAMPUS IDENTITY</p>
+    <div class="profile-page-heading"><div><h1>Your profile,<br /><span>your story.</span></h1><p>A simple introduction that helps students recognize who they’re exchanging, borrowing, and learning with.</p></div>
+        @if (User.IsInRole("Student")) { <a class="button button--dark" asp-action="Edit">@(Model.Exists ? "Edit profile" : "Create your profile") <span aria-hidden="true">↗</span></a> }
+    </div>
+    @if (ViewData["StatusMessage"] is string statusMessage) { <div class="notice notice--success" role="status">@statusMessage</div> }
+    @if (ViewData["ServiceError"] is string serviceError) { <div class="notice notice--error" role="alert">@serviceError</div> }
+    @if (!Model.Exists || Model.Profile is null)
+    {
+        <div class="profile-empty"><span class="profile-empty__mark">✳</span><h2>Your profile is ready to take shape.</h2><p>Add your name, program, and a few lines about yourself. Other signed-in students can view your public profile.</p>@if (User.IsInRole("Student")) { <a class="button button--outline" asp-action="Edit">Set up your profile</a> }</div>
+    }
+    else
+    {
+        var profile = Model.Profile;
+        <article class="profile-card">
+            <div class="profile-card__cover"><span>STUDENT PROFILE</span><span>CAMPUSCONNECT</span></div>
+            <div class="profile-card__content">
+                @if (!string.IsNullOrWhiteSpace(profile.ProfileImageUrl)) { <img class="profile-avatar" src="@profile.ProfileImageUrl" alt="Profile photo of @profile.FirstName @profile.LastName" /> }
+                else { <div class="profile-avatar profile-avatar--initials" aria-hidden="true">@profile.FirstName[..1]@profile.LastName[..1]</div> }
+                <div class="profile-card__identity"><h2>@profile.FirstName @profile.LastName</h2><p>@(profile.Program ?? profile.Department ?? "CampusConnect student")</p></div>
+                @if (User.IsInRole("Student")) { <a class="profile-card__edit" asp-action="Edit" aria-label="Edit profile">Edit profile ↗</a> }
+                <div class="profile-facts">
+                    @if (!string.IsNullOrWhiteSpace(profile.Department)) { <div><span>DEPARTMENT</span><strong>@profile.Department</strong></div> }
+                    @if (!string.IsNullOrWhiteSpace(profile.Program)) { <div><span>PROGRAM</span><strong>@profile.Program</strong></div> }
+                    @if (!string.IsNullOrWhiteSpace(profile.AcademicBatch)) { <div><span>ACADEMIC BATCH</span><strong>@profile.AcademicBatch</strong></div> }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(profile.Bio)) { <div class="profile-bio"><p class="eyebrow">A LITTLE ABOUT ME</p><p>@profile.Bio</p></div> }
+                <div class="profile-card__footer"><span>Visible to signed-in CampusConnect students</span><a asp-route="PublicStudentProfile" asp-route-userId="@profile.UserId">Preview public profile ↗</a></div>
+            </div>
+        </article>
+    }
+</section>

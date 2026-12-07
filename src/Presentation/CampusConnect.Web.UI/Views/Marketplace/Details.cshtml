@@ -26,7 +26,7 @@
             { <p class="marketplace-review-note">Your listing is waiting for admin approval and is hidden from the marketplace.</p> }
             @if (isOwner && Model.Status == MarketplaceListingStatus.Rejected && !string.IsNullOrWhiteSpace(Model.ReviewNotes))
             { <p class="marketplace-review-note marketplace-review-note--rejected"><strong>Admin feedback</strong><br />@Model.ReviewNotes</p> }
-            <dl class="marketplace-detail-facts"><div><dt>Listed</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</dd></div><div><dt>Seller</dt><dd>CampusConnect student</dd></div></dl>
+            <dl class="marketplace-detail-facts"><div><dt>Listed</dt><dd>@Model.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</dd></div><div><dt>Seller</dt><dd><a asp-controller="Profiles" asp-action="Public" asp-route-userId="@Model.SellerUserId">View student profile ↗</a></dd></div></dl>
             @if (isOwner)
             {
                 <div class="marketplace-detail-actions">

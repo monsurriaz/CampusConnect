@@ -18,6 +18,7 @@
             <strong class="marketplace-detail-price">@(offer.Mode == MarketplaceListingMode.Borrow ? "Free to borrow" : $"৳{offer.DailyRentalRate:N2} per day")</strong>
             <p class="marketplace-detail-description">@offer.Description</p>
             <p class="resource-mode-note">Offer type: @modeLabel</p>
+            <p class="profile-resource-link"><span>Shared by</span><a asp-controller="Profiles" asp-action="Public" asp-route-userId="@offer.SellerUserId">View student profile ↗</a></p>
             @if (Model.IsOwner)
             {
                 @if (offer.Status == MarketplaceListingStatus.PendingReview)

@@ -47,6 +47,9 @@
                     }
                     else
                     {
+                        <a class="app-sidebar__link @(controller == "Profiles" ? "is-active" : "")" asp-controller="Profiles" asp-action="Mine" title="My profile">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 20v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="app-sidebar__label">My profile</span>
+                        </a>
                         <a class="app-sidebar__link @(controller == "StudentVerification" ? "is-active" : "")" asp-route="StudentVerificationIndex" title="Student verification">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.2A4.8 4.8 0 0 1 7.8 14h2.4a4.8 4.8 0 0 1 4.8 4.8V20M16 4.8a3.5 3.5 0 0 1 0 6.4M17 14h.2a4.8 4.8 0 0 1 4.8 4.8V20"/></svg><span class="app-sidebar__label">Verification</span>
                         </a>

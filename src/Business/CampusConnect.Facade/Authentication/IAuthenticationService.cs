@@ -5,6 +5,8 @@ public interface IAuthenticationService
     Task<AuthenticationResult> RegisterAsync(
         string email,
         string password,
+        string? firstName = null,
+        string? lastName = null,
         CancellationToken cancellationToken = default);
 
     Task<AuthenticationResult> LoginAsync(

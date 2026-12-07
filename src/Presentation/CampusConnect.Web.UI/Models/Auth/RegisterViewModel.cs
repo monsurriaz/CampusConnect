@@ -5,6 +5,16 @@ namespace CampusConnect.Web.UI.Models.Auth;
 public sealed class RegisterViewModel
 {
     [Required]
+    [StringLength(100, MinimumLength = 1)]
+    [Display(Name = "First name")]
+    public string FirstName { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(100, MinimumLength = 1)]
+    [Display(Name = "Last name")]
+    public string LastName { get; set; } = string.Empty;
+
+    [Required]
     [EmailAddress]
     [MaxLength(256)]
     [Display(Name = "University or personal email")]

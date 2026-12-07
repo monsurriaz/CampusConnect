@@ -1,0 +1,34 @@
+@model CampusConnect.Web.UI.Models.StudentProfiles.StudentProfilePageViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = Model.Exists && Model.Profile is not null ? $"{Model.Profile.FirstName} {Model.Profile.LastName}" : "Student profile";
+    ViewData["PageClass"] = "profile-page";
+}
+<section class="profile-wrap profile-wrap--public">
+    <a class="marketplace-back-link" asp-route="MarketplaceIndex">← Back to marketplace</a>
+    @if (!Model.Exists || Model.Profile is null)
+    {
+        <div class="profile-empty"><span class="profile-empty__mark">✳</span><h1>This student hasn’t set up a profile yet.</h1><p>Their marketplace and resource offers are still available to explore.</p></div>
+    }
+    else
+    {
+        var profile = Model.Profile;
+        <p class="eyebrow"><span class="eyebrow__dot"></span> STUDENT PROFILE</p>
+        <article class="profile-card">
+            <div class="profile-card__cover"><span>STUDENT PROFILE</span><span>CAMPUSCONNECT</span></div>
+            <div class="profile-card__content">
+                @if (!string.IsNullOrWhiteSpace(profile.ProfileImageUrl)) { <img class="profile-avatar" src="@profile.ProfileImageUrl" alt="Profile photo of @profile.FirstName @profile.LastName" /> }
+                else { <div class="profile-avatar profile-avatar--initials" aria-hidden="true">@profile.FirstName[..1]@profile.LastName[..1]</div> }
+                <div class="profile-card__identity"><h1>@profile.FirstName @profile.LastName</h1><p>@(profile.Program ?? profile.Department ?? "CampusConnect student")</p></div>
+                @if (Model.IsOwner) { <a class="profile-card__edit" asp-action="Edit">Edit profile ↗</a> }
+                <div class="profile-facts">
+                    @if (!string.IsNullOrWhiteSpace(profile.Department)) { <div><span>DEPARTMENT</span><strong>@profile.Department</strong></div> }
+                    @if (!string.IsNullOrWhiteSpace(profile.Program)) { <div><span>PROGRAM</span><strong>@profile.Program</strong></div> }
+                    @if (!string.IsNullOrWhiteSpace(profile.AcademicBatch)) { <div><span>ACADEMIC BATCH</span><strong>@profile.AcademicBatch</strong></div> }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(profile.Bio)) { <div class="profile-bio"><p class="eyebrow">A LITTLE ABOUT ME</p><p>@profile.Bio</p></div> }
+                <div class="profile-card__footer"><span>CampusConnect student</span><span>Only public profile details are shown here</span></div>
+            </div>
+        </article>
+    }
+</section>

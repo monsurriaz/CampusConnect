@@ -31,10 +31,20 @@
         <div class="auth-form-wrap">
             <p class="eyebrow">CREATE YOUR ACCOUNT</p>
             <h2>Find your<br />place here.</h2>
-            <p class="auth-intro">Start with an email and a password. You can build out your student profile next.</p>
+            <p class="auth-intro">Start with your name and an email. You can add your academic details and photo to your profile next.</p>
 
             <form asp-action="Register" method="post" class="auth-form">
                 <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>
+                <div class="field">
+                    <label asp-for="FirstName"></label>
+                    <input asp-for="FirstName" class="field__input" autocomplete="given-name" />
+                    <span asp-validation-for="FirstName" class="field__error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="LastName"></label>
+                    <input asp-for="LastName" class="field__input" autocomplete="family-name" />
+                    <span asp-validation-for="LastName" class="field__error"></span>
+                </div>
                 <div class="field">
                     <label asp-for="Email"></label>
                     <input asp-for="Email" class="field__input" autocomplete="email" placeholder="you@university.edu" />

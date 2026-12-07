@@ -19,6 +19,10 @@ builder.Services.AddHttpClient<MarketplaceApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<StudentProfileApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

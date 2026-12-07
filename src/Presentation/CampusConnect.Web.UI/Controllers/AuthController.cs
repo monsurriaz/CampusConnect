@@ -71,7 +71,8 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
             return View(model);
         }
 
-        var result = await authenticationApiClient.RegisterAsync(model.Email, model.Password);
+        var result = await authenticationApiClient.RegisterAsync(
+            model.Email, model.Password, model.FirstName, model.LastName);
         if (!result.Succeeded)
         {
             AddErrors(result.Errors);

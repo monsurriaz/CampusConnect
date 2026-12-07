@@ -20,5 +20,6 @@ public sealed class StudentDashboardViewModel
     public IReadOnlyList<ResourceRequestApiItem> Inbox { get; init; } = [];
     public StudentVerificationStatus? VerificationStatus { get; init; }
     public bool HasVerificationRequest { get; init; }
+    public bool HasProfile { get; init; }
     public IReadOnlyList<string> Errors { get; init; } = [];
 }
