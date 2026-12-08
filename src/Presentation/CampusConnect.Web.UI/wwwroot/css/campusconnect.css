@@ -399,7 +399,7 @@ html[data-theme="dark"] .tutor-profile__offer { color:var(--ink); }
 @media (max-width:640px) { .marketplace-resource-promo, .profile-tutor-link,.tutor-offers-toolbar { align-items:flex-start; flex-direction:column; } .marketplace-resource-promo { padding:22px; } .resource-request-card { padding:18px; } .resource-request-decision { grid-template-columns:1fr; gap:13px; } .resource-request-decision__actions { justify-content:flex-start; } .resource-request-decision__actions .button { flex:1 1 132px; } .resource-request-card__accepted { align-items:flex-start; flex-direction:column; } .resource-request-card__accepted > * { width:100%; } .tutor-inbox-decision { grid-template-columns:1fr; gap:12px; } .tutor-inbox-decision__actions { flex-wrap:wrap; } .payment-method-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 /* Role dashboards */
-.dashboard-page { min-height:70vh; background:#f6f5ef; }
+.dashboard-page { min-height:calc(100vh - 130px); background:#f6f5ef; }
 .dashboard-wrap { width:min(100% - 64px, 1240px); margin:0 auto; padding:44px 0 88px; }
 .dashboard-welcome { position:relative; display:flex; align-items:center; justify-content:space-between; gap:32px; min-height:300px; overflow:hidden; padding:48px 56px; border-radius:22px; color:#f7f6ef; background:#263b2f; }
 .dashboard-welcome::after { position:absolute; right:240px; bottom:-150px; width:360px; height:360px; border:1px solid rgba(242,241,230,.16); border-radius:50%; box-shadow:0 0 0 35px rgba(242,241,230,.035),0 0 0 70px rgba(242,241,230,.03); content:""; }
