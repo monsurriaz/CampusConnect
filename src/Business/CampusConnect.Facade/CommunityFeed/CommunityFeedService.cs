@@ -1,11 +1,12 @@
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.CommunityFeed;
 
-public sealed class CommunityFeedService(ApplicationDbContext db) : ICommunityFeedService
+public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificationService notifications) : ICommunityFeedService
 {
     public Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CancellationToken ct = default)
     {
@@ -61,6 +62,9 @@ public sealed class CommunityFeedService(ApplicationDbContext db) : ICommunityFe
         if (string.IsNullOrWhiteSpace(body) || body.Trim().Length is < 2 or > 2000) return new(null, "Reply must be between 2 and 2,000 characters.");
         var reply = new CommunityPostReply { CommunityPostId = id, AuthorUserId = userId, Body = body.Trim() };
         db.CommunityPostReplies.Add(reply);
+        if (post.AuthorUserId != userId)
+            notifications.Add(post.AuthorUserId, UserNotificationType.CommunityReply, "New reply to your campus post",
+                reply.Body.Length > 180 ? reply.Body[..180] + "…" : reply.Body, $"/community/{id}");
         await db.SaveChangesAsync(ct);
         var item = await (from result in db.CommunityPostReplies.AsNoTracking()
                           join profile in db.StudentProfiles.AsNoTracking() on result.AuthorUserId equals profile.UserId

@@ -96,7 +96,8 @@ public sealed record StudentProfileApiInput(
     string? TutoringAvailability);
 
 public sealed record StudentProfilePageViewModel(StudentProfileApiItem? Profile, bool Exists, bool IsOwner, string? RequestedUserId,
-    IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorOfferApiItem>? TutorOffers = null, bool IsVerified = false);
+    IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorOfferApiItem>? TutorOffers = null, bool IsVerified = false,
+    IReadOnlyList<CampusConnect.Web.UI.Models.Reviews.StudentReviewApiItem>? Reviews = null);
 
 public sealed record TutorDirectoryViewModel(string? Search, IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorOfferApiItem> Tutors, string? ErrorMessage);
 

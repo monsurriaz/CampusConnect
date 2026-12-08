@@ -2,6 +2,7 @@ using System.Security.Claims;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.Marketplace;
+using CampusConnect.Web.UI.Models.Reviews;
 using CampusConnect.Web.UI.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +15,7 @@ namespace CampusConnect.Web.UI.Controllers;
 [Route("marketplace")]
 public sealed class MarketplaceController(
     MarketplaceApiClient apiClient,
+    ReviewsApiClient reviewsApi,
     IWebHostEnvironment environment) : Controller
 {
     [HttpGet("", Name = "MarketplaceIndex")]
@@ -179,7 +181,9 @@ public sealed class MarketplaceController(
         var result = await apiClient.GetPurchasesAsync(token, cancellationToken);
         ViewData["StatusMessage"] = TempData["StatusMessage"];
         if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
-        return View("Purchases", result.Value ?? []);
+        var reviews = await reviewsApi.MineAsync(token, cancellationToken);
+        var reviewed = reviews.Value?.Where(x => x.Kind == "Marketplace").Select(x => x.ContextId).ToHashSet() ?? [];
+        return View("Purchases", new MarketplacePurchasesPageViewModel(result.Value ?? [], reviewed));
     }
 
     [HttpGet("purchase-inbox")]

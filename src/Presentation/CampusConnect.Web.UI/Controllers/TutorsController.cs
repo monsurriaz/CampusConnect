@@ -2,6 +2,7 @@ using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.StudentProfiles;
 using CampusConnect.Web.UI.Services;
 using CampusConnect.Web.UI.Models.Tutoring;
+using CampusConnect.Web.UI.Models.Reviews;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,7 @@ namespace CampusConnect.Web.UI.Controllers;
 
 [Authorize(Roles = ApplicationRoles.Student)]
 [Route("tutors")]
-public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi) : Controller
+public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi, ReviewsApiClient reviewsApi) : Controller
 {
     [HttpGet("", Name = "TutorsIndex")]
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
@@ -136,7 +137,9 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         var result = await apiClient.GetMyTutorSessionsAsync(token, cancellationToken);
         ViewData["StatusMessage"] = TempData["StatusMessage"];
         if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
-        return View("MySessions", result.Value ?? []);
+        var reviews = await reviewsApi.MineAsync(token, cancellationToken);
+        var reviewed = reviews.Value?.Where(x => x.Kind == "Tutoring").Select(x => x.ContextId).ToHashSet() ?? [];
+        return View("MySessions", new TutorSessionsPageViewModel(result.Value ?? [], reviewed));
     }
 
     [HttpGet("inbox")]

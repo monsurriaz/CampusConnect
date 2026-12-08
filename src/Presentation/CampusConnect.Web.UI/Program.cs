@@ -31,6 +31,18 @@ builder.Services.AddHttpClient<CommunityFeedApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<MessagingApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<NotificationsApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<ReviewsApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

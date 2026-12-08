@@ -2,11 +2,12 @@ using System.Data;
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Marketplace;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Marketplace;
 
-public sealed class MarketplacePurchaseService(ApplicationDbContext db) : IMarketplacePurchaseService
+public sealed class MarketplacePurchaseService(ApplicationDbContext db, IUserNotificationService notifications) : IMarketplacePurchaseService
 {
     public Task<IReadOnlyList<PurchaseItem>> GetMineAsync(string userId, CancellationToken ct = default) =>
         Project(db.MarketplacePurchases.Where(x => x.BuyerUserId == userId).OrderByDescending(x => x.CreatedAt), ct);
@@ -27,6 +28,8 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db) : IMarke
         var purchase = new MarketplacePurchase { MarketplaceListingId = listingId, BuyerUserId = buyerId, SellerUserId = listing.SellerUserId,
             PaymentMethod = input.PaymentMethod, TransactionId = input.TransactionId.Trim(), Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim(), Status = MarketplacePurchaseStatus.Pending };
         db.MarketplacePurchases.Add(purchase);
+        notifications.Add(listing.SellerUserId, UserNotificationType.MarketplaceRequest, "New marketplace request",
+            $"A student requested {listing.Title}.", "/marketplace/purchase-inbox");
         await db.SaveChangesAsync(ct);
         return new(await ProjectOne(purchase.MarketplacePurchaseId, ct), null);
     }
@@ -48,6 +51,9 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db) : IMarke
             var otherPending = await db.MarketplacePurchases.Where(x => x.MarketplaceListingId == purchase.MarketplaceListingId && x.MarketplacePurchaseId != purchaseId && x.Status == MarketplacePurchaseStatus.Pending).ToListAsync(ct);
             foreach (var other in otherPending) { other.Status = MarketplacePurchaseStatus.Declined; other.RespondedAt = DateTime.UtcNow; }
         }
+        notifications.Add(purchase.BuyerUserId, UserNotificationType.MarketplaceRequest,
+            accept ? "Your marketplace request was accepted" : "Your marketplace request was declined",
+            $"{purchase.Listing.Title} · {purchase.Status}.", "/marketplace/purchases");
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new(await ProjectOne(purchaseId, ct), null);

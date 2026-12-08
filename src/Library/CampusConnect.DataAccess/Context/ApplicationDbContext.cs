@@ -27,6 +27,14 @@ public class ApplicationDbContext
 
     public DbSet<CommunityPostReply> CommunityPostReplies => Set<CommunityPostReply>();
 
+    public DbSet<DirectConversation> DirectConversations => Set<DirectConversation>();
+
+    public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
+
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+
+    public DbSet<StudentReview> StudentReviews => Set<StudentReview>();
+
     public DbSet<StudentVerification> StudentVerifications =>
         Set<StudentVerification>();
 

@@ -2,11 +2,12 @@ using System.Data;
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Collaborations;
 
-public sealed class CollaborationService(ApplicationDbContext dbContext) : ICollaborationService
+public sealed class CollaborationService(ApplicationDbContext dbContext, IUserNotificationService notifications) : ICollaborationService
 {
     public async Task<IReadOnlyList<CollaborationItem>> BrowseAsync(
         string? search, CollaborationKind? kind, string userId,
@@ -117,6 +118,8 @@ public sealed class CollaborationService(ApplicationDbContext dbContext) : IColl
             ApplicantUserId = userId,
             Message = message.Trim()
         });
+        notifications.Add(opportunity.CreatorUserId, UserNotificationType.CollaborationApplication, "New study group application",
+            $"A student applied to {opportunity.Title}.", "/collaborations/mine");
         await dbContext.SaveChangesAsync(cancellationToken);
         return await LoadResultAsync(opportunityId, userId, cancellationToken);
     }
@@ -205,6 +208,9 @@ public sealed class CollaborationService(ApplicationDbContext dbContext) : IColl
             cancellationToken) + (accept ? 2 : 1);
         if (accept && newMemberCount >= opportunity.MaximumMembers)
             opportunity.Status = CollaborationStatus.Full;
+        notifications.Add(application.ApplicantUserId, UserNotificationType.CollaborationApplication,
+            accept ? "Your study group application was accepted" : "Your study group application was declined",
+            $"{opportunity.Title} · {application.Status}.", "/collaborations/mine");
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return await LoadResultAsync(opportunity.CollaborationOpportunityId, ownerUserId, cancellationToken);

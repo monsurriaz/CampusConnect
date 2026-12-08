@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.StudentProfiles;
+using CampusConnect.Web.UI.Models.Reviews;
 using CampusConnect.Web.UI.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -12,6 +13,7 @@ namespace CampusConnect.Web.UI.Controllers;
 [Route("profiles")]
 public sealed class ProfilesController(
     StudentProfileApiClient apiClient,
+    ReviewsApiClient reviewsApi,
     IWebHostEnvironment environment) : Controller
 {
     [HttpGet("me", Name = "MyStudentProfile")]
@@ -22,9 +24,10 @@ public sealed class ProfilesController(
         var result = await apiClient.GetMineAsync(token, cancellationToken);
         if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
         var tutorOffers = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
+        var reviews = await reviewsApi.ForUserAsync(token, CurrentUserId() ?? string.Empty, cancellationToken);
         ViewData["StatusMessage"] = TempData["StatusMessage"];
         return View("Mine", new StudentProfilePageViewModel(
-            result.Value?.Profile, result.Value?.Exists == true, IsOwner: true, CurrentUserId(), tutorOffers.Value ?? []));
+            result.Value?.Profile, result.Value?.Exists == true, IsOwner: true, CurrentUserId(), tutorOffers.Value ?? [], Reviews: reviews.Value ?? []));
     }
 
     [HttpGet("edit")]
@@ -88,8 +91,9 @@ public sealed class ProfilesController(
         var result = await apiClient.GetPublicAsync(token, userId, cancellationToken);
         if (!result.Succeeded) return NotFound();
         var tutorOffers = await apiClient.GetTutorOffersForStudentAsync(token, userId, cancellationToken);
+        var reviews = await reviewsApi.ForUserAsync(token, userId, cancellationToken);
         return View("Public", new StudentProfilePageViewModel(
-            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? []));
+            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? [], Reviews: reviews.Value ?? []));
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");

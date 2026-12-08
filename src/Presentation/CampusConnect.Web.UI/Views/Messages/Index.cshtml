@@ -1,0 +1,10 @@
+@model CampusConnect.Web.UI.Models.Messaging.ConversationListViewModel
+@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = "Messages"; ViewData["PageClass"] = "messaging-page"; }
+<section class="messaging-wrap"><header class="messaging-heading"><div><p class="eyebrow">CAMPUS CONNECT</p><h1>Your conversations</h1><p>Keep marketplace questions and campus conversations inside CampusConnect.</p></div></header>
+@if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+@if (Model.Conversations.Count == 0) { <div class="messaging-empty"><span>✳</span><h2>No conversations yet</h2><p>Visit a student's profile and choose Message to start a private conversation.</p><a class="button button--dark" asp-action="Index" asp-controller="Marketplace">Browse marketplace ↗</a></div> }
+else { <div class="conversation-list">@foreach (var conversation in Model.Conversations) { <a class="conversation-row @(conversation.UnreadCount > 0 ? "conversation-row--unread" : "")" asp-action="Conversation" asp-route-id="@conversation.Id">
+    @if (!string.IsNullOrWhiteSpace(conversation.OtherProfileImageUrl)) { <img src="@conversation.OtherProfileImageUrl" alt="" /> } else { <span class="conversation-avatar">@conversation.OtherUserName[..1]</span> }
+    <span class="conversation-row__copy"><strong>@conversation.OtherUserName</strong><span>@conversation.LastMessage</span></span><time>@conversation.LastMessageAt.ToLocalTime().ToString("MMM d · h:mm tt")</time>@if (conversation.UnreadCount > 0) { <b class="conversation-unread">@conversation.UnreadCount</b> }
+    </a> }</div> }
+</section>

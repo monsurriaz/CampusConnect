@@ -1,0 +1,7 @@
+@model CampusConnect.Web.UI.Models.Notifications.NotificationListViewModel
+@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = "Notifications"; ViewData["PageClass"] = "notification-page"; }
+<section class="notification-wrap"><header class="notification-heading"><div><p class="eyebrow">YOUR CAMPUS ACTIVITY</p><h1>Notifications</h1><p>@Model.UnreadCount unread updates</p></div>@if (Model.UnreadCount > 0) { <form asp-action="MarkAllRead" method="post"><button class="button button--outline" type="submit">Mark all as read</button></form> }</header>
+@if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+@if (Model.Notifications.Count == 0) { <div class="messaging-empty"><span>✳</span><h2>You’re all caught up</h2><p>Messages and important activity will show here.</p></div> }
+else { <div class="notification-list">@foreach (var notification in Model.Notifications) { <article class="notification-row @(notification.ReadAt is null ? "notification-row--unread" : "")"><span class="notification-row__mark" aria-hidden="true">@(notification.ReadAt is null ? "•" : "✓")</span><div><h2>@notification.Title</h2><p>@notification.Body</p><time>@notification.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</time></div><form asp-action="Open" asp-route-id="@notification.Id" method="post"><button class="button button--outline" type="submit">Open ↗</button></form></article> }</div> }
+</section>

@@ -1,11 +1,12 @@
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Tutoring;
 
-public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutorSessionService
+public sealed class TutorSessionService(ApplicationDbContext dbContext, IUserNotificationService notifications) : ITutorSessionService
 {
     public Task<IReadOnlyList<TutorSessionRequestItem>> GetMineAsync(string studentUserId, CancellationToken cancellationToken = default) =>
         LoadListAsync(studentUserId, student: true, cancellationToken);
@@ -47,6 +48,8 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
             Message = string.IsNullOrWhiteSpace(input.Message) ? null : input.Message.Trim()
         };
         dbContext.TutorSessionRequests.Add(request);
+        notifications.Add(tutorUserId, UserNotificationType.TutorSessionRequest, "New tutoring session request",
+            $"A student requested a session for {subject}.", "/tutors/inbox");
         await dbContext.SaveChangesAsync(cancellationToken);
         return await LoadResultAsync(request.TutorSessionRequestId, cancellationToken);
     }
@@ -80,6 +83,9 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext) : ITutor
         request.Status = accept ? TutorSessionRequestStatus.Accepted : TutorSessionRequestStatus.Declined;
         request.DecisionNote = string.IsNullOrWhiteSpace(decisionNote) ? null : decisionNote.Trim();
         request.RespondedAt = DateTime.UtcNow;
+        notifications.Add(request.StudentUserId, UserNotificationType.TutorSessionRequest,
+            accept ? "Your tutoring request was accepted" : "Your tutoring request was declined",
+            $"Session for {request.Subject} · {request.Status}.", "/tutors/requests");
         await dbContext.SaveChangesAsync(cancellationToken);
         return await LoadResultAsync(requestId, cancellationToken);
     }
