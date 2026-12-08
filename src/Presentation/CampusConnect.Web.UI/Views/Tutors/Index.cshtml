@@ -1,0 +1,50 @@
+@model CampusConnect.Web.UI.Models.StudentProfiles.TutorDirectoryViewModel
+@using System.Security.Claims
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Peer tutors";
+    ViewData["PageClass"] = "tutors-page";
+}
+<section class="tutors-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> LEARN FROM EACH OTHER</p>
+    <div class="profile-page-heading"><div><h1>Find your<br /><span>study partner.</span></h1><p>Discover verified students who can help you build confidence in a subject, one conversation at a time.</p></div><a class="button button--outline" asp-controller="Tutors" asp-action="CreateOffer">Offer tutoring ↗</a></div>
+    @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+    <form method="get" class="tutor-search"><label for="tutor-search">Search tutors and subjects</label><div><input id="tutor-search" type="search" name="search" value="@Model.Search" placeholder="Try calculus, programming, or a department" /><button class="button button--dark" type="submit">Search ↗</button></div></form>
+    <div class="marketplace-results-heading"><h2>Verified peer tutors</h2><span>@Model.Tutors.Count.ToString("00") available</span></div>
+    @if (Model.Tutors.Count == 0 && Model.ErrorMessage is null)
+    { <div class="profile-empty"><span class="profile-empty__mark">✳</span><h2>No tutors match yet.</h2><p>Try another subject, or share your own expertise after your student verification is approved.</p><a class="button button--outline" asp-controller="Tutors" asp-action="CreateOffer">Create a tutoring offer ↗</a></div> }
+    else if (Model.Tutors.Count > 0)
+    {
+        <div class="tutor-grid">
+            @foreach (var tutor in Model.Tutors)
+            {
+                <article class="tutor-card">
+                    <div class="tutor-card__top">
+                        @if (!string.IsNullOrWhiteSpace(tutor.ProfileImageUrl)) { <img src="@tutor.ProfileImageUrl" alt="Profile photo of @tutor.TutorName" /> }
+                        else { <span class="tutor-card__initials" aria-hidden="true">@tutor.TutorName[..1]</span> }
+                        <span class="tutor-card__verified">✓ VERIFIED STUDENT</span>
+                    </div>
+                    <div class="tutor-card__body">
+                        <p class="eyebrow">@(tutor.Program ?? tutor.Department ?? "CAMPUS TUTOR") · @tutor.Subject</p>
+                        <h3>@tutor.TutorName</h3>
+                        <strong>@tutor.Subject</strong>
+                        <p>@tutor.Introduction</p>
+                        <div class="tutor-card__footer">
+                            <span>@(tutor.HourlyRate is null or 0 ? "Free tutoring" : $"৳{tutor.HourlyRate:N2} / hour")</span>
+                            <a asp-route="PublicStudentProfile" asp-route-userId="@tutor.UserId">View profile ↗</a>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(tutor.Availability)) { <small>Weekly schedule: @CampusConnect.Web.UI.Models.Tutoring.TutorWeeklyScheduleFormatter.Format(tutor.Availability)</small> }
+                        @if (tutor.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
+                        {
+                            <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-offerId="@tutor.Id">Request a session ↗</a>
+                        }
+                        else
+                        {
+                            <div class="tutor-card__owner-note"><span>Your tutoring offer</span><a asp-action="MyOffers">Manage offers ↗</a></div>
+                        }
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

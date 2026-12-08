@@ -14,7 +14,7 @@ public sealed class StudentVerificationController(
     StudentVerificationApiClient apiClient) : Controller
 {
     [HttpGet("", Name = "StudentVerificationIndex")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(bool featureRequired = false, string? returnUrl = null, CancellationToken cancellationToken = default)
     {
         var accessToken = await HttpContext.GetTokenAsync("access_token");
         if (string.IsNullOrWhiteSpace(accessToken))
@@ -23,6 +23,8 @@ public sealed class StudentVerificationController(
         }
 
         var result = await apiClient.GetMineAsync(accessToken, cancellationToken);
+        ViewData["FeatureRequired"] = featureRequired;
+        ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
         if (!result.Succeeded)
         {
             ViewData["ServiceError"] = string.Join(" ", result.Errors);

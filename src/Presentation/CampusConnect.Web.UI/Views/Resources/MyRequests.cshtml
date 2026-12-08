@@ -28,7 +28,7 @@
                     }
                     @if (!string.IsNullOrWhiteSpace(request.Message)) { <p class="resource-request-card__note">Your note: @request.Message</p> }
                     @if (!string.IsNullOrWhiteSpace(request.DecisionNote)) { <p class="resource-request-card__decision">Owner’s note: @request.DecisionNote</p> }
-                    @if (request.Status == ResourceRequestStatus.Accepted) { <p class="resource-mode-note">Your dates are reserved. Coordinate pickup and return directly with the owner.</p> }
+                    @if (request.Status == ResourceRequestStatus.Accepted) { <div class="resource-request-card__accepted"><p>Your dates are reserved. Use your private inbox to coordinate pickup and return.</p><a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@request.OwnerUserId">Message owner ↗</a></div> }
                 </article>
             }
         </div>

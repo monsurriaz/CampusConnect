@@ -8,6 +8,8 @@ public sealed record MarketplaceListingItem(
     string SellerEmail,
     string Title,
     string Description,
+    MarketplaceListingKind Kind,
+    MarketplaceServiceCategory? ServiceCategory,
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
@@ -22,6 +24,8 @@ public sealed record MarketplaceListingItem(
 public sealed record MarketplaceListingInput(
     string Title,
     string Description,
+    MarketplaceListingKind Kind,
+    MarketplaceServiceCategory? ServiceCategory,
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,

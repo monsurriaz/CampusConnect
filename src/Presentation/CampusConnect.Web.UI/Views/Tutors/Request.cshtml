@@ -1,0 +1,23 @@
+@model CampusConnect.Web.UI.Models.Tutoring.TutorSessionPageViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Request a tutoring session";
+    ViewData["PageClass"] = "marketplace-page";
+    var tutor = Model.Offer;
+}
+<section class="marketplace-form-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to peer tutors</a>
+    <p class="eyebrow"><span class="eyebrow__dot"></span> PEER LEARNING</p>
+    <h1>Learn with<br />@tutor.TutorName.</h1>
+    <div class="resource-request-offer"><strong>@tutor.Subject</strong><span>@(tutor.HourlyRate is null or 0 ? "Free session" : $"৳{tutor.HourlyRate:N2} / hour")</span></div>
+    <p class="resource-mode-note">Choose one of the tutor’s published one-hour slots. Pending and accepted requests are unavailable to other students.</p>
+    <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+    <form asp-action="RequestSession" asp-route-offerId="@tutor.Id" method="post" class="marketplace-form">
+        <input asp-for="Form.Subject" type="hidden" />
+        <div class="form-field"><label>Offer</label><input value="@tutor.Subject" readonly /></div>
+        <div class="form-field"><label asp-for="Form.RequestedFor">Available time</label><select asp-for="Form.RequestedFor"><option value="">Choose an open slot</option>@foreach (var slot in Model.AvailableSlots) { <option value="@slot.ToString("O")">@slot.ToString("ddd, MMM d · h:mm tt (zzz)")</option> }</select><span asp-validation-for="Form.RequestedFor" class="field-error"></span>@if (Model.AvailableSlots.Count == 0) { <small>No open slots at the moment. Please check back later.</small> }</div>
+        <div class="form-field"><label asp-for="Form.Message"></label><textarea asp-for="Form.Message" rows="4" maxlength="1000" placeholder="Share what you want help with or ask about availability."></textarea><span asp-validation-for="Form.Message" class="field-error"></span></div>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Send session request ↗</button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>
+    </form>
+</section>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

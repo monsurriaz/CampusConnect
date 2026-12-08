@@ -22,6 +22,7 @@
         </div>
         <div class="form-field"><label asp-for="AcademicBatch"></label><input asp-for="AcademicBatch" placeholder="e.g. 2024–2028" /><span asp-validation-for="AcademicBatch" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Bio"></label><textarea asp-for="Bio" rows="5" placeholder="What are you studying? What are you interested in?" maxlength="1000"></textarea><span asp-validation-for="Bio" class="field-error"></span></div>
+        <section class="profile-tutor-link"><div><p class="eyebrow">PEER TUTORING</p><strong>Manage tutoring offers separately</strong><p>Add a different offer for each subject, with its own rate and schedule. Approved student verification is required before you can publish an offer.</p></div><a class="button button--outline" asp-controller="Tutors" asp-action="MyOffers">Manage offers ↗</a></section>
         <div class="form-field"><label asp-for="Photo"></label><input asp-for="Photo" type="file" accept="image/jpeg,image/png,image/webp" /><small>JPEG, PNG, or WebP · up to 5 MB</small><span asp-validation-for="Photo" class="field-error"></span>
             @if (!string.IsNullOrWhiteSpace(Model.ProfileImageUrl)) { <img class="profile-edit-preview" src="@Model.ProfileImageUrl" alt="Current profile photo" /> }
         </div>

@@ -2,18 +2,22 @@ using System.Security.Claims;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.Marketplace;
+using CampusConnect.Web.UI.Models.Reviews;
 using CampusConnect.Web.UI.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Hosting;
+using CampusConnect.Web.UI.Filters;
 
 namespace CampusConnect.Web.UI.Controllers;
 
 [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
+[TypeFilter(typeof(VerifiedStudentFeatureFilter))]
 [Route("marketplace")]
 public sealed class MarketplaceController(
     MarketplaceApiClient apiClient,
+    ReviewsApiClient reviewsApi,
     IWebHostEnvironment environment) : Controller
 {
     [HttpGet("", Name = "MarketplaceIndex")]
@@ -80,6 +84,7 @@ public sealed class MarketplaceController(
         return View(new MarketplaceListingFormViewModel
         {
             Id = result.Value.Id, Title = result.Value.Title, Description = result.Value.Description,
+            Kind = result.Value.Kind, ServiceCategory = result.Value.ServiceCategory,
             Category = result.Value.Category, Condition = result.Value.Condition, Price = result.Value.Price,
             ImageUrl = result.Value.ImageUrl
         });
@@ -140,16 +145,86 @@ public sealed class MarketplaceController(
         return View(result.Value?.Select(ToViewModel).ToArray() ?? []);
     }
 
+    [HttpGet("{id:int}/purchase")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Purchase(int id, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetAsync(token, id, cancellationToken);
+        if (!result.Succeeded || result.Value is null || result.Value.SellerUserId == CurrentUserId() || result.Value.Status != MarketplaceListingStatus.Available)
+            return NotFound();
+        return View(new MarketplacePurchaseFormViewModel { ListingId = id, ListingTitle = result.Value.Title, Price = result.Value.Price, Kind = result.Value.Kind });
+    }
+
+    [HttpPost("{id:int}/purchase")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Purchase(int id, MarketplacePurchaseFormViewModel model, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var listing = await apiClient.GetAsync(token, id, cancellationToken);
+        if (!listing.Succeeded || listing.Value is null || listing.Value.SellerUserId == CurrentUserId()) return NotFound();
+        model.ListingId = id; model.ListingTitle = listing.Value.Title; model.Price = listing.Value.Price; model.Kind = listing.Value.Kind;
+        if (!ModelState.IsValid) return View(model);
+        var result = await apiClient.CreatePurchaseAsync(token, id, new(model.PaymentMethod, model.TransactionId, model.Note), cancellationToken);
+        if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
+        TempData["StatusMessage"] = "Purchase request sent to the seller's CampusConnect inbox.";
+        return RedirectToAction(nameof(Purchases));
+    }
+
+    [HttpGet("purchases")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Purchases(CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetPurchasesAsync(token, cancellationToken);
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
+        var reviews = await reviewsApi.MineAsync(token, cancellationToken);
+        var reviewed = reviews.Value?.Where(x => x.Kind == "Marketplace").Select(x => x.ContextId).ToHashSet() ?? [];
+        return View("Purchases", new MarketplacePurchasesPageViewModel(result.Value ?? [], reviewed));
+    }
+
+    [HttpGet("purchase-inbox")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> PurchaseInbox(CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetPurchaseInboxAsync(token, cancellationToken);
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        ViewData["ErrorMessage"] = TempData["ErrorMessage"];
+        if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
+        return View("PurchaseInbox", result.Value ?? []);
+    }
+
+    [HttpPost("purchases/{purchaseId:int}/respond")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RespondPurchase(int purchaseId, bool accept, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.RespondPurchaseAsync(token, purchaseId, accept, cancellationToken);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? (accept ? "Purchase accepted; the listing is now marked sold." : "Purchase request declined.")
+            : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(PurchaseInbox));
+    }
+
     private string? CurrentUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier);
 
     private static MarketplaceApiRequest ToRequest(MarketplaceListingFormViewModel model) =>
-        new(model.Title, model.Description, model.Category, model.Condition, model.Price,
+        new(model.Title, model.Description, model.Kind, model.Kind == MarketplaceListingKind.Service ? model.ServiceCategory : null, model.Category, model.Condition, model.Price,
             MarketplaceListingMode.Sale, null, model.ImageUrl);
 
     private static MarketplaceListingViewModel ToViewModel(MarketplaceApiListing item) => new()
     {
         Id = item.Id, SellerUserId = item.SellerUserId, SellerEmail = item.SellerEmail,
-        Title = item.Title, Description = item.Description, Category = item.Category,
+        Title = item.Title, Description = item.Description, Kind = item.Kind, ServiceCategory = item.ServiceCategory, Category = item.Category,
         Condition = item.Condition, Price = item.Price, Mode = item.Mode,
         DailyRentalRate = item.DailyRentalRate, ImageUrl = item.ImageUrl,
         Status = item.Status, CreatedAt = item.CreatedAt,

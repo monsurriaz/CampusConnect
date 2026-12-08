@@ -18,6 +18,8 @@ public sealed class MarketplaceListingViewModel
     public string SellerEmail { get; init; } = string.Empty;
     public string Title { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+    public MarketplaceListingKind Kind { get; init; }
+    public MarketplaceServiceCategory? ServiceCategory { get; init; }
     public MarketplaceCategory Category { get; init; }
     public ItemCondition Condition { get; init; }
     public decimal Price { get; init; }
@@ -33,6 +35,14 @@ public sealed class MarketplaceListingViewModel
 public sealed class MarketplaceListingFormViewModel
 {
     public int? Id { get; set; }
+
+    [EnumDataType(typeof(MarketplaceListingKind))]
+    [Display(Name = "What are you offering?")]
+    public MarketplaceListingKind Kind { get; set; } = MarketplaceListingKind.Product;
+
+    [EnumDataType(typeof(MarketplaceServiceCategory))]
+    [Display(Name = "Service type")]
+    public MarketplaceServiceCategory? ServiceCategory { get; set; }
 
     [Required, StringLength(120, MinimumLength = 4)]
     [Display(Name = "Listing title")]
@@ -69,6 +79,8 @@ public sealed record MarketplaceApiListing(
     string SellerEmail,
     string Title,
     string Description,
+    MarketplaceListingKind Kind,
+    MarketplaceServiceCategory? ServiceCategory,
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
@@ -83,6 +95,8 @@ public sealed record MarketplaceApiListing(
 public sealed record MarketplaceApiRequest(
     string Title,
     string Description,
+    MarketplaceListingKind Kind,
+    MarketplaceServiceCategory? ServiceCategory,
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,
@@ -91,3 +105,19 @@ public sealed record MarketplaceApiRequest(
     string? ImageUrl);
 
 public sealed record MarketplaceApiStatusRequest(MarketplaceListingStatus Status);
+
+public sealed class MarketplacePurchaseFormViewModel
+{
+    [EnumDataType(typeof(MarketplacePaymentMethod))] public MarketplacePaymentMethod PaymentMethod { get; set; }
+    [Required, StringLength(120, MinimumLength = 3)] [Display(Name = "Transaction ID / reference")] public string TransactionId { get; set; } = string.Empty;
+    [StringLength(1000)] [Display(Name = "Message to seller (optional)")] public string? Note { get; set; }
+    public int ListingId { get; set; }
+    public string ListingTitle { get; set; } = string.Empty;
+    public decimal Price { get; set; }
+    public MarketplaceListingKind Kind { get; set; }
+}
+
+public sealed record MarketplacePurchaseApiItem(int Id, int ListingId, string ListingTitle, decimal Price,
+    string BuyerUserId, string SellerUserId, MarketplacePaymentMethod PaymentMethod, string TransactionId,
+    string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt);
+public sealed record MarketplacePurchaseApiInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note);

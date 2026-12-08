@@ -16,18 +16,22 @@
     <div asp-validation-summary="ModelOnly" class="validation-summary" role="alert"></div>
     <form asp-action="@(editing ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="marketplace-form">
         <input asp-for="ImageUrl" type="hidden" />
+        <div class="form-field"><label asp-for="Kind"></label><select asp-for="Kind" asp-items="Html.GetEnumSelectList<MarketplaceListingKind>()" id="listing-kind"></select><span asp-validation-for="Kind" class="field-error"></span><small>Offer a physical item or a service you provide to other students.</small></div>
         <div class="form-field"><label asp-for="ImageFile"></label><input asp-for="ImageFile" type="file" accept="image/jpeg,image/png,image/webp" /><span asp-validation-for="ImageFile" class="field-error"></span><small>JPEG, PNG, or WebP; maximum 5 MB.</small>
             @if (!string.IsNullOrWhiteSpace(Model.ImageUrl)) { <img class="marketplace-form__current-image" src="@Model.ImageUrl" alt="Current listing photo" /> }
         </div>
         <div class="form-field"><label asp-for="Title"></label><input asp-for="Title" maxlength="120" placeholder="e.g. Casio scientific calculator" /><span asp-validation-for="Title" class="field-error"></span></div>
-        <div class="marketplace-form__row">
+        <div class="marketplace-form__row" data-product-fields>
             <div class="form-field"><label asp-for="Category"></label><select asp-for="Category" asp-items="Html.GetEnumSelectList<MarketplaceCategory>()"><option value="">Choose a category</option></select><span asp-validation-for="Category" class="field-error"></span></div>
             <div class="form-field"><label asp-for="Condition"></label><select asp-for="Condition" asp-items="Html.GetEnumSelectList<ItemCondition>()"></select><span asp-validation-for="Condition" class="field-error"></span></div>
         </div>
+        <div class="form-field" data-service-fields><label asp-for="ServiceCategory"></label><select asp-for="ServiceCategory" asp-items="Html.GetEnumSelectList<MarketplaceServiceCategory>()"><option value="">Choose a service type</option></select><span asp-validation-for="ServiceCategory" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Price"></label><div class="marketplace-price-field"><span>৳</span><input asp-for="Price" type="number" min="0" max="999999999" step="1" placeholder="0" /></div><span asp-validation-for="Price" class="field-error"></span><small>Enter 0 if you’re giving it away.</small></div>
-        <div class="form-field"><label asp-for="Description"></label><textarea asp-for="Description" rows="6" maxlength="3000" placeholder="Describe the item, its condition, and anything a buyer should know."></textarea><span asp-validation-for="Description" class="field-error"></span></div>
+        <div class="form-field"><label asp-for="Description"></label><textarea asp-for="Description" rows="6" maxlength="3000" placeholder="Describe what you offer, what’s included, and any details students should know."></textarea><span asp-validation-for="Description" class="field-error"></span></div>
         <div class="marketplace-form__actions"><button class="button button--dark" type="submit">@(editing ? "Save and resubmit" : "Submit for review") <span aria-hidden="true">↗</span></button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>
     </form>
 </section>
 
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script>
+    (() => { const kind = document.getElementById('listing-kind'); const product = document.querySelector('[data-product-fields]'); const service = document.querySelector('[data-service-fields]'); const sync = () => { const isService = kind.value === 'Service'; product.hidden = isService; service.hidden = !isService; }; kind.addEventListener('change', sync); sync(); })();
+</script> }

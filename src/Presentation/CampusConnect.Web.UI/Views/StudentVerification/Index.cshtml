@@ -16,6 +16,11 @@
         <div class="verification-index" aria-hidden="true"><span>01</span><i></i><span>03</span></div>
     </div>
 
+    @if (ViewData["FeatureRequired"] is true)
+    {
+        <div class="notice notice--verification" role="status">Verify your student status to use tutoring, study groups, the campus feed, marketplace, and borrow/rent services.</div>
+    }
+
     @if (TempData["StatusMessage"] is string statusMessage)
     {
         <div class="notice notice--success" role="status">@statusMessage</div>

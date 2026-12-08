@@ -9,6 +9,8 @@ public sealed class MarketplaceListing : BaseEntity
     public string SellerUserId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
+    public MarketplaceListingKind Kind { get; set; } = MarketplaceListingKind.Product;
+    public MarketplaceServiceCategory? ServiceCategory { get; set; }
     public MarketplaceCategory Category { get; set; }
     public ItemCondition Condition { get; set; }
     public decimal Price { get; set; }

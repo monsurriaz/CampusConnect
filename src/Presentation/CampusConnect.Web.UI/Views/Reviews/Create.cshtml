@@ -1,0 +1,11 @@
+@model CampusConnect.Web.UI.Models.Reviews.ReviewFormViewModel
+@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = "Leave a review"; ViewData["PageClass"] = "review-page"; }
+<section class="review-form-wrap"><a class="marketplace-back-link" href="@(Model.ContextKind == "Tutoring" ? "/tutors/requests" : "/marketplace/purchases")">← Back</a><p class="eyebrow">CAMPUSCONNECT REVIEWS</p><h1>How was your<br/><span>@Model.SubjectName?</span></h1><p class="review-intro">Your feedback helps students choose who to work with. Only completed tutoring sessions and accepted purchases can be reviewed.</p>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<form asp-action="@Model.ContextKind" asp-route-purchaseId="@(Model.ContextKind == "Marketplace" ? Model.ContextId : (int?)null)" asp-route-sessionId="@(Model.ContextKind == "Tutoring" ? Model.ContextId : (int?)null)" method="post" class="review-form">
+    <input asp-for="SubjectName" type="hidden"/>
+    <fieldset><legend>Choose your rating</legend><div class="review-rating">@for (var star = 5; star >= 1; star--) { <input asp-for="Rating" type="radio" value="@star" id="rating-@star"/><label for="rating-@star" title="@star star">★</label> }</div><span asp-validation-for="Rating" class="field-error"></span></fieldset>
+    <div class="form-field"><label asp-for="Comment"></label><textarea asp-for="Comment" rows="6" maxlength="2000" placeholder="What went well? What should other students know?"></textarea><span asp-validation-for="Comment" class="field-error"></span></div>
+    <button class="button button--dark" type="submit">Publish review ↗</button>
+</form></section>
+@section Scripts { <partial name="_ValidationScriptsPartial"/> }

@@ -6,7 +6,6 @@
     ViewData["Title"] = Model.Title;
     ViewData["PageClass"] = "marketplace-page";
     var isOwner = User.FindFirstValue(ClaimTypes.NameIdentifier) == Model.SellerUserId;
-    var contactSubject = Uri.EscapeDataString("CampusConnect listing: " + Model.Title);
 }
 
 <section class="marketplace-detail-wrap">
@@ -18,7 +17,7 @@
         else
         { <div class="marketplace-detail-art" aria-hidden="true"><span>@Model.Category</span><small>CAMPUS EXCHANGE</small></div> }
         <article class="marketplace-detail-card">
-            <div class="marketplace-card__meta"><span>@Model.Category</span><span>@Model.Condition</span><span class="marketplace-status marketplace-status--@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span></div>
+            <div class="marketplace-card__meta"><span>@(Model.Kind == MarketplaceListingKind.Service ? Model.ServiceCategory?.ToString() : Model.Category.ToString())</span>@if (Model.Kind == MarketplaceListingKind.Product) { <span>@Model.Condition</span> }<span class="marketplace-status marketplace-status--@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span></div>
             <h1>@Model.Title</h1>
             <strong class="marketplace-detail-price">@(Model.Price == 0 ? "Free" : $"৳{Model.Price:N0}")</strong>
             <p class="marketplace-detail-description">@Model.Description</p>
@@ -43,9 +42,10 @@
             }
             else
             {
-                <a class="button button--dark marketplace-contact" href="mailto:@Model.SellerEmail?subject=@contactSubject">Contact seller <span aria-hidden="true">↗</span></a>
+                @if (Model.Status == MarketplaceListingStatus.Available && User.IsInRole("Student"))
+                { <a class="button button--dark marketplace-contact" asp-action="Purchase" asp-route-id="@Model.Id">@(Model.Kind == MarketplaceListingKind.Service ? "Request this service" : "Request purchase") <span aria-hidden="true">↗</span></a> }
             }
-            <p class="marketplace-safety-note">Arrange any exchange directly with the seller. Meet in a public place on campus.</p>
+            <p class="marketplace-safety-note">CampusConnect does not process or verify payments. Only enter a transaction reference after paying through a method agreed with the seller. Never share your PIN or password.</p>
         </article>
     </div>
 </section>

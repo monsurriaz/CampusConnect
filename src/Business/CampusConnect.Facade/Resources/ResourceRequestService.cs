@@ -2,11 +2,12 @@ using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Marketplace;
 using CampusConnect.Entities.Resources;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Resources;
 
-public sealed class ResourceRequestService(ApplicationDbContext dbContext) : IResourceRequestService
+public sealed class ResourceRequestService(ApplicationDbContext dbContext, IUserNotificationService notifications) : IResourceRequestService
 {
     public async Task<IReadOnlyList<ResourceRequestItem>> GetMineAsync(
         string requesterUserId,
@@ -98,6 +99,8 @@ public sealed class ResourceRequestService(ApplicationDbContext dbContext) : IRe
             Message = input.Message?.Trim()
         };
         dbContext.ResourceRequests.Add(request);
+        notifications.Add(listing.SellerUserId, UserNotificationType.ResourceRequest, "New borrow or rent request",
+            $"A student requested {listing.Title}.", "/resources/inbox");
         await dbContext.SaveChangesAsync(cancellationToken);
         return await LoadResultAsync(request.ResourceRequestId, cancellationToken);
     }
@@ -138,6 +141,9 @@ public sealed class ResourceRequestService(ApplicationDbContext dbContext) : IRe
         request.Status = accept ? ResourceRequestStatus.Accepted : ResourceRequestStatus.Declined;
         request.DecisionNote = string.IsNullOrWhiteSpace(decisionNote) ? null : decisionNote.Trim();
         request.RespondedAt = DateTime.UtcNow;
+        notifications.Add(request.RequesterUserId, UserNotificationType.ResourceRequest,
+            accept ? "Your borrow or rent request was accepted" : "Your borrow or rent request was declined",
+            $"{listing.Title} · {request.Status}.", "/resources/requests");
         await dbContext.SaveChangesAsync(cancellationToken);
         return await LoadResultAsync(requestId, cancellationToken);
     }

@@ -7,10 +7,12 @@ using CampusConnect.Web.UI.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using CampusConnect.Web.UI.Filters;
 
 namespace CampusConnect.Web.UI.Controllers;
 
 [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
+[TypeFilter(typeof(VerifiedStudentFeatureFilter))]
 [Route("resources")]
 public sealed class ResourcesController(MarketplaceApiClient apiClient) : Controller
 {
@@ -78,7 +80,7 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
         var defaultKind = result.Value.Mode == MarketplaceListingMode.Rent
             ? ResourceRequestKind.Rent
             : ResourceRequestKind.Borrow;
-        return View(new ResourceRequestPageViewModel(
+        return View("Request", new ResourceRequestPageViewModel(
             result.Value,
             new ResourceRequestFormViewModel { ListingId = id, Kind = defaultKind }));
     }
@@ -97,8 +99,10 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
         if (token is null) return RedirectToAction("Login", "Auth");
         var listingResult = await apiClient.GetResourceAsync(token, id, cancellationToken);
         if (!listingResult.Succeeded) return NotFound();
+        if (listingResult.Value!.SellerUserId == CurrentUserId()) return Forbid();
+        if (listingResult.Value.Status != MarketplaceListingStatus.Available) return NotFound();
         if (!ModelState.IsValid)
-            return View(new ResourceRequestPageViewModel(listingResult.Value!, model));
+            return View("Request", new ResourceRequestPageViewModel(listingResult.Value!, model));
 
         var result = await apiClient.CreateResourceRequestAsync(token, new ResourceRequestApiInput(
             id, model.Kind, model.StartDate, model.EndDate, model.PaymentMethod,
@@ -106,7 +110,7 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors));
-            return View(new ResourceRequestPageViewModel(listingResult.Value!, model));
+            return View("Request", new ResourceRequestPageViewModel(listingResult.Value!, model));
         }
         TempData["StatusMessage"] = "Your request was sent to the owner. It is not confirmed until they accept it.";
         return RedirectToAction(nameof(MyRequests));
@@ -183,6 +187,8 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
     private static MarketplaceApiRequest ToApiRequest(ResourceOfferFormViewModel model) => new(
         model.Title,
         model.Description,
+        MarketplaceListingKind.Product,
+        null,
         model.Category,
         model.Condition,
         0,

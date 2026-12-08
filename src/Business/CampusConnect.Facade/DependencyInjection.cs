@@ -3,6 +3,12 @@ using CampusConnect.Facade.StudentVerification;
 using CampusConnect.Facade.Marketplace;
 using CampusConnect.Facade.Resources;
 using CampusConnect.Facade.StudentProfiles;
+using CampusConnect.Facade.Tutoring;
+using CampusConnect.Facade.Collaborations;
+using CampusConnect.Facade.CommunityFeed;
+using CampusConnect.Facade.Messaging;
+using CampusConnect.Facade.Notifications;
+using CampusConnect.Facade.Reviews;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusConnect.Facade;
@@ -16,6 +22,17 @@ public static class DependencyInjection
         services.AddScoped<IMarketplaceService, MarketplaceService>();
         services.AddScoped<IResourceRequestService, ResourceRequestService>();
         services.AddScoped<IStudentProfileService, StudentProfileService>();
+        services.AddScoped<ITutorSessionService, TutorSessionService>();
+        services.AddScoped<ITutorOfferService, TutorOfferService>();
+        services.AddScoped<ICollaborationService, CollaborationService>();
+        services.AddScoped<ICollaborationChatService, CollaborationChatService>();
+        services.AddScoped<ICommunityFeedService, CommunityFeedService>();
+        services.AddScoped<CampusConnect.Facade.StudentConnections.IStudentConnectionService, CampusConnect.Facade.StudentConnections.StudentConnectionService>();
+        services.AddScoped<IMessagingService, MessagingService>();
+        services.AddScoped<IUserNotificationService, UserNotificationService>();
+        services.AddScoped<IAdminNotificationService, AdminNotificationService>();
+        services.AddScoped<IStudentReviewService, StudentReviewService>();
+        services.AddScoped<IMarketplacePurchaseService, MarketplacePurchaseService>();
         return services;
     }
 }

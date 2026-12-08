@@ -13,8 +13,10 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
 {
     [AllowAnonymous]
     [HttpGet("login")]
-    public IActionResult Login(string? returnUrl = null)
+    public IActionResult Login(string? returnUrl = null, bool sessionExpired = false, bool signInRequired = false)
     {
+        if (sessionExpired) ViewData["SessionExpired"] = true;
+        if (signInRequired) ViewData["SignInRequired"] = true;
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToAction("Index", "Dashboard");
@@ -33,14 +35,14 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
             return View(model);
         }
 
-        var result = await authenticationApiClient.LoginAsync(model.Email, model.Password);
+        var result = await authenticationApiClient.LoginAsync(model.Email, model.Password, model.RememberMe);
         if (!result.Succeeded)
         {
             AddErrors(result.Errors);
             return View(model);
         }
 
-        await CreateSessionAsync(result.Response!, model.RememberMe);
+        await CreateSessionAsync(result.Response!);
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
         {
             return LocalRedirect(model.ReturnUrl);
@@ -79,7 +81,7 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
             return View(model);
         }
 
-        await CreateSessionAsync(result.Response!, rememberMe: false);
+        await CreateSessionAsync(result.Response!);
         return RedirectToAction("Index", "Dashboard");
     }
 
@@ -88,18 +90,20 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        var refreshToken = await HttpContext.GetTokenAsync("refresh_token");
+        if (!string.IsNullOrWhiteSpace(refreshToken)) await authenticationApiClient.RevokeAsync(refreshToken);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction("Index", "Home");
     }
 
     private async Task CreateSessionAsync(
-        AuthenticationApiResponse response,
-        bool rememberMe)
+        AuthenticationApiResponse response)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, response.UserId),
-            new(ClaimTypes.Name, response.Email),
+            new(ClaimTypes.Name,
+                string.IsNullOrWhiteSpace(response.DisplayName) ? response.Email : response.DisplayName),
             new(ClaimTypes.Email, response.Email)
         };
         claims.AddRange(response.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
@@ -107,11 +111,13 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
         var identity = new ClaimsIdentity(
             claims,
             CookieAuthenticationDefaults.AuthenticationScheme);
-        var expiresAt = DateTime.SpecifyKind(response.ExpiresAtUtc, DateTimeKind.Utc);
+        var accessExpiresAt = DateTime.SpecifyKind(response.ExpiresAtUtc, DateTimeKind.Utc);
+        var sessionExpiresAt = DateTime.SpecifyKind(response.RefreshTokenExpiresAtUtc, DateTimeKind.Utc);
         var properties = new AuthenticationProperties
         {
-            IsPersistent = rememberMe,
-            ExpiresUtc = new DateTimeOffset(expiresAt)
+            IsPersistent = true,
+            ExpiresUtc = new DateTimeOffset(sessionExpiresAt),
+            IssuedUtc = DateTimeOffset.UtcNow
         };
         properties.StoreTokens(
         [
@@ -119,6 +125,16 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
             {
                 Name = "access_token",
                 Value = response.AccessToken
+            },
+            new AuthenticationToken
+            {
+                Name = "access_token_expires_at",
+                Value = new DateTimeOffset(accessExpiresAt).ToString("O")
+            },
+            new AuthenticationToken
+            {
+                Name = "refresh_token",
+                Value = response.RefreshToken
             }
         ]);
 

@@ -6,29 +6,22 @@
     ViewData["Title"] = "Your listings";
     ViewData["PageClass"] = "marketplace-page";
 }
-<section class="marketplace-wrap">
-    <a class="marketplace-back-link" asp-action="Index">← Back to marketplace</a>
-    <p class="eyebrow"><span class="eyebrow__dot"></span> YOUR ITEMS</p>
-    <div class="marketplace-results-heading"><h1>Your listings</h1><a class="button button--dark" asp-action="Create">Post an item ↗</a></div>
+<section class="marketplace-wrap marketplace-mine">
+    <header class="marketplace-mine__hero"><div><a class="marketplace-back-link" asp-action="Index">← Marketplace</a><p class="eyebrow"><span class="eyebrow__dot"></span> SELLER STUDIO</p><h1>Your items,<br/><span>all in one place.</span></h1><p>Track review status, edit your offers, and manage completed sales.</p></div><div class="marketplace-mine__actions"><a class="button button--outline" asp-action="PurchaseInbox">Purchase inbox</a><a class="button button--dark" asp-action="Create">Post an item ↗</a></div></header>
     @if (ViewData["ServiceError"] is string errorMessage) { <div class="notice notice--error" role="alert">@errorMessage</div> }
     @if (TempData["StatusMessage"] is string statusMessage) { <div class="notice notice--success" role="status">@statusMessage</div> }
     @if (TempData["ErrorMessage"] is string statusError) { <div class="notice notice--error" role="alert">@statusError</div> }
     @if (Model.Count == 0) { <div class="marketplace-empty"><span>No listings yet.</span><p>Items you post will appear here.</p></div> }
     else
     {
-        <div class="marketplace-grid">
+        <div class="marketplace-mine__list">
         @foreach (var item in Model)
         {
-            <article class="marketplace-card"><a class="marketplace-card__link" asp-action="Details" asp-route-id="@item.Id">
-                @if (!string.IsNullOrWhiteSpace(item.ImageUrl))
-                { <img class="marketplace-card__photo" src="@item.ImageUrl" alt="Photo of @item.Title" /> }
-                else
-                { <div class="marketplace-card__art" aria-hidden="true"><span>@item.Category.ToString().Substring(0, 1)</span><small>@item.Status</small></div> }
-                <div class="marketplace-card__body"><div class="marketplace-card__meta"><span>@item.Category</span><span class="marketplace-status marketplace-status--@item.Status.ToString().ToLowerInvariant()">@item.Status</span></div><h3>@item.Title</h3>
-                    @if (item.Status == MarketplaceListingStatus.Rejected && !string.IsNullOrWhiteSpace(item.ReviewNotes))
-                    { <p class="marketplace-listing-feedback">Admin feedback: @item.ReviewNotes</p> }
-                    <div class="marketplace-card__bottom"><strong>@(item.Price == 0 ? "Free" : $"৳{item.Price:N0}")</strong><span>Manage ↗</span></div></div>
-            </a></article>
+            <article class="marketplace-mine-row">
+                @if (!string.IsNullOrWhiteSpace(item.ImageUrl)) { <img src="@item.ImageUrl" alt="" /> } else { <div class="marketplace-mine-row__placeholder">@item.Category.ToString()[..1]</div> }
+                <div class="marketplace-mine-row__copy"><div><span class="marketplace-card__meta">@(item.Kind == MarketplaceListingKind.Service ? item.ServiceCategory?.ToString() : item.Category.ToString())</span><span class="marketplace-status marketplace-status--@item.Status.ToString().ToLowerInvariant()">@item.Status</span></div><h2><a asp-action="Details" asp-route-id="@item.Id">@item.Title</a></h2><p>@(item.Price == 0 ? "Free" : $"৳{item.Price:N0}") · Updated @item.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</p>@if (item.Status == MarketplaceListingStatus.Rejected && !string.IsNullOrWhiteSpace(item.ReviewNotes)) { <small>Review note: @item.ReviewNotes</small> }</div>
+                <div class="marketplace-mine-row__actions"><a class="button button--outline" asp-action="Edit" asp-route-id="@item.Id">Edit</a>@if (item.Status == MarketplaceListingStatus.Available) { <form asp-action="SetStatus" asp-route-id="@item.Id" method="post"><input type="hidden" name="status" value="Sold"/><button class="button button--dark" type="submit">Mark sold</button></form> }</div>
+            </article>
         }
         </div>
     }

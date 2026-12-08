@@ -8,6 +8,8 @@ public sealed record MarketplaceListingResponse(
     string SellerEmail,
     string Title,
     string Description,
+    MarketplaceListingKind Kind,
+    MarketplaceServiceCategory? ServiceCategory,
     MarketplaceCategory Category,
     ItemCondition Condition,
     decimal Price,

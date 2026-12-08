@@ -26,8 +26,26 @@ public sealed partial class SaveStudentProfileRequest : IValidatableObject
     [MaxLength(2048)]
     public string? ProfileImageUrl { get; init; }
 
+    public bool OffersTutoring { get; init; }
+
+    [MaxLength(300)]
+    public string? TutoringSubjects { get; init; }
+
+    [MaxLength(1000)]
+    public string? TutoringIntroduction { get; init; }
+
+    [Range(typeof(decimal), "0", "999999.99")]
+    public decimal? TutoringHourlyRate { get; init; }
+
+    [MaxLength(300)]
+    public string? TutoringAvailability { get; init; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (OffersTutoring && string.IsNullOrWhiteSpace(TutoringSubjects))
+            yield return new ValidationResult("List at least one tutoring subject.", [nameof(TutoringSubjects)]);
+        if (OffersTutoring && string.IsNullOrWhiteSpace(TutoringIntroduction))
+            yield return new ValidationResult("Add a short tutoring introduction.", [nameof(TutoringIntroduction)]);
         if (ProfileImageUrl is not null && !ProfileImagePattern().IsMatch(ProfileImageUrl))
             yield return new ValidationResult("Choose a valid profile photo path.", [nameof(ProfileImageUrl)]);
     }

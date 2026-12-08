@@ -44,6 +44,7 @@ public sealed class AuthenticationController(
         var result = await authenticationService.LoginAsync(
             request.Email,
             request.Password,
+            request.RememberMe,
             cancellationToken);
 
         if (!result.Succeeded)
@@ -57,6 +58,38 @@ public sealed class AuthenticationController(
         }
 
         return Ok(result.Response);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    [ProducesResponseType<AuthenticationResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<AuthenticationResponse>> Refresh(
+        RefreshRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await authenticationService.RefreshAsync(request.RefreshToken, cancellationToken);
+        if (!result.Succeeded)
+        {
+            return Unauthorized(new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Session expired.",
+                Detail = "Your session has expired. Please sign in again."
+            });
+        }
+        return Ok(result.Response);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Logout(
+        RefreshRequest request,
+        CancellationToken cancellationToken)
+    {
+        await authenticationService.RevokeRefreshTokenAsync(request.RefreshToken, cancellationToken);
+        return NoContent();
     }
 
     [Authorize]

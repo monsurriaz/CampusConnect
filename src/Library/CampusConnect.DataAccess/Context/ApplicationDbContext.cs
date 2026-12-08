@@ -21,13 +21,39 @@ public class ApplicationDbContext
     // Student entities
     public DbSet<StudentProfile> StudentProfiles => Set<StudentProfile>();
 
+    public DbSet<TutorOffer> TutorOffers => Set<TutorOffer>();
+
+    public DbSet<CommunityPost> CommunityPosts => Set<CommunityPost>();
+
+    public DbSet<CommunityPostReply> CommunityPostReplies => Set<CommunityPostReply>();
+
+    public DbSet<DirectConversation> DirectConversations => Set<DirectConversation>();
+
+    public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
+
+    public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
+
+    public DbSet<StudentReview> StudentReviews => Set<StudentReview>();
+
+    public DbSet<StudentConnectionRequest> StudentConnectionRequests => Set<StudentConnectionRequest>();
+
     public DbSet<StudentVerification> StudentVerifications =>
         Set<StudentVerification>();
 
     public DbSet<MarketplaceListing> MarketplaceListings =>
         Set<MarketplaceListing>();
 
+    public DbSet<MarketplacePurchase> MarketplacePurchases => Set<MarketplacePurchase>();
+
     public DbSet<ResourceRequest> ResourceRequests => Set<ResourceRequest>();
+
+    public DbSet<TutorSessionRequest> TutorSessionRequests => Set<TutorSessionRequest>();
+
+    public DbSet<CollaborationOpportunity> CollaborationOpportunities => Set<CollaborationOpportunity>();
+
+    public DbSet<CollaborationApplication> CollaborationApplications => Set<CollaborationApplication>();
+
+    public DbSet<CollaborationMessage> CollaborationMessages => Set<CollaborationMessage>();
 
     // Authorization entities
     public DbSet<Permission> Permissions => Set<Permission>();
@@ -35,6 +61,8 @@ public class ApplicationDbContext
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+
+    public DbSet<AuthenticationRefreshToken> AuthenticationRefreshTokens => Set<AuthenticationRefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

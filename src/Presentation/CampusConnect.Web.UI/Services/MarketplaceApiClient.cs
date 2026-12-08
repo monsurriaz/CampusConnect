@@ -113,6 +113,15 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         string accessToken, int id, CancellationToken cancellationToken = default) =>
         SendAsync<ResourceRequestApiItem>(HttpMethod.Post, $"api/resource-requests/{id}/complete", accessToken, new { }, cancellationToken);
 
+    public Task<ApiResult<IReadOnlyList<MarketplacePurchaseApiItem>>> GetPurchasesAsync(string token, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<MarketplacePurchaseApiItem>>(HttpMethod.Get, "api/marketplace-purchases/mine", token, null, ct);
+    public Task<ApiResult<IReadOnlyList<MarketplacePurchaseApiItem>>> GetPurchaseInboxAsync(string token, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<MarketplacePurchaseApiItem>>(HttpMethod.Get, "api/marketplace-purchases/inbox", token, null, ct);
+    public Task<ApiResult<MarketplacePurchaseApiItem>> CreatePurchaseAsync(string token, int listingId, MarketplacePurchaseApiInput body, CancellationToken ct = default) =>
+        SendAsync<MarketplacePurchaseApiItem>(HttpMethod.Post, $"api/marketplace-purchases/{listingId}", token, body, ct);
+    public Task<ApiResult<MarketplacePurchaseApiItem>> RespondPurchaseAsync(string token, int id, bool accept, CancellationToken ct = default) =>
+        SendAsync<MarketplacePurchaseApiItem>(HttpMethod.Post, $"api/marketplace-purchases/{id}/respond", token, new { Accept = accept }, ct);
+
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method, string path, string accessToken, object? body,
         CancellationToken cancellationToken) where T : class

@@ -6,6 +6,11 @@
     ViewData["PageClass"] = "dashboard-page";
     var activeRequests = Model.Requests.Count(item => item.Status is ResourceRequestStatus.Pending or ResourceRequestStatus.Accepted);
     var waitingForYou = Model.Inbox.Count(item => item.Status == ResourceRequestStatus.Pending);
+    var tutorRequestsForYou = Model.TutorInbox.Count(item => item.Status == "Pending");
+    var tutoringRequests = Model.TutorSessions.Count(item => item.Status == "Pending");
+    var pendingPurchases = Model.Purchases.Count(item => item.Status == MarketplacePurchaseStatus.Pending);
+    var purchaseRequests = Model.PurchaseInbox.Count(item => item.Status == MarketplacePurchaseStatus.Pending);
+    var isVerified = Model.VerificationStatus == StudentVerificationStatus.Approved;
 }
 <section class="dashboard-wrap">
     <div class="dashboard-welcome dashboard-welcome--student">
@@ -13,21 +18,42 @@
         <div class="dashboard-welcome__badge dashboard-welcome__badge--student"><span>STUDENT SPACE</span><strong>Make campus<br />work for you.</strong><i aria-hidden="true">↗</i></div>
     </div>
     @if (Model.Errors.Count > 0) { <div class="notice notice--error" role="alert">Some dashboard information could not load: @string.Join(" ", Model.Errors)</div> }
-    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>At a glance</h2></div><a asp-route="MarketplaceIndex">Explore marketplace ↗</a></div>
+    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>At a glance</h2></div>@if (isVerified) { <a asp-route="MarketplaceIndex">Explore marketplace ↗</a> }</div>
     <div class="dashboard-metrics dashboard-metrics--student">
         <a class="dashboard-metric dashboard-metric--olive" asp-route="StudentVerificationIndex"><span>Student verification</span><strong class="dashboard-metric__word">@(Model.VerificationStatus?.ToString() ?? "Start")</strong><small>@(Model.HasVerificationRequest ? "Your latest review status" : "Submit your student details") <b>↗</b></small></a>
+        @if (isVerified)
+        {
         <a class="dashboard-metric dashboard-metric--paper" asp-action="Index" asp-controller="Marketplace"><span>Your listings</span><strong>@Model.Listings.Count.ToString("00")</strong><small>Sale listings <b>↗</b></small></a>
         <a class="dashboard-metric dashboard-metric--paper" asp-action="Mine" asp-controller="Resources"><span>Resource offers</span><strong>@Model.ResourceOffers.Count.ToString("00")</strong><small>Borrow or rent <b>↗</b></small></a>
         <a class="dashboard-metric dashboard-metric--clay" asp-action="Inbox" asp-controller="Resources"><span>Requests for you</span><strong>@waitingForYou.ToString("00")</strong><small>Awaiting your response <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--olive" asp-action="Inbox" asp-controller="Tutors"><span>Tutor inbox</span><strong>@tutorRequestsForYou.ToString("00")</strong><small>Session requests awaiting you <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--paper" asp-action="MySessions" asp-controller="Tutors"><span>My tutoring requests</span><strong>@tutoringRequests.ToString("00")</strong><small>Sessions awaiting tutor reply <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--clay" asp-action="Mine" asp-controller="Collaborations"><span>Study group applications</span><strong>@Model.PendingCollaborationApplications.ToString("00")</strong><small>Students waiting for your decision <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--paper" asp-action="Mine" asp-controller="Collaborations"><span>My collaborations</span><strong>@Model.Collaborations.Count.ToString("00")</strong><small>Groups you created or joined <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--olive" asp-action="PurchaseInbox" asp-controller="Marketplace"><span>Purchase inbox</span><strong>@purchaseRequests.ToString("00")</strong><small>Buyer requests awaiting you <b>↗</b></small></a>
+        <a class="dashboard-metric dashboard-metric--paper" asp-action="Purchases" asp-controller="Marketplace"><span>My purchase requests</span><strong>@pendingPurchases.ToString("00")</strong><small>Waiting on sellers <b>↗</b></small></a>
+        }
+        else
+        {
+            <div class="dashboard-access-notice"><strong>Verify to unlock your campus tools</strong><p>Tutoring, marketplace, study groups, the campus feed, and borrow/rent become available after an administrator approves your student status.</p><a class="button button--dark" asp-route="StudentVerificationIndex">Continue verification ↗</a></div>
+        }
     </div>
 
+    @if (isVerified)
+    {
     <div class="dashboard-section-heading dashboard-section-heading--spaced"><div><p class="eyebrow">SHORTCUTS</p><h2>What would you like to do?</h2></div><span>YOUR CAMPUS TOOLS</span></div>
     <div class="dashboard-shortcuts">
         <a asp-action="Index" asp-controller="Marketplace"><span>01</span><strong>Find or sell something</strong><small>Explore the student marketplace</small><b>↗</b></a>
-        <a asp-action="Index" asp-controller="Resources"><span>02</span><strong>Borrow or rent</strong><small>Request a resource or share one</small><b>↗</b></a>
-        <a asp-action="MyRequests" asp-controller="Resources"><span>03</span><strong>Track your requests</strong><small>@activeRequests active request@(activeRequests == 1 ? "" : "s")</small><b>↗</b></a>
-        <a asp-route="StudentVerificationIndex"><span>04</span><strong>Student verification</strong><small>View or submit your verification</small><b>↗</b></a>
-        <a asp-action="Mine" asp-controller="Profiles"><span>05</span><strong>Your student profile</strong><small>@(Model.HasProfile ? "View your public profile" : "Set up your public profile")</small><b>↗</b></a>
+        <a asp-route="TutorsIndex"><span>02</span><strong>Find a peer tutor</strong><small>Learn from another verified student</small><b>↗</b></a>
+        <a asp-action="Inbox" asp-controller="Tutors"><span>03</span><strong>Review tutor requests</strong><small>@tutorRequestsForYou requests await your reply</small><b>↗</b></a>
+        <a asp-action="Index" asp-controller="Collaborations"><span>04</span><strong>Study groups &amp; projects</strong><small>Find teammates or start a group</small><b>↗</b></a>
+        <a asp-action="Mine" asp-controller="Collaborations"><span>05</span><strong>Manage collaborations</strong><small>@Model.PendingCollaborationApplications applications need review</small><b>↗</b></a>
+        <a asp-action="PurchaseInbox" asp-controller="Marketplace"><span>06</span><strong>Seller purchase inbox</strong><small>@purchaseRequests buyer requests to review</small><b>↗</b></a>
+        <a asp-action="Purchases" asp-controller="Marketplace"><span>07</span><strong>Track my purchases</strong><small>@pendingPurchases awaiting a seller decision</small><b>↗</b></a>
+        <a asp-action="Index" asp-controller="Resources"><span>08</span><strong>Borrow or rent</strong><small>Request a resource or share one</small><b>↗</b></a>
+        <a asp-action="MyRequests" asp-controller="Resources"><span>09</span><strong>Track resource requests</strong><small>@activeRequests active request@(activeRequests == 1 ? "" : "s")</small><b>↗</b></a>
+        <a asp-route="StudentVerificationIndex"><span>10</span><strong>Student verification</strong><small>View or submit your verification</small><b>↗</b></a>
+        <a asp-action="Mine" asp-controller="Profiles"><span>11</span><strong>Your student profile</strong><small>@(Model.HasProfile ? "View your public profile" : "Set up your public profile")</small><b>↗</b></a>
     </div>
 
     <div class="dashboard-queue-preview dashboard-queue-preview--student">
@@ -43,4 +69,5 @@
             </div>
         }
     </div>
+    }
 </section>

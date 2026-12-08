@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.StudentProfiles;
+using CampusConnect.Web.UI.Models.Reviews;
 using CampusConnect.Web.UI.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -12,6 +13,8 @@ namespace CampusConnect.Web.UI.Controllers;
 [Route("profiles")]
 public sealed class ProfilesController(
     StudentProfileApiClient apiClient,
+    ReviewsApiClient reviewsApi,
+    StudentConnectionsApiClient connectionsApi,
     IWebHostEnvironment environment) : Controller
 {
     [HttpGet("me", Name = "MyStudentProfile")]
@@ -21,9 +24,11 @@ public sealed class ProfilesController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.GetMineAsync(token, cancellationToken);
         if (!result.Succeeded) ViewData["ServiceError"] = string.Join(" ", result.Errors);
+        var tutorOffers = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
+        var reviews = await reviewsApi.ForUserAsync(token, CurrentUserId() ?? string.Empty, cancellationToken);
         ViewData["StatusMessage"] = TempData["StatusMessage"];
         return View("Mine", new StudentProfilePageViewModel(
-            result.Value?.Profile, result.Value?.Exists == true, IsOwner: true, CurrentUserId()));
+            result.Value?.Profile, result.Value?.Exists == true, IsOwner: true, CurrentUserId(), tutorOffers.Value ?? [], Reviews: reviews.Value ?? []));
     }
 
     [HttpGet("edit")]
@@ -64,7 +69,9 @@ public sealed class ProfilesController(
         var imageUrl = newImageUrl ?? oldImageUrl;
         var result = await apiClient.SaveMineAsync(token, new StudentProfileApiInput(
             model.FirstName, model.LastName, model.Department, model.Program,
-            model.AcademicBatch, model.Bio, imageUrl), cancellationToken);
+            model.AcademicBatch, model.Bio, imageUrl, model.OffersTutoring,
+            model.TutoringSubjects, model.TutoringIntroduction, model.TutoringHourlyRate,
+            model.TutoringAvailability), cancellationToken);
         if (!result.Succeeded)
         {
             if (newImageUrl is not null) DeleteImage(newImageUrl, CurrentUserId());
@@ -84,8 +91,23 @@ public sealed class ProfilesController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.GetPublicAsync(token, userId, cancellationToken);
         if (!result.Succeeded) return NotFound();
+        var tutorOffers = await apiClient.GetTutorOffersForStudentAsync(token, userId, cancellationToken);
+        var reviews = await reviewsApi.ForUserAsync(token, userId, cancellationToken);
+        var connectionState = "None";
+        var connectionIncoming = false;
+        if (User.IsInRole(ApplicationRoles.Student))
+        {
+            var connectionResult = await connectionsApi.SearchAsync(token, userId, cancellationToken);
+            var connection = connectionResult.Value?.SingleOrDefault(item => item.UserId == userId);
+            if (connection is not null)
+            {
+                connectionState = connection.State;
+                connectionIncoming = connection.IsIncoming;
+            }
+        }
         return View("Public", new StudentProfilePageViewModel(
-            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId));
+            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? [], Reviews: reviews.Value ?? [],
+            ConnectionState: connectionState, ConnectionIsIncoming: connectionIncoming));
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
@@ -99,7 +121,12 @@ public sealed class ProfilesController(
         Program = profile?.Program,
         AcademicBatch = profile?.AcademicBatch,
         Bio = profile?.Bio,
-        ProfileImageUrl = profile?.ProfileImageUrl
+        ProfileImageUrl = profile?.ProfileImageUrl,
+        OffersTutoring = profile?.OffersTutoring == true,
+        TutoringSubjects = profile?.TutoringSubjects,
+        TutoringIntroduction = profile?.TutoringIntroduction,
+        TutoringHourlyRate = profile?.TutoringHourlyRate,
+        TutoringAvailability = profile?.TutoringAvailability
     };
 
     private async Task<string?> SaveImageAsync(IFormFile? image, string? userId, CancellationToken cancellationToken)

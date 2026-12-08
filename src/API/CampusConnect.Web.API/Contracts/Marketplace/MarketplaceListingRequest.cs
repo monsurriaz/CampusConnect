@@ -13,6 +13,12 @@ public sealed class MarketplaceListingRequest : IValidatableObject
     [StringLength(3000, MinimumLength = 10)]
     public string Description { get; init; } = string.Empty;
 
+    [EnumDataType(typeof(MarketplaceListingKind))]
+    public MarketplaceListingKind Kind { get; init; } = MarketplaceListingKind.Product;
+
+    [EnumDataType(typeof(MarketplaceServiceCategory))]
+    public MarketplaceServiceCategory? ServiceCategory { get; init; }
+
     [EnumDataType(typeof(MarketplaceCategory))]
     public MarketplaceCategory Category { get; init; }
 
@@ -39,5 +45,9 @@ public sealed class MarketplaceListingRequest : IValidatableObject
             yield return new ValidationResult("Enter a daily rental rate.", [nameof(DailyRentalRate)]);
         if (!requiresRate && DailyRentalRate is not null)
             yield return new ValidationResult("A daily rate is only used for rental offers.", [nameof(DailyRentalRate)]);
+        if (Kind == MarketplaceListingKind.Service && ServiceCategory is null)
+            yield return new ValidationResult("Choose a service type.", [nameof(ServiceCategory)]);
+        if (Kind == MarketplaceListingKind.Product && ServiceCategory is not null)
+            yield return new ValidationResult("Service type is only used for service listings.", [nameof(ServiceCategory)]);
     }
 }

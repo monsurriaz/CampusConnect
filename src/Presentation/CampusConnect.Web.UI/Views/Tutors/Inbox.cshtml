@@ -1,0 +1,39 @@
+@model IReadOnlyList<CampusConnect.Web.UI.Models.Tutoring.TutorSessionApiItem>
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Tutoring request inbox";
+    ViewData["PageClass"] = "marketplace-page";
+}
+<section class="marketplace-wrap">
+    <p class="eyebrow"><span class="eyebrow__dot"></span> YOUR TUTORING OFFER</p>
+    <div class="marketplace-results-heading"><h1>Session requests</h1><a class="marketplace-text-link" asp-action="MySessions">My requests →</a></div>
+    @if (ViewData["StatusMessage"] is string success) { <div class="notice notice--success" role="status">@success</div> }
+    @if (ViewData["ErrorMessage"] is string actionError) { <div class="notice notice--error" role="alert">@actionError</div> }
+    @if (ViewData["ServiceError"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
+    @if (Model.Count == 0 && ViewData["ServiceError"] is null) { <div class="marketplace-empty"><span>No tutoring requests in your inbox.</span><p>Requests for your approved tutoring offer will appear here.</p></div> }
+    else if (Model.Count > 0)
+    {
+        <div class="resource-request-list">
+            @foreach (var item in Model)
+            {
+                <article class="resource-request-card">
+                    <div class="resource-request-card__top"><div><span class="marketplace-card__meta">One-hour session · @item.Subject</span><h2>@item.StudentName</h2></div><span class="marketplace-status marketplace-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+                    <p>Requested time: @item.RequestedFor.ToLocalTime().ToString("ddd, MMM d, yyyy · h:mm tt")</p>
+                    @if (!string.IsNullOrWhiteSpace(item.Message)) { <p class="resource-request-card__note">@item.Message</p> }
+                    @if (item.Status == "Pending")
+                    {
+                        <form asp-action="Respond" asp-route-id="@item.Id" method="post" class="tutor-inbox-decision">
+                            <div class="tutor-inbox-decision__note"><label for="decision-note-@item.Id">Note to student <span>(optional)</span></label><textarea id="decision-note-@item.Id" name="decisionNote" rows="2" maxlength="1000" placeholder="Add a short note if useful"></textarea></div>
+                            <div class="tutor-inbox-decision__actions"><button class="button button--dark" type="submit" name="accept" value="true">Accept session</button><button class="button button--reject" type="submit" name="accept" value="false">Decline</button></div>
+                        </form>
+                    }
+                    else if (item.Status == "Accepted")
+                    {
+                        <div class="resource-request-card__accepted"><p>Accepted. Use your private inbox to coordinate the meeting details.</p><a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@item.StudentUserId">Message student ↗</a><form asp-action="Complete" asp-route-id="@item.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.DecisionNote)) { <p class="resource-request-card__decision">Your note: @item.DecisionNote</p> }
+                </article>
+            }
+        </div>
+    }
+</section>

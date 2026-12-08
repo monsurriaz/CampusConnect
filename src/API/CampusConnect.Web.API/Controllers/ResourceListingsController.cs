@@ -79,11 +79,11 @@ public sealed class ResourceListingsController(IMarketplaceService marketplace) 
     private string? GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     private static MarketplaceListingInput ToInput(MarketplaceListingRequest request) =>
-        new(request.Title, request.Description, request.Category, request.Condition, request.Price,
+        new(request.Title, request.Description, MarketplaceListingKind.Product, null, request.Category, request.Condition, request.Price,
             request.Mode, request.DailyRentalRate, request.ImageUrl);
 
     private static MarketplaceListingResponse ToResponse(MarketplaceListingItem item) =>
-        new(item.Id, item.SellerUserId, item.SellerEmail, item.Title, item.Description,
+        new(item.Id, item.SellerUserId, item.SellerEmail, item.Title, item.Description, item.Kind, item.ServiceCategory,
             item.Category, item.Condition, item.Price, item.Mode, item.DailyRentalRate,
             item.ImageUrl, item.Status, item.CreatedAt, item.ReviewNotes, item.ReviewedAt);
 

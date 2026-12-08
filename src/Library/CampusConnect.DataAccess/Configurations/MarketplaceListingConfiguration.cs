@@ -15,6 +15,8 @@ public sealed class MarketplaceListingConfiguration : IEntityTypeConfiguration<M
         builder.Property(item => item.SellerUserId).IsRequired().HasMaxLength(450);
         builder.Property(item => item.Title).IsRequired().HasMaxLength(120);
         builder.Property(item => item.Description).IsRequired().HasMaxLength(3000);
+        builder.Property(item => item.Kind).HasConversion<string>().HasMaxLength(20).HasDefaultValue(MarketplaceListingKind.Product);
+        builder.Property(item => item.ServiceCategory).HasConversion<string>().HasMaxLength(50);
         builder.Property(item => item.Category).HasConversion<string>().HasMaxLength(40);
         builder.Property(item => item.Condition).HasConversion<string>().HasMaxLength(30);
         builder.Property(item => item.Status).HasConversion<string>().HasMaxLength(30);

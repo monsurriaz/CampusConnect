@@ -1,5 +1,6 @@
-using CampusConnect.Web.UI.Services;
+using CampusConnect.Web.UI.Middleware;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using CampusConnect.Web.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -15,11 +16,37 @@ builder.Services.AddHttpClient<StudentVerificationApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddScoped<StudentVerificationStatusService>();
 builder.Services.AddHttpClient<MarketplaceApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
 builder.Services.AddHttpClient<StudentProfileApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<CollaborationApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<CommunityFeedApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<StudentConnectionsApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddHttpClient<MessagingApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<NotificationsApiClient>(client =>
+{
+    client.BaseAddress = new Uri(authenticationApiBaseAddress);
+});
+builder.Services.AddHttpClient<ReviewsApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
@@ -34,8 +61,14 @@ builder.Services
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.LoginPath = "/auth/login";
         options.AccessDeniedPath = "/auth/login";
-        options.ExpireTimeSpan = TimeSpan.FromHours(8);
-        options.SlidingExpiration = true;
+        options.ExpireTimeSpan = TimeSpan.FromHours(24);
+        options.SlidingExpiration = false;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            var target = Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(context.RedirectUri, "signInRequired", "true");
+            context.Response.Redirect(target);
+            return Task.CompletedTask;
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -59,6 +92,7 @@ app.UseStaticFiles();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseMiddleware<SessionRefreshMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();

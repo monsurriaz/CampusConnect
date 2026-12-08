@@ -33,6 +33,9 @@
             <h2>Good to see<br />you again.</h2>
             <p class="auth-intro">Sign in with the email you used to join CampusConnect.</p>
 
+            @if (ViewData["SessionExpired"] is true) { <div class="notice notice--error" role="alert">Your session expired. Sign in again to continue.</div> }
+            else if (ViewData["SignInRequired"] is true) { <div class="notice notice--error" role="alert">Please sign in to continue. You’ll return to the page you requested.</div> }
+
             <form asp-action="Login" method="post" class="auth-form">
                 <input asp-for="ReturnUrl" type="hidden" />
                 <div asp-validation-summary="ModelOnly" class="form-errors" role="alert"></div>

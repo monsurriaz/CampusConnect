@@ -10,24 +10,25 @@
     try { localStorage.setItem(key, value); } catch { }
   };
 
-  const themeButton = document.querySelector("[data-theme-toggle]");
-  const themeLabel = document.querySelector("[data-theme-label]");
+  const themeButtons = document.querySelectorAll("[data-theme-toggle]");
+  const themeLabels = document.querySelectorAll("[data-theme-label]");
   const applyTheme = (theme) => {
     root.dataset.theme = theme;
-    if (!themeButton) return;
     const dark = theme === "dark";
     const label = dark ? "Switch to light mode" : "Switch to dark mode";
-    themeButton.setAttribute("aria-label", label);
-    themeButton.setAttribute("title", label);
-    themeButton.setAttribute("aria-pressed", String(dark));
-    if (themeLabel) themeLabel.textContent = dark ? "Light appearance" : "Dark appearance";
+    themeButtons.forEach((button) => {
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+      button.setAttribute("aria-pressed", String(dark));
+    });
+    themeLabels.forEach((themeLabel) => themeLabel.textContent = dark ? "Light appearance" : "Dark appearance");
   };
   applyTheme(readPreference("campusconnect.theme", root.dataset.theme || "light"));
-  themeButton?.addEventListener("click", () => {
+  themeButtons.forEach((themeButton) => themeButton.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     applyTheme(next);
     writePreference("campusconnect.theme", next);
-  });
+  }));
 
   const applyCollapsed = (collapsed) => {
     shell.dataset.sidebarCollapsed = String(collapsed);
@@ -47,6 +48,13 @@
     button.addEventListener("click", () => applyCollapsed(shell.dataset.sidebarCollapsed !== "true"));
   });
 
+  document.querySelectorAll("[data-sidebar-group]").forEach((group) => {
+    const key = `campusconnect.sidebar-group.${group.dataset.sidebarGroup}`;
+    const saved = readPreference(key, null);
+    group.open = saved === null ? group.dataset.active === "true" : saved === "true";
+    group.addEventListener("toggle", () => writePreference(key, String(group.open)));
+  });
+
   const mobileToggle = document.querySelector("[data-sidebar-mobile]");
   const backdrop = document.querySelector("[data-sidebar-backdrop]");
   const setMobileOpen = (open) => {
@@ -57,7 +65,15 @@
   mobileToggle?.addEventListener("click", () => setMobileOpen(shell.dataset.sidebarOpen !== "true"));
   backdrop?.addEventListener("click", () => setMobileOpen(false));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setMobileOpen(false);
+    if (event.key === "Escape") {
+      setMobileOpen(false);
+      document.querySelectorAll(".app-topbar__profile[open],.site-profile-menu[open]").forEach((menu) => menu.open = false);
+    }
+  });
+  document.addEventListener("click", (event) => {
+    document.querySelectorAll(".app-topbar__profile[open],.site-profile-menu[open]").forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
   });
   window.matchMedia("(min-width: 861px)").addEventListener("change", () => setMobileOpen(false));
 })();

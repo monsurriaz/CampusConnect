@@ -11,4 +11,6 @@ public sealed class LoginRequest
 
     [Required]
     public string Password { get; init; } = string.Empty;
+
+    public bool RememberMe { get; init; }
 }

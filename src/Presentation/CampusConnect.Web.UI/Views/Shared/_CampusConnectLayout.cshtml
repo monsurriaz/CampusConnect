@@ -11,13 +11,27 @@
     <link rel="stylesheet" href="~/css/campusconnect.css" asp-append-version="true" />
 </head>
 <body>
-    @if ((ViewData["PageClass"] as string) != "auth-page" && User.Identity?.IsAuthenticated == true)
+    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student")) { @await Component.InvokeAsync("StudentFeatureAccess") }
+    @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Student") && Context.Items["StudentVerificationApproved"] as bool? == true) { @await Component.InvokeAsync("TutorOfferNavigation") }
+    @{
+        var routeController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var routeAction = ViewContext.RouteData.Values["action"]?.ToString();
+        var showWorkspace = (ViewData["PageClass"] as string) != "auth-page"
+            && User.Identity?.IsAuthenticated == true
+            && !(routeController == "Home" && routeAction == "Index");
+        var isVerifiedStudent = Context.Items["StudentVerificationApproved"] as bool? == true;
+    }
+    @if (showWorkspace)
     {
-        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-        var action = ViewContext.RouteData.Values["action"]?.ToString();
+        var controller = routeController;
+        var action = routeAction;
         var isAdmin = User.IsInRole("Administrator");
+        var isTutoringSection = controller == "Tutors";
+        var isCollaborationSection = controller == "Collaborations";
+        var isMarketplaceAction = controller == "Marketplace" && action is not "Purchases" and not "PurchaseInbox";
+        var isResourceAction = controller == "Resources";
         var userInitial = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity.Name[..1].ToUpperInvariant();
-        <div class="app-shell" id="app-shell">
+        <div class="app-shell" id="app-shell" data-student-verified="@(isAdmin || isVerifiedStudent)">
             <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Close navigation"></button>
             <aside class="app-sidebar" id="app-sidebar" aria-label="CampusConnect navigation">
                 <div class="app-sidebar__brand-row">
@@ -37,6 +51,10 @@
                     <a class="app-sidebar__link @(controller == "Dashboard" ? "is-active" : "")" asp-controller="Dashboard" asp-action="Index" title="Dashboard">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="app-sidebar__label">Dashboard</span>
                     </a>
+                    @if (!isAdmin)
+                    {
+                        @if (isVerifiedStudent) { <a class="app-sidebar__link @(controller == "Connections" ? "is-active" : "")" asp-route="ConnectionsIndex" title="Connections"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20v-1A5.5 5.5 0 0 1 8 13.5h1a5.5 5.5 0 0 1 5.5 5.5v1M16 15h.5a5 5 0 0 1 5 5"/></svg><span class="app-sidebar__label">Connections</span></a> }
+                    }
                     @if (isAdmin)
                     {
                         <a class="app-sidebar__link @(controller == "AdminVerifications" ? "is-active" : "")" asp-route="AdminVerificationsIndex" title="Student verification">
@@ -45,47 +63,61 @@
                         <a class="app-sidebar__link @(controller == "AdminMarketplaceListings" ? "is-active" : "")" asp-route="AdminMarketplaceListingsIndex" title="Listing reviews">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v15H4zM8 3.5v4M16 3.5v4M4 10h16M8 14h3M8 17h6"/></svg><span class="app-sidebar__label">Listing reviews</span>
                         </a>
+                        <a class="app-sidebar__link @(controller == "AdminTutorReviews" ? "is-active" : "")" asp-route="AdminTutorReviewsIndex" title="Tutor reviews">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h2M16 6h5v5M15 15l2 2 4-4"/></svg><span class="app-sidebar__label">Tutor reviews</span>
+                        </a>
                     }
                     else
                     {
-                        <a class="app-sidebar__link @(controller == "Profiles" ? "is-active" : "")" asp-controller="Profiles" asp-action="Mine" title="My profile">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 20v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg><span class="app-sidebar__label">My profile</span>
-                        </a>
-                        <a class="app-sidebar__link @(controller == "StudentVerification" ? "is-active" : "")" asp-route="StudentVerificationIndex" title="Student verification">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1.2A4.8 4.8 0 0 1 7.8 14h2.4a4.8 4.8 0 0 1 4.8 4.8V20M16 4.8a3.5 3.5 0 0 1 0 6.4M17 14h.2a4.8 4.8 0 0 1 4.8 4.8V20"/></svg><span class="app-sidebar__label">Verification</span>
-                        </a>
                     }
                     <span class="app-sidebar__section app-sidebar__section--gap app-sidebar__label">CAMPUS EXCHANGE</span>
-                    <a class="app-sidebar__link @(controller == "Marketplace" ? "is-active" : "")" asp-route="MarketplaceIndex" title="Marketplace">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16l-1 12H5l-1-12ZM3 8.5l2-5h14l2 5M9 8.5a3 3 0 0 0 6 0"/></svg><span class="app-sidebar__label">Marketplace</span>
-                    </a>
-                    <a class="app-sidebar__link @(controller == "Resources" && action != "MyRequests" && action != "Inbox" ? "is-active" : "")" asp-route="ResourcesIndex" title="Borrow and rent">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3M7 7l10 10"/></svg><span class="app-sidebar__label">Borrow &amp; rent</span>
-                    </a>
                     @if (!isAdmin)
                     {
-                        <a class="app-sidebar__link @(controller == "Resources" && action == "MyRequests" ? "is-active" : "")" asp-controller="Resources" asp-action="MyRequests" title="My requests">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My requests</span>
-                        </a>
-                        <a class="app-sidebar__link @(controller == "Resources" && action == "Inbox" ? "is-active" : "")" asp-controller="Resources" asp-action="Inbox" title="Request inbox">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Request inbox</span>
-                        </a>
+                    <details class="app-sidebar__group" data-sidebar-group="tutoring" data-active="@(isTutoringSection ? "true" : "false")">
+                        <summary class="app-sidebar__group-summary" title="Tutoring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h1M15 5h6v6M14 13l7-7"/></svg><span class="app-sidebar__label">Tutoring</span><i aria-hidden="true"></i></summary>
+                        <a class="app-sidebar__link @(controller == "Tutors" && action == "Index" ? "is-active" : "")" asp-route="TutorsIndex" title="Find a tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h1"/></svg><span class="app-sidebar__label">Find a tutor</span></a>
+                        <a class="app-sidebar__link @(controller == "Tutors" && action is "MySessions" ? "is-active" : "")" asp-controller="Tutors" asp-action="MySessions" title="My sessions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My sessions</span></a>
+                        <a class="app-sidebar__link @(controller == "Tutors" && action == "Inbox" ? "is-active" : "")" asp-controller="Tutors" asp-action="Inbox" title="Tutor inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Tutor inbox</span></a>
+                        @if (Context.Items["HasTutorOffers"] as bool? == true) { <a class="app-sidebar__link @(controller == "Tutors" && action is "MyOffers" or "CreateOffer" or "EditOffer" ? "is-active" : "")" asp-controller="Tutors" asp-action="MyOffers" title="My tutoring offers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My tutor offers</span></a> }
+                    </details>
+                    <details class="app-sidebar__group" data-sidebar-group="study-groups" data-active="@(isCollaborationSection ? "true" : "false")">
+                        <summary class="app-sidebar__group-summary" title="Study groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h1a5.5 5.5 0 0 1 5.5 5.5v1"/></svg><span class="app-sidebar__label">Study groups</span><i aria-hidden="true"></i></summary>
+                        <a class="app-sidebar__link @(controller == "Collaborations" && action != "Mine" ? "is-active" : "")" asp-route="CollaborationsIndex" title="Find groups"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h1a5.5 5.5 0 0 1 5.5 5.5v1"/></svg><span class="app-sidebar__label">Find groups</span></a>
+                        <a class="app-sidebar__link @(controller == "Collaborations" && action == "Mine" ? "is-active" : "")" asp-controller="Collaborations" asp-action="Mine" title="My collaborations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My collaborations</span></a>
+                    </details>
+                    <details class="app-sidebar__group" data-sidebar-group="campus-feed" data-active="@(controller == "CommunityFeed" ? "true" : "false")">
+                        <summary class="app-sidebar__group-summary" title="Campus feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 12h5M8 16h8"/></svg><span class="app-sidebar__label">Campus feed</span><i aria-hidden="true"></i></summary>
+                        <a class="app-sidebar__link @(controller == "CommunityFeed" && action is "Index" or "Details" ? "is-active" : "")" asp-route="CommunityFeedIndex" title="Feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5zM8 9h8M8 12h5M8 16h8"/></svg><span class="app-sidebar__label">Feed</span></a>
+                        <a class="app-sidebar__link @(controller == "CommunityFeed" && action == "Mine" ? "is-active" : "")" asp-controller="CommunityFeed" asp-action="Mine" title="My posts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My posts</span></a>
+                    </details>
                     }
+                    <details class="app-sidebar__group" data-sidebar-group="marketplace" data-active="@(controller == "Marketplace" ? "true" : "false")">
+                        <summary class="app-sidebar__group-summary" title="Marketplace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16l-1 12H5l-1-12ZM3 8.5l2-5h14l2 5M9 8.5a3 3 0 0 0 6 0"/></svg><span class="app-sidebar__label">Marketplace</span><i aria-hidden="true"></i></summary>
+                        <a class="app-sidebar__link @(isMarketplaceAction ? "is-active" : "")" asp-route="MarketplaceIndex" title="Browse marketplace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16l-1 12H5l-1-12ZM3 8.5l2-5h14l2 5M9 8.5a3 3 0 0 0 6 0"/></svg><span class="app-sidebar__label">Browse</span></a>
+                    @if (!isAdmin)
+                    {
+                        <a class="app-sidebar__link @(controller == "Marketplace" && action == "Purchases" ? "is-active" : "")" asp-controller="Marketplace" asp-action="Purchases" title="My purchases"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v15H4zM8 9h8M8 13h8M8 17h4"/></svg><span class="app-sidebar__label">My purchases</span></a>
+                        <a class="app-sidebar__link @(controller == "Marketplace" && action == "PurchaseInbox" ? "is-active" : "")" asp-controller="Marketplace" asp-action="PurchaseInbox" title="Purchase inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Purchase inbox</span></a>
+                    }
+                    </details>
+                    <details class="app-sidebar__group" data-sidebar-group="resources" data-active="@(isResourceAction ? "true" : "false")">
+                        <summary class="app-sidebar__group-summary" title="Borrow and rent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3M7 7l10 10"/></svg><span class="app-sidebar__label">Borrow &amp; rent</span><i aria-hidden="true"></i></summary>
+                        <a class="app-sidebar__link @(controller == "Resources" && action is not "MyRequests" and not "Inbox" ? "is-active" : "")" asp-route="ResourcesIndex" title="Browse resources"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-3-3M20 7l-3 3M17 17H4l3 3M4 17l3-3M7 7l10 10"/></svg><span class="app-sidebar__label">Browse</span></a>
+                    @if (!isAdmin)
+                    {
+                        <a class="app-sidebar__link @(controller == "Resources" && action == "MyRequests" ? "is-active" : "")" asp-controller="Resources" asp-action="MyRequests" title="My requests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span class="app-sidebar__label">My requests</span></a>
+                        <a class="app-sidebar__link @(controller == "Resources" && action == "Inbox" ? "is-active" : "")" asp-controller="Resources" asp-action="Inbox" title="Request inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 13h4l2 3h4l2-3h4"/></svg><span class="app-sidebar__label">Request inbox</span></a>
+                    }
+                    </details>
                 </nav>
 
                 <div class="app-sidebar__bottom">
+                    <span class="app-sidebar__footer-mark">CampusConnect · @DateTime.Now.Year</span>
                     <button type="button" class="app-sidebar__link app-sidebar__theme" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode">
                         <svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg>
                         <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
                         <span class="app-sidebar__label" data-theme-label>Dark appearance</span>
                     </button>
-                    <div class="app-sidebar__account">
-                        <span class="app-sidebar__account-avatar">@userInitial</span>
-                        <span class="app-sidebar__account-info app-sidebar__label"><strong>@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span>
-                        <form asp-controller="Auth" asp-action="Logout" method="post" class="app-sidebar__logout">
-                            <button type="submit" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></svg></button>
-                        </form>
-                    </div>
                 </div>
             </aside>
 
@@ -93,7 +125,18 @@
                 <header class="app-topbar">
                     <button type="button" class="app-topbar__menu" data-sidebar-mobile aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
                     <div class="app-topbar__title"><span>CampusConnect / @(isAdmin ? "Admin" : "Student")</span><strong>@ViewData["Title"]</strong></div>
-                    <span class="app-topbar__greeting">@(isAdmin ? "Administration workspace" : "Your campus workspace")</span>
+                    <div class="app-topbar__actions">
+                        @if (isAdmin || isVerifiedStudent) { @await Component.InvokeAsync("WorkspaceIndicators", new { location = "Topbar" }) }
+                        <button type="button" class="app-topbar__theme" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg><svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2"/></svg></button>
+                        <details class="app-topbar__profile">
+                            <summary aria-label="Open profile menu" title="Profile menu"><span class="app-topbar__avatar">@userInitial</span><span class="app-topbar__profile-copy"><strong>@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span><i aria-hidden="true"></i></summary>
+                            <div class="app-topbar__profile-menu">
+                                @if (isAdmin) { <a asp-route="DashboardIndex">Admin dashboard</a> }
+                                else { <a asp-controller="Profiles" asp-action="Mine">My profile</a><a asp-route="StudentVerificationIndex">Student verification</a> }
+                                <form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form>
+                            </div>
+                        </details>
+                    </div>
                 </header>
                 <main id="main-content" class="@(ViewData["PageClass"] ?? "")">
                     @RenderBody()
@@ -111,7 +154,18 @@
                 <nav class="nav-wrap" aria-label="Main navigation">
                     <a class="brand" asp-controller="Home" asp-action="Index" aria-label="CampusConnect home"><span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand__name">campus<span>connect</span></span></a>
                     <div class="nav-links"><a href="/#spaces">Explore</a><a href="/#exchange">How it works</a><a href="/#about">Our idea</a></div>
-                    <div class="nav-actions"><a class="button button--nav button--text" asp-controller="Auth" asp-action="Login">Sign in</a><a class="button button--nav button--dark" asp-controller="Auth" asp-action="Register">Join CampusConnect <span aria-hidden="true">↗</span></a></div>
+                    <div class="nav-actions">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var homeInitial = string.IsNullOrWhiteSpace(User.Identity.Name) ? "U" : User.Identity.Name[..1].ToUpperInvariant();
+                            <a class="button button--nav button--dark" asp-route="DashboardIndex">Dashboard <span aria-hidden="true">↗</span></a>
+                            <details class="site-profile-menu"><summary aria-label="Open profile menu"><span>@homeInitial</span></summary><div><a asp-controller="Profiles" asp-action="Mine">My profile</a><form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form></div></details>
+                        }
+                        else
+                        {
+                            <a class="button button--nav button--text" asp-controller="Auth" asp-action="Login">Sign in</a><a class="button button--nav button--dark" asp-controller="Auth" asp-action="Register">Join CampusConnect <span aria-hidden="true">↗</span></a>
+                        }
+                    </div>
                     <details class="mobile-nav"><summary aria-label="Open navigation"><span></span><span></span></summary><div class="mobile-nav__panel"><a href="/#spaces">Explore</a><a href="/#exchange">How it works</a><a href="/#about">Our idea</a><a asp-controller="Auth" asp-action="Login">Sign in</a><a asp-controller="Auth" asp-action="Register">Join CampusConnect ↗</a></div></details>
                 </nav>
             </header>

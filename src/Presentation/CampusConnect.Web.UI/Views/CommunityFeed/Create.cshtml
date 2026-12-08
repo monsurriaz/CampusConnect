@@ -1,0 +1,14 @@
+@model CampusConnect.Web.UI.Models.CommunityFeed.CommunityPostFormViewModel
+@using CampusConnect.Entities.Enums
+@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = "Create a feed post"; ViewData["PageClass"] = "community-page"; }
+<section class="community-form-wrap"><a class="marketplace-back-link" asp-action="Index">← Back to campus feed</a><p class="eyebrow">CAMPUS COMMUNITY</p><h1>Share something<br/><span>with your campus.</span></h1><p class="community-form-intro">Posts are visible to verified CampusConnect students. For Lost &amp; found, start your title with “Lost:” or “Found:” and include where it was last seen.</p>
+<div asp-validation-summary="All" class="validation-summary" role="alert"></div>
+<form asp-action="Create" method="post" class="community-form"><div class="form-field"><label asp-for="Kind"></label><select asp-for="Kind" asp-items="Html.GetEnumSelectList<CommunityPostKind>()" id="post-kind"></select><span asp-validation-for="Kind" class="field-error"></span></div>
+<div class="form-field"><label asp-for="Title"></label><input asp-for="Title" placeholder="A clear, useful headline"/><span asp-validation-for="Title" class="field-error"></span></div>
+<div class="form-field"><label asp-for="Body"></label><textarea asp-for="Body" rows="7" placeholder="Add the details other students need."></textarea><span asp-validation-for="Body" class="field-error"></span></div>
+<div class="form-field"><label asp-for="Location"></label><input asp-for="Location" placeholder="Optional campus building or meeting place"/><span asp-validation-for="Location" class="field-error"></span></div>
+<div class="form-field" data-event-fields><label asp-for="StartsAt"></label><input asp-for="StartsAt" type="datetime-local"/><span asp-validation-for="StartsAt" class="field-error"></span></div>
+<div class="form-field" data-event-fields><label asp-for="EndsAt"></label><input asp-for="EndsAt" type="datetime-local"/><span asp-validation-for="EndsAt" class="field-error"></span></div>
+<div class="community-safety-note" data-sos-note><strong>SOS is student-to-student help.</strong><span>This feed is not monitored for emergencies. Contact local emergency services for urgent danger.</span></div>
+<div class="community-form__actions"><button class="button button--dark" type="submit">Publish to feed ↗</button><a asp-action="Index">Cancel</a></div></form></section>
+@section Scripts { <partial name="_ValidationScriptsPartial"/><script>(()=>{const kind=document.getElementById('post-kind');const eventFields=document.querySelectorAll('[data-event-fields]');const sos=document.querySelector('[data-sos-note]');const sync=()=>{const event=['Event','Opportunity'].includes(kind.value);eventFields.forEach(x=>x.hidden=!event);sos.hidden=kind.value!=='SOS';};kind.addEventListener('change',sync);sync();})();</script> }
