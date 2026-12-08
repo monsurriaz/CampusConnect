@@ -6,6 +6,7 @@ public sealed record ConversationSummary(int Id, string OtherUserId, string Othe
     string LastMessage, DateTime LastMessageAt, int UnreadCount);
 public sealed record DirectMessageItem(int Id, string SenderUserId, string SenderName, string Body, DateTime SentAt, DateTime? ReadAt);
 public sealed record ConversationDetails(ConversationSummary Conversation, IReadOnlyList<DirectMessageItem> Messages);
+public sealed record UnreadMessageCount(int Count);
 public sealed record MessagingResult(ConversationSummary? Item, string? Error, bool Forbidden = false, bool NotFound = false)
 {
     public bool Succeeded => Item is not null;
@@ -14,6 +15,7 @@ public sealed record MessagingResult(ConversationSummary? Item, string? Error, b
 public interface IMessagingService
 {
     Task<IReadOnlyList<ConversationSummary>> GetConversationsAsync(string userId, CancellationToken ct = default);
+    Task<int> GetUnreadCountAsync(string userId, CancellationToken ct = default);
     Task<ConversationDetails?> GetConversationAsync(int id, string userId, CancellationToken ct = default);
     Task<MessagingResult> StartConversationAsync(string userId, string recipientUserId, string body, CancellationToken ct = default);
     Task<MessagingResult> SendAsync(int conversationId, string userId, string body, CancellationToken ct = default);

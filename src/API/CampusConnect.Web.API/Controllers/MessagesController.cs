@@ -14,6 +14,10 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
     public async Task<ActionResult<IReadOnlyList<ConversationResponse>>> List(CancellationToken ct) =>
         Ok((await messaging.GetConversationsAsync(UserId(), ct)).Select(ToResponse));
 
+    [HttpGet("unread-count")]
+    public async Task<ActionResult<UnreadMessageCountResponse>> UnreadCount(CancellationToken ct) =>
+        Ok(new UnreadMessageCountResponse(await messaging.GetUnreadCountAsync(UserId(), ct)));
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ConversationDetailsResponse>> Get(int id, CancellationToken ct)
     {

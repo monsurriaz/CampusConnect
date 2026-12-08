@@ -19,3 +19,4 @@ public sealed class ComposeMessageViewModel
 public sealed record StartConversationApiInput(string RecipientUserId, string Body);
 public sealed record SendMessageApiInput(string Body);
 public sealed record MessageReadApiItem(bool Updated);
+public sealed record UnreadMessageCountApiItem(int Count);

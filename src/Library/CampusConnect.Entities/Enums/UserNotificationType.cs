@@ -8,5 +8,6 @@ public enum UserNotificationType
     ResourceRequest = 4,
     TutorSessionRequest = 5,
     CollaborationApplication = 6,
-    Review = 7
+    Review = 7,
+    StudentConnectionRequest = 8
 }

@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<ITutorOfferService, TutorOfferService>();
         services.AddScoped<ICollaborationService, CollaborationService>();
         services.AddScoped<ICommunityFeedService, CommunityFeedService>();
+        services.AddScoped<CampusConnect.Facade.StudentConnections.IStudentConnectionService, CampusConnect.Facade.StudentConnections.StudentConnectionService>();
         services.AddScoped<IMessagingService, MessagingService>();
         services.AddScoped<IUserNotificationService, UserNotificationService>();
         services.AddScoped<IStudentReviewService, StudentReviewService>();

@@ -12,8 +12,8 @@ namespace CampusConnect.Web.API.Controllers;
 public sealed class CommunityFeedController(ICommunityFeedService feed) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<CommunityPostResponse>>> Browse([FromQuery] CommunityPostKind? kind, CancellationToken ct) =>
-        Ok((await feed.BrowseAsync(kind, ct)).Select(ToResponse));
+    public async Task<ActionResult<IReadOnlyList<CommunityPostResponse>>> Browse([FromQuery] CommunityPostKind? kind, [FromQuery] CommunityFeedSortMode sort = CommunityFeedSortMode.Latest, CancellationToken ct = default) =>
+        Ok((await feed.BrowseAsync(kind, sort, ct)).Select(ToResponse));
 
     [HttpGet("mine")]
     public async Task<ActionResult<IReadOnlyList<CommunityPostResponse>>> Mine(CancellationToken ct) =>

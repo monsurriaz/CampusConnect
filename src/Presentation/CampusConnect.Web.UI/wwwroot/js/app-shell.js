@@ -64,7 +64,15 @@
   mobileToggle?.addEventListener("click", () => setMobileOpen(shell.dataset.sidebarOpen !== "true"));
   backdrop?.addEventListener("click", () => setMobileOpen(false));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setMobileOpen(false);
+    if (event.key === "Escape") {
+      setMobileOpen(false);
+      document.querySelectorAll(".app-topbar__profile[open],.site-profile-menu[open]").forEach((menu) => menu.open = false);
+    }
+  });
+  document.addEventListener("click", (event) => {
+    document.querySelectorAll(".app-topbar__profile[open],.site-profile-menu[open]").forEach((menu) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
   });
   window.matchMedia("(min-width: 861px)").addEventListener("change", () => setMobileOpen(false));
 })();

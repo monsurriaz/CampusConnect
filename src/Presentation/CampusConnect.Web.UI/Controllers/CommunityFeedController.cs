@@ -14,11 +14,12 @@ namespace CampusConnect.Web.UI.Controllers;
 public sealed class CommunityFeedController(CommunityFeedApiClient api) : Controller
 {
     [HttpGet("", Name = "CommunityFeedIndex")]
-    public async Task<IActionResult> Index(CommunityPostKind? kind, CancellationToken ct)
+    public async Task<IActionResult> Index(CommunityPostKind? kind, string sort = "Latest", CancellationToken ct = default)
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
-        var result = await api.BrowseAsync(token, kind, ct);
-        return View(new CommunityFeedPageViewModel(kind, result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
+        if (sort is not ("Latest" or "LatestActivity" or "Relevant")) sort = "Latest";
+        var result = await api.BrowseAsync(token, kind, sort, ct);
+        return View(new CommunityFeedPageViewModel(kind, sort, result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
 
     [HttpGet("mine")]
@@ -26,7 +27,7 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         var result = await api.MineAsync(token, ct);
-        return View("Index", new CommunityFeedPageViewModel(null, result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
+        return View("Index", new CommunityFeedPageViewModel(null, "Latest", result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
 
     [HttpGet("new")]

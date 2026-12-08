@@ -3,6 +3,7 @@ using CampusConnect.Entities.Enums;
 namespace CampusConnect.Facade.CommunityFeed;
 
 public sealed record CommunityPostInput(CommunityPostKind Kind, string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt);
+public enum CommunityFeedSortMode { Latest, LatestActivity, Relevant }
 public sealed record CommunityPostItem(int Id, string AuthorUserId, string AuthorName, CommunityPostKind Kind,
     string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
     CommunityPostStatus Status, int ReplyCount, DateTime CreatedAt);
@@ -18,7 +19,7 @@ public sealed record CommunityReplyResult(CommunityReplyItem? Item, string? Erro
 }
 public interface ICommunityFeedService
 {
-    Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CancellationToken ct = default);
+    Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CommunityFeedSortMode sort, CancellationToken ct = default);
     Task<IReadOnlyList<CommunityPostItem>> GetMineAsync(string userId, CancellationToken ct = default);
     Task<CommunityPostDetails?> GetAsync(int id, CancellationToken ct = default);
     Task<CommunityOperationResult> CreateAsync(string userId, CommunityPostInput input, CancellationToken ct = default);

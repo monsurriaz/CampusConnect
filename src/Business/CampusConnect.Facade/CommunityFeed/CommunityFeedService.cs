@@ -8,11 +8,20 @@ namespace CampusConnect.Facade.CommunityFeed;
 
 public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificationService notifications) : ICommunityFeedService
 {
-    public Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CancellationToken ct = default)
+    public Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CommunityFeedSortMode sort, CancellationToken ct = default)
     {
         var query = db.CommunityPosts.AsNoTracking().Where(x => x.Status != CommunityPostStatus.Closed);
         if (kind.HasValue) query = query.Where(x => x.Kind == kind.Value);
-        return Project(query.OrderByDescending(x => x.CreatedAt), ct);
+        query = sort switch
+        {
+            CommunityFeedSortMode.LatestActivity => query.OrderByDescending(x => db.CommunityPostReplies
+                .Where(reply => reply.CommunityPostId == x.CommunityPostId)
+                .Select(reply => (DateTime?)reply.CreatedAt).Max() ?? x.CreatedAt).ThenByDescending(x => x.CreatedAt),
+            CommunityFeedSortMode.Relevant => query.OrderByDescending(x => db.CommunityPostReplies.Count(reply => reply.CommunityPostId == x.CommunityPostId))
+                .ThenByDescending(x => x.CreatedAt),
+            _ => query.OrderByDescending(x => x.CreatedAt)
+        };
+        return Project(query, ct);
     }
 
     public Task<IReadOnlyList<CommunityPostItem>> GetMineAsync(string userId, CancellationToken ct = default) =>

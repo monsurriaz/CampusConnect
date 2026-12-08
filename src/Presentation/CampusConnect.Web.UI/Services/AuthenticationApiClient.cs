@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Net;
 using System.Text.Json;
 
 namespace CampusConnect.Web.UI.Services;
@@ -6,23 +7,26 @@ namespace CampusConnect.Web.UI.Services;
 public sealed class AuthenticationApiClient(HttpClient httpClient)
 {
     public Task<AuthenticationApiResult> RegisterAsync(string email, string password, string firstName, string lastName) =>
-        SendAsync("api/auth/register", email, password, firstName, lastName);
+        SendAsync("api/auth/register", new AuthenticationRequest(email, password, firstName, lastName));
 
-    public Task<AuthenticationApiResult> LoginAsync(string email, string password) =>
-        SendAsync("api/auth/login", email, password, null, null);
+    public Task<AuthenticationApiResult> LoginAsync(string email, string password, bool rememberMe) =>
+        SendAsync("api/auth/login", new AuthenticationRequest(email, password, RememberMe: rememberMe), isLogin: true);
 
-    private async Task<AuthenticationApiResult> SendAsync(
-        string endpoint,
-        string email,
-        string password,
-        string? firstName,
-        string? lastName)
+    public Task<AuthenticationApiResult> RefreshAsync(string refreshToken) =>
+        SendAsync("api/auth/refresh", new RefreshAuthenticationRequest(refreshToken));
+
+    public async Task RevokeAsync(string refreshToken)
+    {
+        try { using var response = await httpClient.PostAsJsonAsync("api/auth/logout", new RefreshAuthenticationRequest(refreshToken)); }
+        catch (HttpRequestException) { }
+        catch (TaskCanceledException) { }
+    }
+
+    private async Task<AuthenticationApiResult> SendAsync(string endpoint, object requestBody, bool isLogin = false)
     {
         try
         {
-            using var response = await httpClient.PostAsJsonAsync(
-                endpoint,
-                new AuthenticationRequest(email, password, firstName, lastName));
+            using var response = await httpClient.PostAsJsonAsync(endpoint, requestBody);
 
             if (response.IsSuccessStatusCode)
             {
@@ -33,7 +37,7 @@ public sealed class AuthenticationApiClient(HttpClient httpClient)
             }
 
             return AuthenticationApiResult.Failure(
-                await ReadErrorsAsync(response, endpoint.EndsWith("login", StringComparison.Ordinal)));
+                await ReadErrorsAsync(response, isLogin), response.StatusCode);
         }
         catch (TaskCanceledException)
         {
@@ -106,11 +110,14 @@ public sealed class AuthenticationApiClient(HttpClient httpClient)
     }
 }
 
-public sealed record AuthenticationRequest(string Email, string Password, string? FirstName, string? LastName);
+public sealed record AuthenticationRequest(string Email, string Password, string? FirstName = null, string? LastName = null, bool RememberMe = false);
+public sealed record RefreshAuthenticationRequest(string RefreshToken);
 
 public sealed record AuthenticationApiResponse(
     string AccessToken,
     DateTime ExpiresAtUtc,
+    string RefreshToken,
+    DateTime RefreshTokenExpiresAtUtc,
     string UserId,
     string Email,
     string DisplayName,
@@ -118,16 +125,17 @@ public sealed record AuthenticationApiResponse(
 
 public sealed record AuthenticationApiResult(
     AuthenticationApiResponse? Response,
-    IReadOnlyList<string> Errors)
+    IReadOnlyList<string> Errors,
+    HttpStatusCode? StatusCode = null)
 {
     public bool Succeeded => Response is not null;
 
     public static AuthenticationApiResult Success(AuthenticationApiResponse response) =>
-        new(response, []);
+        new(response, [], HttpStatusCode.OK);
 
-    public static AuthenticationApiResult Failure(string error) =>
-        new(null, [error]);
+    public static AuthenticationApiResult Failure(string error, HttpStatusCode? statusCode = null) =>
+        new(null, [error], statusCode);
 
-    public static AuthenticationApiResult Failure(IReadOnlyList<string> errors) =>
-        new(null, errors);
+    public static AuthenticationApiResult Failure(IReadOnlyList<string> errors, HttpStatusCode? statusCode = null) =>
+        new(null, errors, statusCode);
 }

@@ -8,8 +8,8 @@ namespace CampusConnect.Web.UI.Services;
 
 public sealed class CommunityFeedApiClient(HttpClient http)
 {
-    public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> BrowseAsync(string token, CommunityPostKind? kind, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed" + (kind.HasValue ? $"?kind={kind}" : ""), token, null, ct);
+    public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> BrowseAsync(string token, CommunityPostKind? kind, string sort, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed?" + (kind.HasValue ? $"kind={kind}&" : "") + $"sort={Uri.EscapeDataString(sort)}", token, null, ct);
     public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> MineAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed/mine", token, null, ct);
     public Task<ApiResult<CommunityPostDetailsApiItem>> GetAsync(string token, int id, CancellationToken ct = default) =>

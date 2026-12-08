@@ -8,6 +8,11 @@ namespace CampusConnect.Facade.Messaging;
 
 public sealed class MessagingService(ApplicationDbContext db, IUserNotificationService notifications) : IMessagingService
 {
+    public Task<int> GetUnreadCountAsync(string userId, CancellationToken ct = default) =>
+        db.DirectMessages.CountAsync(message => message.ReadAt == null && message.SenderUserId != userId
+            && db.DirectConversations.Any(conversation => conversation.DirectConversationId == message.DirectConversationId
+                && (conversation.ParticipantOneUserId == userId || conversation.ParticipantTwoUserId == userId)), ct);
+
     public async Task<IReadOnlyList<ConversationSummary>> GetConversationsAsync(string userId, CancellationToken ct = default)
     {
         var conversations = await db.DirectConversations.AsNoTracking()

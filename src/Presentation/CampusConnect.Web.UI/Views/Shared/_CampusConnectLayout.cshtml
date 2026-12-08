@@ -11,10 +11,17 @@
     <link rel="stylesheet" href="~/css/campusconnect.css" asp-append-version="true" />
 </head>
 <body>
-    @if ((ViewData["PageClass"] as string) != "auth-page" && User.Identity?.IsAuthenticated == true)
+    @{
+        var routeController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var routeAction = ViewContext.RouteData.Values["action"]?.ToString();
+        var showWorkspace = (ViewData["PageClass"] as string) != "auth-page"
+            && User.Identity?.IsAuthenticated == true
+            && !(routeController == "Home" && routeAction == "Index");
+    }
+    @if (showWorkspace)
     {
-        var controller = ViewContext.RouteData.Values["controller"]?.ToString();
-        var action = ViewContext.RouteData.Values["action"]?.ToString();
+        var controller = routeController;
+        var action = routeAction;
         var isAdmin = User.IsInRole("Administrator");
         var isTutoringSection = controller == "Tutors";
         var isCollaborationSection = controller == "Collaborations";
@@ -43,8 +50,9 @@
                     </a>
                     @if (!isAdmin)
                     {
-                        <a class="app-sidebar__link @(controller == "Messages" ? "is-active" : "")" asp-route="MessagesIndex" title="Messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5ZM8 9h8M8 13h5"/></svg><span class="app-sidebar__label">Messages</span></a>
+                        <a class="app-sidebar__link @(controller == "Messages" ? "is-active" : "")" asp-route="MessagesIndex" title="Messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5ZM8 9h8M8 13h5"/></svg><span class="app-sidebar__label">Messages</span>@await Component.InvokeAsync("WorkspaceIndicators", new { location = "Sidebar" })</a>
                         <a class="app-sidebar__link @(controller == "Notifications" ? "is-active" : "")" asp-route="NotificationsIndex" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="app-sidebar__label">Notifications</span></a>
+                        <a class="app-sidebar__link @(controller == "Connections" ? "is-active" : "")" asp-route="ConnectionsIndex" title="Connections"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20v-1A5.5 5.5 0 0 1 8 13.5h1a5.5 5.5 0 0 1 5.5 5.5v1M16 15h.5a5 5 0 0 1 5 5"/></svg><span class="app-sidebar__label">Connections</span></a>
                     }
                     @if (isAdmin)
                     {
@@ -114,13 +122,6 @@
                         <svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
                         <span class="app-sidebar__label" data-theme-label>Dark appearance</span>
                     </button>
-                    <div class="app-sidebar__account">
-                        <span class="app-sidebar__account-avatar">@userInitial</span>
-                        <span class="app-sidebar__account-info app-sidebar__label"><strong>@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span>
-                        <form asp-controller="Auth" asp-action="Logout" method="post" class="app-sidebar__logout">
-                            <button type="submit" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M8 12h10"/></svg></button>
-                        </form>
-                    </div>
                 </div>
             </aside>
 
@@ -128,7 +129,17 @@
                 <header class="app-topbar">
                     <button type="button" class="app-topbar__menu" data-sidebar-mobile aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
                     <div class="app-topbar__title"><span>CampusConnect / @(isAdmin ? "Admin" : "Student")</span><strong>@ViewData["Title"]</strong></div>
-                    <span class="app-topbar__greeting">@(isAdmin ? "Administration workspace" : "Your campus workspace")</span>
+                    <div class="app-topbar__actions">
+                        @if (!isAdmin) { @await Component.InvokeAsync("WorkspaceIndicators", new { location = "Topbar" }) }
+                        <details class="app-topbar__profile">
+                            <summary aria-label="Open profile menu" title="Profile menu"><span class="app-topbar__avatar">@userInitial</span><span class="app-topbar__profile-copy"><strong>@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span><i aria-hidden="true"></i></summary>
+                            <div class="app-topbar__profile-menu">
+                                @if (isAdmin) { <a asp-route="DashboardIndex">Admin dashboard</a> }
+                                else { <a asp-controller="Profiles" asp-action="Mine">My profile</a> }
+                                <form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form>
+                            </div>
+                        </details>
+                    </div>
                 </header>
                 <main id="main-content" class="@(ViewData["PageClass"] ?? "")">
                     @RenderBody()
@@ -146,7 +157,18 @@
                 <nav class="nav-wrap" aria-label="Main navigation">
                     <a class="brand" asp-controller="Home" asp-action="Index" aria-label="CampusConnect home"><span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand__name">campus<span>connect</span></span></a>
                     <div class="nav-links"><a href="/#spaces">Explore</a><a href="/#exchange">How it works</a><a href="/#about">Our idea</a></div>
-                    <div class="nav-actions"><a class="button button--nav button--text" asp-controller="Auth" asp-action="Login">Sign in</a><a class="button button--nav button--dark" asp-controller="Auth" asp-action="Register">Join CampusConnect <span aria-hidden="true">↗</span></a></div>
+                    <div class="nav-actions">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            var homeInitial = string.IsNullOrWhiteSpace(User.Identity.Name) ? "U" : User.Identity.Name[..1].ToUpperInvariant();
+                            <a class="button button--nav button--dark" asp-route="DashboardIndex">Dashboard <span aria-hidden="true">↗</span></a>
+                            <details class="site-profile-menu"><summary aria-label="Open profile menu"><span>@homeInitial</span></summary><div><a asp-controller="Profiles" asp-action="Mine">My profile</a><form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form></div></details>
+                        }
+                        else
+                        {
+                            <a class="button button--nav button--text" asp-controller="Auth" asp-action="Login">Sign in</a><a class="button button--nav button--dark" asp-controller="Auth" asp-action="Register">Join CampusConnect <span aria-hidden="true">↗</span></a>
+                        }
+                    </div>
                     <details class="mobile-nav"><summary aria-label="Open navigation"><span></span><span></span></summary><div class="mobile-nav__panel"><a href="/#spaces">Explore</a><a href="/#exchange">How it works</a><a href="/#about">Our idea</a><a asp-controller="Auth" asp-action="Login">Sign in</a><a asp-controller="Auth" asp-action="Register">Join CampusConnect ↗</a></div></details>
                 </nav>
             </header>

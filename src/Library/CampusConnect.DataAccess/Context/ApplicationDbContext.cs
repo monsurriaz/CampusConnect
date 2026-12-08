@@ -35,6 +35,8 @@ public class ApplicationDbContext
 
     public DbSet<StudentReview> StudentReviews => Set<StudentReview>();
 
+    public DbSet<StudentConnectionRequest> StudentConnectionRequests => Set<StudentConnectionRequest>();
+
     public DbSet<StudentVerification> StudentVerifications =>
         Set<StudentVerification>();
 
@@ -57,6 +59,8 @@ public class ApplicationDbContext
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<UserPermission> UserPermissions => Set<UserPermission>();
+
+    public DbSet<AuthenticationRefreshToken> AuthenticationRefreshTokens => Set<AuthenticationRefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

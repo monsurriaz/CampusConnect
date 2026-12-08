@@ -9,6 +9,8 @@ public sealed class MessagingApiClient(HttpClient http)
 {
     public Task<ApiResult<IReadOnlyList<ConversationApiItem>>> ListAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<ConversationApiItem>>(HttpMethod.Get, "api/messages", token, null, ct);
+    public Task<ApiResult<UnreadMessageCountApiItem>> UnreadCountAsync(string token, CancellationToken ct = default) =>
+        SendAsync<UnreadMessageCountApiItem>(HttpMethod.Get, "api/messages/unread-count", token, null, ct);
     public Task<ApiResult<ConversationDetailsApiItem>> GetAsync(string token, int id, CancellationToken ct = default) =>
         SendAsync<ConversationDetailsApiItem>(HttpMethod.Get, $"api/messages/{id}", token, null, ct);
     public Task<ApiResult<ConversationApiItem>> StartAsync(string token, StartConversationApiInput body, CancellationToken ct = default) =>

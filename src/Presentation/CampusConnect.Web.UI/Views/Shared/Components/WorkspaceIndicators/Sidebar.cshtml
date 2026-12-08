@@ -1,0 +1,2 @@
+@model CampusConnect.Web.UI.Models.Dashboard.WorkspaceIndicatorsViewModel
+@if (Model.UnreadMessages > 0) { <span class="app-sidebar__count" aria-label="@Model.UnreadMessages unread messages">@(Model.UnreadMessages > 99 ? "99+" : Model.UnreadMessages)</span> }

@@ -15,3 +15,4 @@ public sealed record MessageResponse(int Id, string SenderUserId, string SenderN
 
 public sealed record ConversationDetailsResponse(ConversationResponse Conversation, IReadOnlyList<MessageResponse> Messages);
 public sealed record MessageReadResponse(bool Updated);
+public sealed record UnreadMessageCountResponse(int Count);

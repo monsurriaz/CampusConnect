@@ -21,5 +21,5 @@ public sealed class CommunityPostFormViewModel
     [Display(Name = "Ends at (optional)")] public DateTime? EndsAt { get; set; }
 }
 
-public sealed record CommunityFeedPageViewModel(CommunityPostKind? Kind, IReadOnlyList<CommunityPostApiItem> Posts, string? ErrorMessage);
+public sealed record CommunityFeedPageViewModel(CommunityPostKind? Kind, string Sort, IReadOnlyList<CommunityPostApiItem> Posts, string? ErrorMessage);
 public sealed record CommunityPostPageViewModel(CommunityPostDetailsApiItem Details, bool IsOwner, string? ErrorMessage = null, string? StatusMessage = null);

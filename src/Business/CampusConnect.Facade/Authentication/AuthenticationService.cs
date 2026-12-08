@@ -1,6 +1,9 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
+using Microsoft.AspNetCore.WebUtilities;
+using CampusConnect.Entities.Authorization;
 using CampusConnect.DataAccess.Identity;
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Students;
@@ -74,12 +77,13 @@ public sealed class AuthenticationService(
             return AuthenticationResult.Failure(registration.Errors);
         }
 
-        return await CreateAuthenticationResultAsync(registration.User, cancellationToken);
+        return await CreateAuthenticationResultAsync(registration.User, rememberMe: false, cancellationToken);
     }
 
     public async Task<AuthenticationResult> LoginAsync(
         string email,
         string password,
+        bool rememberMe = false,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -100,7 +104,61 @@ public sealed class AuthenticationService(
             return AuthenticationResult.Failure(["Invalid email or password."]);
         }
 
-        return await CreateAuthenticationResultAsync(user, cancellationToken);
+        return await CreateAuthenticationResultAsync(user, rememberMe, cancellationToken);
+    }
+
+    public async Task<AuthenticationResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+            return AuthenticationResult.Failure(["Your session has expired. Please sign in again."]);
+
+        var tokenHash = HashRefreshToken(refreshToken);
+        var now = DateTime.UtcNow;
+        var token = await dbContext.AuthenticationRefreshTokens.SingleOrDefaultAsync(
+            item => item.TokenHash == tokenHash && item.RevokedAtUtc == null && item.ExpiresAtUtc > now,
+            cancellationToken);
+        if (token is null)
+            return AuthenticationResult.Failure(["Your session has expired. Please sign in again."]);
+
+        var user = await userManager.FindByIdAsync(token.UserId);
+        if (user is null)
+        {
+            token.RevokedAtUtc = now;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return AuthenticationResult.Failure(["Your session has expired. Please sign in again."]);
+        }
+
+        token.RevokedAtUtc = now;
+        var nextRefreshToken = CreateRefreshToken();
+        var nextHash = HashRefreshToken(nextRefreshToken);
+        dbContext.AuthenticationRefreshTokens.Add(new AuthenticationRefreshToken
+        {
+            UserId = user.Id,
+            TokenHash = nextHash,
+            ExpiresAtUtc = token.ExpiresAtUtc
+        });
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            dbContext.ChangeTracker.Clear();
+            return AuthenticationResult.Failure(["Your session has expired. Please sign in again."]);
+        }
+        return AuthenticationResult.Success(await CreateAuthenticationResponseAsync(
+            user, nextRefreshToken, token.ExpiresAtUtc, cancellationToken));
+    }
+
+    public async Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken)) return;
+        var tokenHash = HashRefreshToken(refreshToken);
+        var token = await dbContext.AuthenticationRefreshTokens.SingleOrDefaultAsync(
+            item => item.TokenHash == tokenHash && item.RevokedAtUtc == null, cancellationToken);
+        if (token is null) return;
+        token.RevokedAtUtc = DateTime.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<CurrentUserResponse?> GetCurrentUserAsync(
@@ -120,8 +178,23 @@ public sealed class AuthenticationService(
     }
 
     private async Task<AuthenticationResult> CreateAuthenticationResultAsync(
-        ApplicationUser user,
-        CancellationToken cancellationToken)
+        ApplicationUser user, bool rememberMe, CancellationToken cancellationToken)
+    {
+        var refreshToken = CreateRefreshToken();
+        var refreshExpiresAt = DateTime.UtcNow.Add(rememberMe ? TimeSpan.FromDays(30) : TimeSpan.FromHours(24));
+        dbContext.AuthenticationRefreshTokens.Add(new AuthenticationRefreshToken
+        {
+            UserId = user.Id,
+            TokenHash = HashRefreshToken(refreshToken),
+            ExpiresAtUtc = refreshExpiresAt
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return AuthenticationResult.Success(await CreateAuthenticationResponseAsync(
+            user, refreshToken, refreshExpiresAt, cancellationToken));
+    }
+
+    private async Task<AuthenticationResponse> CreateAuthenticationResponseAsync(
+        ApplicationUser user, string refreshToken, DateTime refreshExpiresAt, CancellationToken cancellationToken)
     {
         var roles = await userManager.GetRolesAsync(user);
         var profile = await dbContext.StudentProfiles.AsNoTracking()
@@ -159,12 +232,19 @@ public sealed class AuthenticationService(
             signingCredentials: credentials);
         var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
 
-        return AuthenticationResult.Success(new AuthenticationResponse(
+        return new AuthenticationResponse(
             accessToken,
             expiresAt,
+            refreshToken,
+            refreshExpiresAt,
             user.Id,
             user.Email ?? string.Empty,
             displayName,
-            roles.ToArray()));
+            roles.ToArray());
     }
+
+    private static string CreateRefreshToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(64));
+
+    private static string HashRefreshToken(string token) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token)));
 }

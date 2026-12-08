@@ -12,7 +12,12 @@ public interface IAuthenticationService
     Task<AuthenticationResult> LoginAsync(
         string email,
         string password,
+        bool rememberMe = false,
         CancellationToken cancellationToken = default);
+
+    Task<AuthenticationResult> RefreshAsync(string refreshToken, CancellationToken cancellationToken = default);
+
+    Task RevokeRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
 
     Task<CurrentUserResponse?> GetCurrentUserAsync(
         string userId,
