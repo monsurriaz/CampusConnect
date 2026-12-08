@@ -10,6 +10,7 @@
     var tutoringRequests = Model.TutorSessions.Count(item => item.Status == "Pending");
     var pendingPurchases = Model.Purchases.Count(item => item.Status == MarketplacePurchaseStatus.Pending);
     var purchaseRequests = Model.PurchaseInbox.Count(item => item.Status == MarketplacePurchaseStatus.Pending);
+    var isVerified = Model.VerificationStatus == StudentVerificationStatus.Approved;
 }
 <section class="dashboard-wrap">
     <div class="dashboard-welcome dashboard-welcome--student">
@@ -17,9 +18,11 @@
         <div class="dashboard-welcome__badge dashboard-welcome__badge--student"><span>STUDENT SPACE</span><strong>Make campus<br />work for you.</strong><i aria-hidden="true">↗</i></div>
     </div>
     @if (Model.Errors.Count > 0) { <div class="notice notice--error" role="alert">Some dashboard information could not load: @string.Join(" ", Model.Errors)</div> }
-    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>At a glance</h2></div><a asp-route="MarketplaceIndex">Explore marketplace ↗</a></div>
+    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>At a glance</h2></div>@if (isVerified) { <a asp-route="MarketplaceIndex">Explore marketplace ↗</a> }</div>
     <div class="dashboard-metrics dashboard-metrics--student">
         <a class="dashboard-metric dashboard-metric--olive" asp-route="StudentVerificationIndex"><span>Student verification</span><strong class="dashboard-metric__word">@(Model.VerificationStatus?.ToString() ?? "Start")</strong><small>@(Model.HasVerificationRequest ? "Your latest review status" : "Submit your student details") <b>↗</b></small></a>
+        @if (isVerified)
+        {
         <a class="dashboard-metric dashboard-metric--paper" asp-action="Index" asp-controller="Marketplace"><span>Your listings</span><strong>@Model.Listings.Count.ToString("00")</strong><small>Sale listings <b>↗</b></small></a>
         <a class="dashboard-metric dashboard-metric--paper" asp-action="Mine" asp-controller="Resources"><span>Resource offers</span><strong>@Model.ResourceOffers.Count.ToString("00")</strong><small>Borrow or rent <b>↗</b></small></a>
         <a class="dashboard-metric dashboard-metric--clay" asp-action="Inbox" asp-controller="Resources"><span>Requests for you</span><strong>@waitingForYou.ToString("00")</strong><small>Awaiting your response <b>↗</b></small></a>
@@ -29,8 +32,15 @@
         <a class="dashboard-metric dashboard-metric--paper" asp-action="Mine" asp-controller="Collaborations"><span>My collaborations</span><strong>@Model.Collaborations.Count.ToString("00")</strong><small>Groups you created or joined <b>↗</b></small></a>
         <a class="dashboard-metric dashboard-metric--olive" asp-action="PurchaseInbox" asp-controller="Marketplace"><span>Purchase inbox</span><strong>@purchaseRequests.ToString("00")</strong><small>Buyer requests awaiting you <b>↗</b></small></a>
         <a class="dashboard-metric dashboard-metric--paper" asp-action="Purchases" asp-controller="Marketplace"><span>My purchase requests</span><strong>@pendingPurchases.ToString("00")</strong><small>Waiting on sellers <b>↗</b></small></a>
+        }
+        else
+        {
+            <div class="dashboard-access-notice"><strong>Verify to unlock your campus tools</strong><p>Tutoring, marketplace, study groups, the campus feed, and borrow/rent become available after an administrator approves your student status.</p><a class="button button--dark" asp-route="StudentVerificationIndex">Continue verification ↗</a></div>
+        }
     </div>
 
+    @if (isVerified)
+    {
     <div class="dashboard-section-heading dashboard-section-heading--spaced"><div><p class="eyebrow">SHORTCUTS</p><h2>What would you like to do?</h2></div><span>YOUR CAMPUS TOOLS</span></div>
     <div class="dashboard-shortcuts">
         <a asp-action="Index" asp-controller="Marketplace"><span>01</span><strong>Find or sell something</strong><small>Explore the student marketplace</small><b>↗</b></a>
@@ -59,4 +69,5 @@
             </div>
         }
     </div>
+    }
 </section>

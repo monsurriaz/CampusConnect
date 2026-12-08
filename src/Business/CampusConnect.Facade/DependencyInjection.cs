@@ -25,10 +25,12 @@ public static class DependencyInjection
         services.AddScoped<ITutorSessionService, TutorSessionService>();
         services.AddScoped<ITutorOfferService, TutorOfferService>();
         services.AddScoped<ICollaborationService, CollaborationService>();
+        services.AddScoped<ICollaborationChatService, CollaborationChatService>();
         services.AddScoped<ICommunityFeedService, CommunityFeedService>();
         services.AddScoped<CampusConnect.Facade.StudentConnections.IStudentConnectionService, CampusConnect.Facade.StudentConnections.StudentConnectionService>();
         services.AddScoped<IMessagingService, MessagingService>();
         services.AddScoped<IUserNotificationService, UserNotificationService>();
+        services.AddScoped<IAdminNotificationService, AdminNotificationService>();
         services.AddScoped<IStudentReviewService, StudentReviewService>();
         services.AddScoped<IMarketplacePurchaseService, MarketplacePurchaseService>();
         return services;

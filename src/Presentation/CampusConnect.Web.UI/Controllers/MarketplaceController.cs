@@ -8,10 +8,12 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Hosting;
+using CampusConnect.Web.UI.Filters;
 
 namespace CampusConnect.Web.UI.Controllers;
 
 [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
+[TypeFilter(typeof(VerifiedStudentFeatureFilter))]
 [Route("marketplace")]
 public sealed class MarketplaceController(
     MarketplaceApiClient apiClient,

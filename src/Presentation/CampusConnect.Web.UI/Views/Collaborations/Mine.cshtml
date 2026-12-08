@@ -3,23 +3,44 @@
     Layout = "_CampusConnectLayout";
     ViewData["Title"] = "My collaborations";
     ViewData["PageClass"] = "collaboration-page";
+    var userId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+    var created = Model.Where(item => item.CreatorUserId == userId).ToList();
+    var applied = Model.Where(item => item.CreatorUserId != userId).ToList();
 }
 <section class="collaboration-wrap">
     <a class="marketplace-back-link" asp-action="Index">← Browse opportunities</a>
-    <div class="collaboration-section-heading"><div><p class="eyebrow">YOUR CAMPUS PROJECTS</p><h1>My collaborations</h1></div><a class="button button--dark" asp-action="Create">Start a group ↗</a></div>
+    <div class="collaboration-section-heading"><div><p class="eyebrow">YOUR CAMPUS PROJECTS</p><h1>My collaborations</h1><p>Manage groups you started and track applications you sent.</p></div><a class="button button--dark" asp-action="Create">Start a group ↗</a></div>
     @if (ViewData["StatusMessage"] is string success) { <div class="notice notice--success" role="status">@success</div> }
     @if (ViewData["ServiceError"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
     @if (Model.Count == 0 && ViewData["ServiceError"] is null) { <div class="collaboration-empty"><span>✳</span><h2>Your next good idea starts here.</h2><p>Create a study group, find project teammates, or apply to join an opportunity.</p><a class="button button--dark" asp-action="Index">Explore opportunities ↗</a></div> }
-    else if (Model.Count > 0)
+    @if (created.Count > 0)
     {
+        <div class="collaboration-section-heading collaboration-section-heading--mine"><div><p class="eyebrow">GROUPS YOU STARTED</p><h2>Created by you</h2></div><span>@created.Count.ToString("00") groups</span></div>
         <div class="collaboration-grid">
-            @foreach (var item in Model)
+            @foreach (var item in created)
             {
-                <article class="collaboration-card">
+                <article class="collaboration-card collaboration-card--created">
                     <div class="collaboration-card__top"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+                    <span class="collaboration-card__ownership">Organizer · You</span>
                     <p class="collaboration-card__topic">@item.Topic</p><h2>@item.Title</h2><p class="collaboration-card__description">@item.Description</p>
-                    <div class="collaboration-card__meta"><span>@(item.CreatorUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ? "Created by you" : $"By {item.CreatorName}")</span><span>@(item.MyApplicationStatus ?? "Creator") · @item.MemberCount / @item.MaximumMembers</span></div>
-                    <a class="button button--outline" asp-action="Details" asp-route-id="@item.Id">View details ↗</a>
+                    <div class="collaboration-card__meta"><span>Applications and group controls</span><span>@item.MemberCount / @item.MaximumMembers members</span></div>
+                    <a class="button button--outline" asp-action="Details" asp-route-id="@item.Id">Manage group ↗</a>
+                </article>
+            }
+        </div>
+    }
+    @if (applied.Count > 0)
+    {
+        <div class="collaboration-section-heading collaboration-section-heading--mine"><div><p class="eyebrow">GROUPS YOU ASKED TO JOIN</p><h2>Your applications</h2></div><span>@applied.Count.ToString("00") applications</span></div>
+        <div class="collaboration-grid">
+            @foreach (var item in applied)
+            {
+                <article class="collaboration-card collaboration-card--applied">
+                    <div class="collaboration-card__top"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@((item.MyApplicationStatus ?? "pending").ToLowerInvariant())">@(item.MyApplicationStatus ?? "Pending")</span></div>
+                    <span class="collaboration-card__ownership">@(item.MyApplicationStatus == "Accepted" ? "Member" : "Application · By " + item.CreatorName)</span>
+                    <p class="collaboration-card__topic">@item.Topic</p><h2>@item.Title</h2><p class="collaboration-card__description">@item.Description</p>
+                    <div class="collaboration-card__meta"><span>Group by @item.CreatorName</span><span>@item.MemberCount / @item.MaximumMembers members</span></div>
+                    <a class="button button--outline" asp-action="Details" asp-route-id="@item.Id">@(item.MyApplicationStatus == "Accepted" ? "Open group ↗" : "View application ↗")</a>
                 </article>
             }
         </div>

@@ -48,6 +48,12 @@ public sealed class CollaborationApiClient(HttpClient httpClient)
         string token, int id, CancellationToken cancellationToken = default) =>
         SendAsync<CollaborationApiItem>(HttpMethod.Post, $"api/collaborations/{id}/close", token, new { }, cancellationToken);
 
+    public Task<ApiResult<IReadOnlyList<CollaborationChatMessageApiItem>>> GetMessagesAsync(string token, int id, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<CollaborationChatMessageApiItem>>(HttpMethod.Get, $"api/collaborations/{id}/messages", token, null, ct);
+
+    public Task<ApiResult<CollaborationChatMessageApiItem>> SendMessageAsync(string token, int id, CollaborationChatMessageApiInput body, CancellationToken ct = default) =>
+        SendAsync<CollaborationChatMessageApiItem>(HttpMethod.Post, $"api/collaborations/{id}/messages", token, body, ct);
+
     private async Task<ApiResult<T>> SendAsync<T>(
         HttpMethod method, string path, string token, object? body, CancellationToken cancellationToken)
         where T : class

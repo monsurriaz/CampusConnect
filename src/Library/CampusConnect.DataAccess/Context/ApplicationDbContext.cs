@@ -53,6 +53,8 @@ public class ApplicationDbContext
 
     public DbSet<CollaborationApplication> CollaborationApplications => Set<CollaborationApplication>();
 
+    public DbSet<CollaborationMessage> CollaborationMessages => Set<CollaborationMessage>();
+
     // Authorization entities
     public DbSet<Permission> Permissions => Set<Permission>();
 

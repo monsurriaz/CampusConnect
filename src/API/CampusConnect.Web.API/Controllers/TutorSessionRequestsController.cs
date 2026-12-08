@@ -33,6 +33,11 @@ public sealed class TutorSessionRequestsController(ITutorSessionService sessions
     }
 
     [Authorize(Policy = ApplicationPermissions.TutoringRequest)]
+    [HttpGet("offers/{tutorOfferId:int}/unavailable-slots")]
+    public async Task<ActionResult<IReadOnlyList<DateTimeOffset>>> UnavailableSlots(int tutorOfferId, CancellationToken cancellationToken) =>
+        Ok(await sessions.GetUnavailableSlotsAsync(tutorOfferId, cancellationToken));
+
+    [Authorize(Policy = ApplicationPermissions.TutoringRequest)]
     [HttpPost("offers/{tutorOfferId:int}")]
     [ProducesResponseType<TutorSessionRequestResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<TutorSessionRequestResponse>> Create(

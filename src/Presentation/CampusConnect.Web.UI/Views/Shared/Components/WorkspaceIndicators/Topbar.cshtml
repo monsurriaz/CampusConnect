@@ -1,11 +1,14 @@
 @model CampusConnect.Web.UI.Models.Dashboard.WorkspaceIndicatorsViewModel
 <div class="app-topbar__indicators" aria-label="Your activity">
+    @if (!Model.IsAdministrator)
+    {
     <a class="app-topbar__icon-link" asp-route="MessagesIndex" aria-label="Messages@(Model.UnreadMessages > 0 ? $", {Model.UnreadMessages} unread" : "")" title="Messages">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5ZM8 9h8M8 13h5"/></svg><span>Messages</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4V5ZM8 9h8M8 13h5"/></svg>
         @if (Model.UnreadMessages > 0) { <b class="app-topbar__badge">@(Model.UnreadMessages > 99 ? "99+" : Model.UnreadMessages)</b> }
     </a>
+    }
     <a class="app-topbar__icon-link" asp-route="NotificationsIndex" aria-label="Notifications@(Model.UnreadNotifications > 0 ? $", {Model.UnreadNotifications} unread" : "")" title="Notifications">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Notifications</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
         @if (Model.UnreadNotifications > 0) { <b class="app-topbar__badge">@(Model.UnreadNotifications > 99 ? "99+" : Model.UnreadNotifications)</b> }
     </a>
 </div>

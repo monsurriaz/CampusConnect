@@ -66,6 +66,9 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
         string token, CancellationToken cancellationToken = default) =>
         SendAsync<IReadOnlyList<TutorSessionApiItem>>(HttpMethod.Get, "api/tutoring-requests/inbox", token, null, cancellationToken);
 
+    public Task<ApiResult<IReadOnlyList<DateTimeOffset>>> GetUnavailableTutorSlotsAsync(string token, int tutorOfferId, CancellationToken cancellationToken = default) =>
+        SendAsync<IReadOnlyList<DateTimeOffset>>(HttpMethod.Get, $"api/tutoring-requests/offers/{tutorOfferId}/unavailable-slots", token, null, cancellationToken);
+
     public Task<ApiResult<TutorSessionApiItem>> RespondTutorSessionAsync(
         string token, int id, TutorSessionDecisionApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<TutorSessionApiItem>(HttpMethod.Post, $"api/tutoring-requests/{id}/respond", token, body, cancellationToken);

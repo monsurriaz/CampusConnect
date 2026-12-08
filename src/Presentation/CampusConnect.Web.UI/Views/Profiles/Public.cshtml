@@ -14,6 +14,8 @@
     {
         var profile = Model.Profile;
         <p class="eyebrow"><span class="eyebrow__dot"></span> STUDENT PROFILE</p>
+        @if (TempData["StatusMessage"] is string status) { <div class="notice notice--success" role="status">@status</div> }
+        @if (TempData["ErrorMessage"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
         <article class="profile-card">
             <div class="profile-card__cover"><span>STUDENT PROFILE</span><span>CAMPUSCONNECT</span></div>
             <div class="profile-card__content">
@@ -21,7 +23,21 @@
                 else { <div class="profile-avatar profile-avatar--initials" aria-hidden="true">@profile.FirstName[..1]@profile.LastName[..1]</div> }
                 <div class="profile-card__identity"><h1>@profile.FirstName @profile.LastName</h1><p>@(profile.Program ?? profile.Department ?? "CampusConnect student")</p></div>
                 @if (Model.IsOwner) { <a class="profile-card__edit" asp-action="Edit">Edit profile ↗</a> }
-                else if (User.IsInRole("Student")) { <a class="profile-card__edit" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@profile.UserId">Message ↗</a> }
+                else if (User.IsInRole("Student"))
+                {
+                    <div class="profile-card__actions">
+                    @if (Model.ConnectionState == "Connected") { <a class="button button--dark" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@profile.UserId">Message student ↗</a> }
+                    else if (Model.ConnectionState == "Pending" && Model.ConnectionIsIncoming) { <a class="button button--outline" asp-controller="Connections" asp-action="Index">Respond to request ↗</a> }
+                    else if (Model.ConnectionState == "Pending") { <span class="connection-card__state">Request sent</span> }
+                    else
+                    {
+                        <form asp-controller="Connections" asp-action="Send" asp-route-userId="@profile.UserId" method="post">
+                            <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
+                            <button class="button button--dark" type="submit">Connect with @profile.FirstName ↗</button>
+                        </form>
+                    }
+                    </div>
+                }
                 <div class="profile-facts">
                     @if (!string.IsNullOrWhiteSpace(profile.Department)) { <div><span>DEPARTMENT</span><strong>@profile.Department</strong></div> }
                     @if (!string.IsNullOrWhiteSpace(profile.Program)) { <div><span>PROGRAM</span><strong>@profile.Program</strong></div> }
@@ -31,7 +47,7 @@
                 @if (Model.TutorOffers?.Count > 0)
                 {
                     <section class="tutor-profile"><p class="eyebrow">PEER TUTOR</p><h2>Available tutoring</h2>
-                        @foreach (var offer in Model.TutorOffers!) { <article class="tutor-profile__offer"><p class="tutor-profile__subjects">@offer.Subject</p><p>@offer.Introduction</p><div class="tutor-profile__facts"><span><strong>Rate</strong> @(offer.HourlyRate is null or 0 ? "Free" : $"৳{offer.HourlyRate:N2} / hour")</span>@if (!string.IsNullOrWhiteSpace(offer.Availability)) { <span><strong>Availability</strong> @offer.Availability</span> }@if (!Model.IsOwner) { <a class="button button--dark" asp-controller="Tutors" asp-action="RequestSession" asp-route-offerId="@offer.Id">Request this session ↗</a> }</div></article> }
+                        @foreach (var offer in Model.TutorOffers!) { <article class="tutor-profile__offer"><p class="tutor-profile__subjects">@offer.Subject</p><p>@offer.Introduction</p><div class="tutor-profile__facts"><span><strong>Rate</strong> @(offer.HourlyRate is null or 0 ? "Free" : $"৳{offer.HourlyRate:N2} / hour")</span><span><strong>Weekly schedule</strong> @CampusConnect.Web.UI.Models.Tutoring.TutorWeeklyScheduleFormatter.Format(offer.Availability)</span></div>@if (!Model.IsOwner) { <div class="tutor-profile__actions"><a class="button button--outline" asp-controller="Tutors" asp-action="RequestSession" asp-route-offerId="@offer.Id">Choose a time ↗</a><span>Pick an open slot from the tutor’s weekly schedule.</span></div> }</article> }
                         @if (Model.IsOwner) { <a class="button button--outline" asp-controller="Tutors" asp-action="MyOffers">Manage your offers ↗</a> }
                     </section>
                 }

@@ -9,7 +9,7 @@ public sealed class TutorSessionRequestFormViewModel
     public string Subject { get; set; } = string.Empty;
 
     [Display(Name = "Preferred session time")]
-    public DateTime RequestedFor { get; set; } = DateTime.Now.AddDays(1);
+    public DateTimeOffset RequestedFor { get; set; } = DateTimeOffset.Now.AddDays(1);
 
     [StringLength(1000)]
     [Display(Name = "Message to the tutor (optional)")]

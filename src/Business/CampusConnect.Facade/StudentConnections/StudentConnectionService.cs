@@ -13,7 +13,11 @@ public sealed class StudentConnectionService(ApplicationDbContext db, IUserNotif
         var term = search?.Trim();
         if (string.IsNullOrWhiteSpace(term) || term.Length < 2) return [];
         var people = await db.StudentProfiles.AsNoTracking().Where(p => p.UserId != userId
-                && (EF.Functions.Like(p.FirstName + " " + p.LastName, $"%{term}%")
+                && (p.UserId.Contains(term)
+                    || db.StudentVerifications.Any(v => v.UserId == p.UserId
+                        && v.Status == StudentVerificationStatus.Approved
+                        && EF.Functions.Like(v.StudentIdNumber, $"%{term}%"))
+                    || EF.Functions.Like(p.FirstName + " " + p.LastName, $"%{term}%")
                     || (p.Department != null && EF.Functions.Like(p.Department, $"%{term}%"))))
             .OrderBy(p => p.FirstName).ThenBy(p => p.LastName).Take(50)
             .Select(p => new { p.UserId, p.FirstName, p.LastName, p.Department, p.Program, p.ProfileImageUrl }).ToListAsync(ct);

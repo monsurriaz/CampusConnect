@@ -15,7 +15,18 @@ public sealed class TutorOfferFormViewModel
     [Required, StringLength(120, MinimumLength = 2)] public string Subject { get; set; } = string.Empty;
     [Required, StringLength(1000, MinimumLength = 10)] public string Introduction { get; set; } = string.Empty;
     [Range(typeof(decimal), "0", "999999.99")] [Display(Name = "Hourly rate (BDT); leave blank for free tutoring")] public decimal? HourlyRate { get; set; }
-    [StringLength(300)] public string? Availability { get; set; }
+    public List<TutorWeeklySlotFormItem> WeeklySlots { get; set; } = Enum.GetValues<DayOfWeek>()
+        .Select(day => new TutorWeeklySlotFormItem { Day = day }).ToList();
+
+    public string ToAvailability() => string.Join(";", WeeklySlots.Where(x => x.Enabled && !string.IsNullOrWhiteSpace(x.Time))
+        .OrderBy(x => x.Day).Select(x => $"{x.Day.ToString()[..3]}={x.Time}+06:00"));
+}
+
+public sealed class TutorWeeklySlotFormItem
+{
+    public DayOfWeek Day { get; set; }
+    public bool Enabled { get; set; }
+    public string? Time { get; set; }
 }
 
 public sealed class TutorOffersPageViewModel
@@ -25,5 +36,5 @@ public sealed class TutorOffersPageViewModel
     public string? ErrorMessage { get; init; }
 }
 
-public sealed record TutorSessionPageViewModel(TutorOfferApiItem Offer, TutorSessionRequestFormViewModel Form);
+public sealed record TutorSessionPageViewModel(TutorOfferApiItem Offer, TutorSessionRequestFormViewModel Form, IReadOnlyList<DateTimeOffset> AvailableSlots);
 

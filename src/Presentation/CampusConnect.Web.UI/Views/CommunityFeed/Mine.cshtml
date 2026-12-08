@@ -1,0 +1,8 @@
+@model CampusConnect.Web.UI.Models.CommunityFeed.CommunityFeedMineViewModel
+@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = "My posts"; ViewData["PageClass"] = "community-page"; }
+<section class="community-mine-wrap">
+    <header class="community-mine-heading"><div><p class="eyebrow"><span class="eyebrow__dot"></span> YOUR CAMPUS VOICE</p><h1>My posts</h1><p>A personal index of what you’ve shared and the conversations it started.</p></div><div class="community-heading__actions"><a class="button button--outline" asp-action="Index">Back to feed</a><a class="button button--dark" asp-action="Create">Create a post ↗</a></div></header>
+    @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+    @if (Model.Posts.Count == 0) { <div class="community-empty"><span>✳</span><h2>You haven’t posted yet.</h2><p>Your posts and their activity will collect here.</p><a class="button button--dark" asp-action="Create">Write your first post ↗</a></div> }
+    else { <div class="community-mine-grid">@foreach (var post in Model.Posts) { <article class="community-mine-card"><div class="community-mine-card__meta"><span>@post.Kind</span><span>@post.Status</span></div><a asp-action="Details" asp-route-id="@post.Id"><h2>@post.Title</h2></a><p>@(post.Body.Length > 180 ? post.Body[..180] + "…" : post.Body)</p><footer><time>@post.CreatedAt.ToLocalTime().ToString("MMM d, yyyy")</time><a asp-action="Details" asp-route-id="@post.Id">@post.ReplyCount replies →</a></footer></article> }</div> }
+</section>

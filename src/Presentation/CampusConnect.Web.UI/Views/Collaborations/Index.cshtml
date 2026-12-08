@@ -12,8 +12,8 @@
     </div>
     @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
     <form method="get" class="collaboration-filter">
-        <label for="collaboration-search">Explore opportunities</label>
-        <div><input id="collaboration-search" type="search" name="search" value="@Model.Search" placeholder="Search a subject, skill, or project" />
+        <label class="collaboration-filter__label" for="collaboration-search">Explore opportunities</label>
+        <div class="collaboration-filter__controls"><input id="collaboration-search" type="search" name="search" value="@Model.Search" placeholder="Search a subject, skill, or project" />
             <select name="kind" aria-label="Filter opportunity type"><option value="">All opportunities</option><option value="StudyGroup" selected="@(Model.Kind == CollaborationKind.StudyGroup)">Study groups</option><option value="Project" selected="@(Model.Kind == CollaborationKind.Project)">Project teams</option></select>
             <button class="button button--dark" type="submit">Search ↗</button></div>
     </form>

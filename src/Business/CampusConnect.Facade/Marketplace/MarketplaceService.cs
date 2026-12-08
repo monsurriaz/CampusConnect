@@ -1,11 +1,12 @@
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Marketplace;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Marketplace;
 
-public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarketplaceService
+public sealed class MarketplaceService(ApplicationDbContext dbContext, IAdminNotificationService adminNotifications) : IMarketplaceService
 {
     public async Task<IReadOnlyList<MarketplaceListingItem>> BrowseAsync(
         string? search,
@@ -151,6 +152,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         };
         dbContext.MarketplaceListings.Add(listing);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await adminNotifications.NotifyAllAdminsAsync("Marketplace listing needs review",
+            $"A new listing, “{listing.Title}”, is waiting for approval.", "/admin/listings", cancellationToken);
         return new(ToItem(listing, seller.Email), null);
     }
 
@@ -191,6 +194,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext) : IMarket
         listing.ReviewerUserId = null;
         listing.ReviewedAt = null;
         await dbContext.SaveChangesAsync(cancellationToken);
+        await adminNotifications.NotifyAllAdminsAsync("Marketplace listing needs review",
+            $"An updated listing, “{listing.Title}”, is waiting for approval.", "/admin/listings", cancellationToken);
 
         var sellerEmail = await dbContext.Users.AsNoTracking()
             .Where(user => user.Id == userId)

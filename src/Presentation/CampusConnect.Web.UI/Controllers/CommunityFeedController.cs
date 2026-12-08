@@ -3,6 +3,7 @@ using CampusConnect.Entities.Enums;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.CommunityFeed;
 using CampusConnect.Web.UI.Services;
+using CampusConnect.Web.UI.Filters;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace CampusConnect.Web.UI.Controllers;
 
 [Authorize(Roles = ApplicationRoles.Student)]
+[TypeFilter(typeof(VerifiedStudentFeatureFilter))]
 [Route("community")]
 public sealed class CommunityFeedController(CommunityFeedApiClient api) : Controller
 {
@@ -27,7 +29,7 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         var result = await api.MineAsync(token, ct);
-        return View("Index", new CommunityFeedPageViewModel(null, "Latest", result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
+        return View(new CommunityFeedMineViewModel(result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
 
     [HttpGet("new")]

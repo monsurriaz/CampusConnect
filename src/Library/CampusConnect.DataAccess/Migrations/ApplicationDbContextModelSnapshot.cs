@@ -494,6 +494,42 @@ namespace CampusConnect.DataAccess.Migrations
                     b.ToTable("CollaborationApplications", (string)null);
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationMessage", b =>
+                {
+                    b.Property<int>("CollaborationMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CollaborationMessageId"));
+
+                    b.Property<string>("AuthorUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("CollaborationOpportunityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CollaborationMessageId");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("CollaborationOpportunityId", "CreatedAt");
+
+                    b.ToTable("CollaborationMessages", (string)null);
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationOpportunity", b =>
                 {
                     b.Property<int>("CollaborationOpportunityId")
@@ -1417,6 +1453,21 @@ namespace CampusConnect.DataAccess.Migrations
                         .WithMany()
                         .HasForeignKey("CollaborationOpportunityId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.CollaborationMessage", b =>
+                {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.Entities.Students.CollaborationOpportunity", null)
+                        .WithMany()
+                        .HasForeignKey("CollaborationOpportunityId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

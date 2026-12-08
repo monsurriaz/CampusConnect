@@ -50,7 +50,11 @@ public sealed record CollaborationDetailsViewModel(
     bool IsCreator,
     IReadOnlyList<CollaborationApplicationApiItem> Applications,
     CollaborationApplicationFormViewModel ApplicationForm,
-    string? ApplicationsError = null);
+    string? ApplicationsError = null,
+    IReadOnlyList<CollaborationChatMessageApiItem>? ChatMessages = null,
+    string? ChatError = null);
+
+public sealed record CollaborationChatMessageApiItem(int Id, int OpportunityId, string AuthorUserId, string AuthorName, string Body, DateTime CreatedAt);
 
 public sealed record CollaborationApiItem(
     int Id,
@@ -90,3 +94,4 @@ public sealed record CollaborationCreateApiInput(
 
 public sealed record CollaborationApplyApiInput(string Message);
 public sealed record CollaborationDecisionApiInput(bool Accept, string? DecisionNote);
+public sealed record CollaborationChatMessageApiInput(string Body);

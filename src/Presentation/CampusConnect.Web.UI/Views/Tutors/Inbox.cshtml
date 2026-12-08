@@ -29,7 +29,7 @@
                     }
                     else if (item.Status == "Accepted")
                     {
-                        <div class="resource-request-card__accepted"><p>Accepted. Coordinate the meeting details directly with the student.</p><form asp-action="Complete" asp-route-id="@item.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
+                        <div class="resource-request-card__accepted"><p>Accepted. Use your private inbox to coordinate the meeting details.</p><a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@item.StudentUserId">Message student ↗</a><form asp-action="Complete" asp-route-id="@item.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
                     }
                     @if (!string.IsNullOrWhiteSpace(item.DecisionNote)) { <p class="resource-request-card__decision">Your note: @item.DecisionNote</p> }
                 </article>

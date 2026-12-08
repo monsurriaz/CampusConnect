@@ -31,14 +31,14 @@
                     @if (request.Status == ResourceRequestStatus.Pending)
                     {
                         <form asp-action="Respond" asp-route-id="@request.Id" method="post" class="resource-request-decision">
-                            <label for="decision-note-@request.Id">Note to student (optional)</label>
-                            <textarea id="decision-note-@request.Id" name="decisionNote" rows="2" maxlength="1000" placeholder="Add a note if useful"></textarea>
-                            <div class="admin-review-form__actions"><button class="button button--dark" type="submit" name="accept" value="true">Accept request</button><button class="button button--reject" type="submit" name="accept" value="false">Decline</button></div>
+                            <div class="resource-request-decision__note"><label for="decision-note-@request.Id">Note to student <span>(optional)</span></label><textarea id="decision-note-@request.Id" name="decisionNote" rows="3" maxlength="1000" placeholder="Add a note if useful"></textarea></div>
+                            <div class="resource-request-decision__actions"><button class="button button--dark" type="submit" name="accept" value="true">Accept request</button><button class="button button--reject" type="submit" name="accept" value="false">Decline</button></div>
                         </form>
                     }
                     else if (request.Status == ResourceRequestStatus.Accepted)
                     {
-                        <div class="resource-request-card__accepted"><p>Accepted. Coordinate pickup and return directly with the student.</p>
+                        <div class="resource-request-card__accepted"><p>Accepted. Use your private inbox to coordinate pickup and return.</p>
+                            <a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@request.RequesterUserId">Message student ↗</a>
                             <form asp-action="Complete" asp-route-id="@request.Id" method="post"><button class="button button--outline" type="submit">Mark as returned</button></form>
                         </div>
                     }

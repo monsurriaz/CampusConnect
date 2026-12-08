@@ -54,8 +54,16 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db, IUserNot
         notifications.Add(purchase.BuyerUserId, UserNotificationType.MarketplaceRequest,
             accept ? "Your marketplace request was accepted" : "Your marketplace request was declined",
             $"{purchase.Listing.Title} · {purchase.Status}.", "/marketplace/purchases");
-        await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await tx.CommitAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            await tx.RollbackAsync(ct);
+            return new(null, "The item or request changed while you were responding. Refresh the purchase inbox and try again.");
+        }
         return new(await ProjectOne(purchaseId, ct), null);
     }
 

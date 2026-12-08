@@ -3,6 +3,7 @@ using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
 using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace CampusConnect.Facade.Tutoring;
 
@@ -13,6 +14,12 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext, IUserNot
 
     public Task<IReadOnlyList<TutorSessionRequestItem>> GetInboxAsync(string tutorUserId, CancellationToken cancellationToken = default) =>
         LoadListAsync(tutorUserId, student: false, cancellationToken);
+
+    public async Task<IReadOnlyList<DateTimeOffset>> GetUnavailableSlotsAsync(int tutorOfferId, CancellationToken cancellationToken = default) =>
+        await dbContext.TutorSessionRequests.AsNoTracking()
+            .Where(request => request.TutorOfferId == tutorOfferId
+                && (request.Status == TutorSessionRequestStatus.Pending || request.Status == TutorSessionRequestStatus.Accepted))
+            .Select(request => request.RequestedFor).Distinct().ToListAsync(cancellationToken);
 
     public async Task<TutorSessionOperationResult> CreateAsync(
         int tutorOfferId, string studentUserId, CreateTutorSessionInput input,
@@ -26,6 +33,13 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext, IUserNot
             return new(null, "You cannot request a session with yourself.", Forbidden: true);
         if (input.RequestedFor <= DateTimeOffset.UtcNow)
             return new(null, "Choose a future date and time for the session.");
+        var offeredSlots = ParseSlots(offer.Availability, DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(6)).Date);
+        if (!offeredSlots.Any(slot => slot.UtcDateTime == input.RequestedFor.UtcDateTime))
+            return new(null, "Choose one of the tutor’s published time slots.");
+        if (await dbContext.TutorSessionRequests.AnyAsync(request => request.TutorOfferId == tutorOfferId
+            && request.RequestedFor == input.RequestedFor.ToUniversalTime()
+            && (request.Status == TutorSessionRequestStatus.Pending || request.Status == TutorSessionRequestStatus.Accepted), cancellationToken))
+            return new(null, "That time slot is already booked or awaiting a decision.");
         if (!await IsVerifiedAsync(studentUserId, cancellationToken))
             return new(null, "Only verified students can request tutoring sessions.", Forbidden: true);
 
@@ -152,4 +166,32 @@ public sealed class TutorSessionService(ApplicationDbContext dbContext, IUserNot
         dbContext.StudentVerifications.AnyAsync(item =>
             item.UserId == userId && item.Status == StudentVerificationStatus.Approved,
             cancellationToken);
+
+    private static IReadOnlyList<DateTimeOffset> ParseSlots(string? value, DateTime todayInDhaka)
+    {
+        var schedule = new List<(DayOfWeek Day, TimeOnly Time)>();
+        foreach (var line in (value ?? string.Empty).Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = line.Split('=', 2);
+            if (parts.Length != 2 || parts[0].Length != 3
+                || !Enum.GetValues<DayOfWeek>().Any(day => day.ToString()[..3].Equals(parts[0], StringComparison.OrdinalIgnoreCase))) continue;
+            var day = Enum.GetValues<DayOfWeek>().Single(value => value.ToString()[..3].Equals(parts[0], StringComparison.OrdinalIgnoreCase));
+            if (!parts[1].EndsWith("+06:00", StringComparison.Ordinal) || parts[1].Length != 11
+                || !TimeOnly.TryParseExact(parts[1][..5], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)) continue;
+            schedule.Add((day, time));
+        }
+
+        var slots = new List<DateTimeOffset>();
+        for (var offset = 0; offset < 56; offset++)
+        {
+            var date = todayInDhaka.AddDays(offset);
+            foreach (var item in schedule.Where(item => item.Day == date.DayOfWeek))
+            {
+                var local = date.Add(item.Time.ToTimeSpan());
+                var slot = new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TimeSpan.FromHours(6));
+                if (slot > DateTimeOffset.UtcNow) slots.Add(slot);
+            }
+        }
+        return slots;
+    }
 }

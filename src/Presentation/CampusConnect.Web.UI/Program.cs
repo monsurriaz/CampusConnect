@@ -1,6 +1,6 @@
-using CampusConnect.Web.UI.Services;
 using CampusConnect.Web.UI.Middleware;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using CampusConnect.Web.UI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +16,7 @@ builder.Services.AddHttpClient<StudentVerificationApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddScoped<StudentVerificationStatusService>();
 builder.Services.AddHttpClient<MarketplaceApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);

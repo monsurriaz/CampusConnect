@@ -11,7 +11,7 @@ namespace CampusConnect.Web.API.Controllers;
 [ApiController]
 [Route("api/collaborations")]
 [Authorize(Roles = ApplicationRoles.Student)]
-public sealed class CollaborationsController(ICollaborationService collaborations) : ControllerBase
+public sealed class CollaborationsController(ICollaborationService collaborations, ICollaborationChatService chat) : ControllerBase
 {
     [Authorize(Policy = ApplicationPermissions.CollaborationView)]
     [HttpGet]
@@ -105,6 +105,30 @@ public sealed class CollaborationsController(ICollaborationService collaboration
         return result.Succeeded ? Ok(ToResponse(result.Item!)) : ProblemResult(result);
     }
 
+    [Authorize(Policy = ApplicationPermissions.CollaborationView)]
+    [HttpGet("{id:int}/messages")]
+    public async Task<ActionResult<IReadOnlyList<CollaborationChatMessage>>> Messages(int id, CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized();
+        var result = await chat.GetMessagesAsync(id, userId, cancellationToken);
+        if (result.NotFound) return NotFound(new ProblemDetails { Detail = result.Error });
+        if (result.Forbidden) return Forbid();
+        return Ok(result.Messages);
+    }
+
+    [Authorize(Policy = ApplicationPermissions.CollaborationView)]
+    [HttpPost("{id:int}/messages")]
+    public async Task<ActionResult<CollaborationChatMessage>> SendMessage(int id, SendCollaborationMessageRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized();
+        var result = await chat.SendAsync(id, userId, request.Body, cancellationToken);
+        if (!result.Succeeded) return result.NotFound ? NotFound(new ProblemDetails { Detail = result.Error })
+            : result.Forbidden ? Forbid() : Conflict(new ProblemDetails { Detail = result.Error });
+        return Ok(result.Message);
+    }
+
     private string? GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     private static CollaborationResponse ToResponse(CollaborationItem item) => new(
@@ -125,3 +149,5 @@ public sealed class CollaborationsController(ICollaborationService collaboration
         return Conflict(new ProblemDetails { Detail = result.Error });
     }
 }
+
+public sealed record SendCollaborationMessageRequest(string Body);

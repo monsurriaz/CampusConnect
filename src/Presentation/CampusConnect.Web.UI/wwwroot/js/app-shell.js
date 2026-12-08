@@ -10,24 +10,25 @@
     try { localStorage.setItem(key, value); } catch { }
   };
 
-  const themeButton = document.querySelector("[data-theme-toggle]");
-  const themeLabel = document.querySelector("[data-theme-label]");
+  const themeButtons = document.querySelectorAll("[data-theme-toggle]");
+  const themeLabels = document.querySelectorAll("[data-theme-label]");
   const applyTheme = (theme) => {
     root.dataset.theme = theme;
-    if (!themeButton) return;
     const dark = theme === "dark";
     const label = dark ? "Switch to light mode" : "Switch to dark mode";
-    themeButton.setAttribute("aria-label", label);
-    themeButton.setAttribute("title", label);
-    themeButton.setAttribute("aria-pressed", String(dark));
-    if (themeLabel) themeLabel.textContent = dark ? "Light appearance" : "Dark appearance";
+    themeButtons.forEach((button) => {
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+      button.setAttribute("aria-pressed", String(dark));
+    });
+    themeLabels.forEach((themeLabel) => themeLabel.textContent = dark ? "Light appearance" : "Dark appearance");
   };
   applyTheme(readPreference("campusconnect.theme", root.dataset.theme || "light"));
-  themeButton?.addEventListener("click", () => {
+  themeButtons.forEach((themeButton) => themeButton.addEventListener("click", () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     applyTheme(next);
     writePreference("campusconnect.theme", next);
-  });
+  }));
 
   const applyCollapsed = (collapsed) => {
     shell.dataset.sidebarCollapsed = String(collapsed);

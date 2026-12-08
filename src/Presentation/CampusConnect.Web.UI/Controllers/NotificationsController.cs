@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.UI.Controllers;
 
-[Authorize(Roles = ApplicationRoles.Student)]
+[Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
 [Route("notifications")]
 public sealed class NotificationsController(NotificationsApiClient api) : Controller
 {

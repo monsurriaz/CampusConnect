@@ -2,10 +2,13 @@ using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
+using CampusConnect.Facade.Notifications;
 
 namespace CampusConnect.Facade.Tutoring;
 
-public sealed class TutorOfferService(ApplicationDbContext db) : ITutorOfferService
+public sealed class TutorOfferService(ApplicationDbContext db, IUserNotificationService notifications,
+    IAdminNotificationService adminNotifications) : ITutorOfferService
 {
     public Task<IReadOnlyList<TutorOfferItem>> GetMineAsync(string userId, CancellationToken ct = default) =>
         Project(db.TutorOffers.AsNoTracking().Where(x => x.UserId == userId).OrderByDescending(x => x.CreatedAt), ct);
@@ -50,6 +53,8 @@ public sealed class TutorOfferService(ApplicationDbContext db) : ITutorOfferServ
             HourlyRate = input.HourlyRate, Availability = Clean(input.Availability), Status = TutorOfferStatus.PendingReview, IsActive = true };
         db.TutorOffers.Add(offer);
         await db.SaveChangesAsync(ct);
+        await adminNotifications.NotifyAllAdminsAsync("Tutor offer needs review",
+            $"A new tutoring offer for “{offer.Subject}” is waiting for approval.", "/admin/tutors", ct);
         return new(await LoadAsync(offer.TutorOfferId, ct), null);
     }
 
@@ -63,9 +68,15 @@ public sealed class TutorOfferService(ApplicationDbContext db) : ITutorOfferServ
         if (error is not null) return new(null, error);
         offer.Subject = input.Subject.Trim(); offer.Introduction = input.Introduction.Trim();
         offer.HourlyRate = input.HourlyRate; offer.Availability = Clean(input.Availability);
-        offer.Status = TutorOfferStatus.PendingReview; offer.ReviewNotes = null;
-        offer.ReviewerUserId = null; offer.ReviewedAt = null; offer.IsActive = true;
+        if (offer.Status != TutorOfferStatus.Approved)
+        {
+            offer.Status = TutorOfferStatus.PendingReview; offer.ReviewNotes = null;
+            offer.ReviewerUserId = null; offer.ReviewedAt = null; offer.IsActive = true;
+        }
         await db.SaveChangesAsync(ct);
+        if (offer.Status == TutorOfferStatus.PendingReview)
+            await adminNotifications.NotifyAllAdminsAsync("Tutor offer needs review",
+                $"An updated tutoring offer for “{offer.Subject}” is waiting for approval.", "/admin/tutors", ct);
         return new(await LoadAsync(id, ct), null);
     }
 
@@ -88,6 +99,10 @@ public sealed class TutorOfferService(ApplicationDbContext db) : ITutorOfferServ
         if (!approve && string.IsNullOrWhiteSpace(note)) return new(null, "Add a reason before rejecting an offer.");
         offer.Status = approve ? TutorOfferStatus.Approved : TutorOfferStatus.Rejected;
         offer.ReviewNotes = Clean(note); offer.ReviewerUserId = reviewerId; offer.ReviewedAt = DateTime.UtcNow;
+        notifications.Add(offer.UserId, UserNotificationType.TutorOfferReview,
+            approve ? "Your tutoring offer was approved" : "Your tutoring offer needs changes",
+            approve ? $"Your offer for {offer.Subject} is now approved and can be booked." : $"Your offer for {offer.Subject} was not approved. {Clean(note)}",
+            "/tutors/offers");
         await db.SaveChangesAsync(ct);
         return new(await LoadAsync(id, ct), null);
     }
@@ -107,8 +122,22 @@ public sealed class TutorOfferService(ApplicationDbContext db) : ITutorOfferServ
         if (string.IsNullOrWhiteSpace(x.Subject) || x.Subject.Trim().Length > 120) return "Subject must be 1–120 characters.";
         if (string.IsNullOrWhiteSpace(x.Introduction) || x.Introduction.Trim().Length > 1000) return "Introduction must be 1–1,000 characters.";
         if (x.HourlyRate is < 0 or > 999999.99m) return "Enter a valid hourly rate or leave it blank for free tutoring.";
-        if (x.Availability?.Length > 300) return "Availability must be 300 characters or fewer.";
+        if (string.IsNullOrWhiteSpace(x.Availability)) return "Choose at least one weekly day and start time.";
+        if (x.Availability.Length > 300) return "Availability must be 300 characters or fewer.";
+        var slots = x.Availability.Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (slots.Length == 0 || slots.Any(line => !IsWeeklySlot(line)))
+            return "Choose a weekday and valid start time for each weekly slot.";
+        if (slots.Distinct(StringComparer.Ordinal).Count() != slots.Length) return "Remove duplicate time slots.";
         return null;
+    }
+
+    private static bool IsWeeklySlot(string line)
+    {
+        var parts = line.Split('=', 2);
+        if (parts.Length != 2 || parts[0].Length != 3
+            || !Enum.GetValues<DayOfWeek>().Any(day => day.ToString()[..3].Equals(parts[0], StringComparison.OrdinalIgnoreCase))) return false;
+        if (parts[1].Length != 11 || !parts[1].EndsWith("+06:00", StringComparison.Ordinal)) return false;
+        return TimeOnly.TryParseExact(parts[1][..5], "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

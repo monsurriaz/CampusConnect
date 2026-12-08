@@ -36,6 +36,21 @@
             }
         }
     </article>
+    @if (Model.ChatMessages is not null)
+    {
+        <section class="collaboration-chat">
+            <header><div><p class="eyebrow">ACCEPTED MEMBERS</p><h2>Group conversation</h2><p>Coordinate plans here. Your one-to-one messages remain separate.</p></div><span>@Model.ChatMessages.Count messages</span></header>
+            @if (Model.ChatError is not null) { <div class="notice notice--error" role="alert">@Model.ChatError</div> }
+            <div class="collaboration-chat__messages" aria-live="polite">
+                @if (Model.ChatMessages.Count == 0) { <p class="collaboration-chat__empty">No group messages yet. Start the conversation with everyone in the collaboration.</p> }
+                @foreach (var message in Model.ChatMessages)
+                {
+                    <article class="collaboration-chat__message @(message.AuthorUserId == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ? "is-mine" : "")"><header><strong>@message.AuthorName</strong><time>@message.CreatedAt.ToLocalTime().ToString("MMM d · h:mm tt")</time></header><p>@message.Body</p></article>
+                }
+            </div>
+            <form asp-action="SendMessage" asp-route-id="@item.Id" method="post" class="collaboration-chat__form"><label for="group-message">Message your group</label><textarea id="group-message" name="body" rows="3" maxlength="2000" required placeholder="Share an update or coordinate your next step…"></textarea><button class="button button--dark" type="submit">Send to group ↗</button></form>
+        </section>
+    }
     @if (Model.IsCreator)
     {
         <section class="collaboration-applications">
@@ -50,7 +65,7 @@
                     @if (!string.IsNullOrWhiteSpace(application.DecisionNote)) { <p class="collaboration-card__decision">Your note: @application.DecisionNote</p> }
                     @if (application.Status == "Pending")
                     {
-                        <form asp-action="Decide" method="post" class="collaboration-decision">
+                        <form asp-controller="Collaborations" asp-action="Decide" asp-route-applicationId="@application.Id" asp-route-opportunityId="@item.Id" method="post" class="collaboration-decision">
                             <input type="hidden" name="applicationId" value="@application.Id" /><input type="hidden" name="opportunityId" value="@item.Id" />
                             <textarea name="decisionNote" rows="2" maxlength="1000" placeholder="Optional note to the student"></textarea>
                             <div><button class="button button--dark" type="submit" name="accept" value="true" disabled="@(item.Status != "Open" || item.MemberCount >= item.MaximumMembers)">Accept application</button><button class="button button--reject" type="submit" name="accept" value="false">Decline</button></div>

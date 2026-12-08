@@ -156,64 +156,76 @@ public sealed class CollaborationService(ApplicationDbContext dbContext, IUserNo
         int applicationId, string ownerUserId, bool accept, string? decisionNote,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(
-            IsolationLevel.Serializable, cancellationToken);
-        var application = await dbContext.CollaborationApplications.SingleOrDefaultAsync(
-            item => item.CollaborationApplicationId == applicationId, cancellationToken);
-        if (application is null)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return new(null, "This application could not be found.", NotFound: true);
-        }
-        var opportunity = await dbContext.CollaborationOpportunities.SingleOrDefaultAsync(
-            item => item.CollaborationOpportunityId == application.CollaborationOpportunityId,
-            cancellationToken);
-        if (opportunity is null || opportunity.CreatorUserId != ownerUserId)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return new(null, "Only the creator can decide this application.", Forbidden: true);
-        }
-        if (application.Status != CollaborationApplicationStatus.Pending)
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            return new(null, "This application has already been reviewed.");
-        }
-        if (accept)
-        {
-            if (opportunity.Status != CollaborationStatus.Open)
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        var outcome = await strategy.ExecuteAsync<int, DecisionOutcome>(
+            applicationId,
+            async (_, currentApplicationId, operationCancellationToken) =>
             {
-                await transaction.RollbackAsync(cancellationToken);
-                return new(null, "This collaboration is no longer open for new members.");
-            }
-            var acceptedCount = await dbContext.CollaborationApplications.CountAsync(item =>
-                item.CollaborationOpportunityId == opportunity.CollaborationOpportunityId
-                    && item.Status == CollaborationApplicationStatus.Accepted,
-                cancellationToken);
-            if (acceptedCount + 1 >= opportunity.MaximumMembers)
-            {
-                opportunity.Status = CollaborationStatus.Full;
-                await dbContext.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-                return new(null, "The member limit has been reached. This collaboration is now full.");
-            }
-        }
-        application.Status = accept
-            ? CollaborationApplicationStatus.Accepted
-            : CollaborationApplicationStatus.Declined;
-        application.DecisionNote = Clean(decisionNote);
-        application.RespondedAt = DateTime.UtcNow;
-        var newMemberCount = await dbContext.CollaborationApplications.CountAsync(item =>
-            item.CollaborationOpportunityId == opportunity.CollaborationOpportunityId
-                && item.Status == CollaborationApplicationStatus.Accepted,
-            cancellationToken) + (accept ? 2 : 1);
-        if (accept && newMemberCount >= opportunity.MaximumMembers)
-            opportunity.Status = CollaborationStatus.Full;
-        notifications.Add(application.ApplicantUserId, UserNotificationType.CollaborationApplication,
-            accept ? "Your study group application was accepted" : "Your study group application was declined",
-            $"{opportunity.Title} · {application.Status}.", "/collaborations/mine");
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
-        return await LoadResultAsync(opportunity.CollaborationOpportunityId, ownerUserId, cancellationToken);
+                // The retry strategy can rerun this delegate. Start each attempt with a clean
+                // change tracker so rolled-back entity/notification changes aren't replayed.
+                dbContext.ChangeTracker.Clear();
+                await using var transaction = await dbContext.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable, operationCancellationToken);
+                var application = await dbContext.CollaborationApplications.SingleOrDefaultAsync(
+                    item => item.CollaborationApplicationId == currentApplicationId, operationCancellationToken);
+                if (application is null)
+                {
+                    await transaction.RollbackAsync(operationCancellationToken);
+                    return new(new(null, "This application could not be found.", NotFound: true), null);
+                }
+                var opportunity = await dbContext.CollaborationOpportunities.SingleOrDefaultAsync(
+                    item => item.CollaborationOpportunityId == application.CollaborationOpportunityId,
+                    operationCancellationToken);
+                if (opportunity is null || opportunity.CreatorUserId != ownerUserId)
+                {
+                    await transaction.RollbackAsync(operationCancellationToken);
+                    return new(new(null, "Only the creator can decide this application.", Forbidden: true), null);
+                }
+                if (application.Status != CollaborationApplicationStatus.Pending)
+                {
+                    await transaction.RollbackAsync(operationCancellationToken);
+                    return new(new(null, "This application has already been reviewed."), null);
+                }
+                if (accept)
+                {
+                    if (opportunity.Status != CollaborationStatus.Open)
+                    {
+                        await transaction.RollbackAsync(operationCancellationToken);
+                        return new(new(null, "This collaboration is no longer open for new members."), null);
+                    }
+                    var acceptedCount = await dbContext.CollaborationApplications.CountAsync(item =>
+                        item.CollaborationOpportunityId == opportunity.CollaborationOpportunityId
+                            && item.Status == CollaborationApplicationStatus.Accepted,
+                        operationCancellationToken);
+                    if (acceptedCount + 1 >= opportunity.MaximumMembers)
+                    {
+                        opportunity.Status = CollaborationStatus.Full;
+                        await dbContext.SaveChangesAsync(operationCancellationToken);
+                        await transaction.CommitAsync(operationCancellationToken);
+                        return new(new(null, "The member limit has been reached. This collaboration is now full."), null);
+                    }
+                }
+                application.Status = accept
+                    ? CollaborationApplicationStatus.Accepted
+                    : CollaborationApplicationStatus.Declined;
+                application.DecisionNote = Clean(decisionNote);
+                application.RespondedAt = DateTime.UtcNow;
+                var newMemberCount = await dbContext.CollaborationApplications.CountAsync(item =>
+                    item.CollaborationOpportunityId == opportunity.CollaborationOpportunityId
+                        && item.Status == CollaborationApplicationStatus.Accepted,
+                    operationCancellationToken) + (accept ? 2 : 1);
+                if (accept && newMemberCount >= opportunity.MaximumMembers)
+                    opportunity.Status = CollaborationStatus.Full;
+                notifications.Add(application.ApplicantUserId, UserNotificationType.CollaborationApplication,
+                    accept ? "Your study group application was accepted" : "Your study group application was declined",
+                    $"{opportunity.Title} · {application.Status}.", "/collaborations/mine");
+                await dbContext.SaveChangesAsync(operationCancellationToken);
+                await transaction.CommitAsync(operationCancellationToken);
+                return new(null, opportunity.CollaborationOpportunityId);
+            },
+            verifySucceeded: null,
+            cancellationToken: cancellationToken);
+        return outcome.Result ?? await LoadResultAsync(outcome.OpportunityId!.Value, ownerUserId, cancellationToken);
     }
 
     public async Task<CollaborationOperationResult> CloseAsync(
@@ -275,4 +287,6 @@ public sealed class CollaborationService(ApplicationDbContext dbContext, IUserNo
             cancellationToken);
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private sealed record DecisionOutcome(CollaborationOperationResult? Result, int? OpportunityId);
 }

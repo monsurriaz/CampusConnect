@@ -1,9 +1,15 @@
 @model CampusConnect.Web.UI.Models.Tutoring.TutorOfferFormViewModel
 @{ Layout = "_CampusConnectLayout"; ViewData["Title"] = Model.Id.HasValue ? "Edit tutor offer" : "Add tutor offer"; ViewData["PageClass"] = "profile-page"; }
-<section class="profile-edit-wrap"><a class="marketplace-back-link" asp-action="MyOffers">← Back to my tutoring offers</a><p class="eyebrow">TUTORING / OFFER DETAILS</p><h1>@(Model.Id.HasValue ? "Update your" : "Create an")<br/><span>offer.</span></h1><p class="profile-edit-intro">Each subject is a separate offer. Creating or editing an offer sends it to an administrator for review.</p>
+<section class="profile-edit-wrap"><a class="marketplace-back-link" asp-action="MyOffers">← Back to my tutoring offers</a><p class="eyebrow">TUTORING / OFFER DETAILS</p><h1>@(Model.Id.HasValue ? "Update your" : "Create an")<br/><span>offer.</span></h1><p class="profile-edit-intro">Each subject is a separate offer. New offers are reviewed by an administrator; updates to approved offers stay live.</p>
 <form asp-action="@(Model.Id.HasValue ? "EditOffer" : "CreateOffer")" asp-route-id="@Model.Id" method="post" class="profile-edit-form"><div asp-validation-summary="All" class="validation-summary" role="alert"></div>
 <div class="form-field"><label asp-for="Subject"></label><input asp-for="Subject" placeholder="e.g. Calculus I"/><span asp-validation-for="Subject" class="field-error"></span></div>
 <div class="form-field"><label asp-for="Introduction"></label><textarea asp-for="Introduction" rows="5" placeholder="Explain what you can teach and how you help students."></textarea><span asp-validation-for="Introduction" class="field-error"></span></div>
-<div class="profile-edit-form__names"><div class="form-field"><label asp-for="HourlyRate"></label><input asp-for="HourlyRate" type="number" min="0" step="0.01" placeholder="Leave blank for free"/><span asp-validation-for="HourlyRate" class="field-error"></span></div><div class="form-field"><label asp-for="Availability"></label><input asp-for="Availability" placeholder="e.g. Weekday evenings"/><span asp-validation-for="Availability" class="field-error"></span></div></div>
-<div class="profile-edit-form__actions"><button class="button button--dark" type="submit">@(Model.Id.HasValue ? "Save & resubmit" : "Submit for review") ↗</button><a class="marketplace-text-link" asp-action="MyOffers">Cancel</a></div></form></section>
+<div class="form-field"><label asp-for="HourlyRate"></label><input asp-for="HourlyRate" type="number" min="0" step="0.01" placeholder="Leave blank for free"/><span asp-validation-for="HourlyRate" class="field-error"></span></div>
+<fieldset class="tutor-weekly-slots"><legend>Weekly availability · Bangladesh time (UTC+06:00)</legend><p>Choose the weekdays and start time when you can offer a one-hour session. Students will pick a date from the next eight weeks.</p>
+@for (var i = 0; i < Model.WeeklySlots.Count; i++)
+{
+    <div class="tutor-weekly-slots__row"><input asp-for="WeeklySlots[i].Day" type="hidden"/><label><input asp-for="WeeklySlots[i].Enabled"/> @Model.WeeklySlots[i].Day</label><input asp-for="WeeklySlots[i].Time" type="time" aria-label="@Model.WeeklySlots[i].Day start time"/></div>
+}
+</fieldset>
+<div class="profile-edit-form__actions"><button class="button button--dark" type="submit">@(Model.Id.HasValue ? "Save changes" : "Submit for review") ↗</button><a class="marketplace-text-link" asp-action="MyOffers">Cancel</a></div></form></section>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

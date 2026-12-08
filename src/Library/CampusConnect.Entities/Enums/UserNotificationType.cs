@@ -9,5 +9,8 @@ public enum UserNotificationType
     TutorSessionRequest = 5,
     CollaborationApplication = 6,
     Review = 7,
-    StudentConnectionRequest = 8
+    StudentConnectionRequest = 8,
+    CollaborationMessage = 9,
+    TutorOfferReview = 10,
+    AdminApprovalRequest = 11
 }

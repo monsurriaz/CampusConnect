@@ -14,6 +14,7 @@ namespace CampusConnect.Web.UI.Controllers;
 public sealed class ProfilesController(
     StudentProfileApiClient apiClient,
     ReviewsApiClient reviewsApi,
+    StudentConnectionsApiClient connectionsApi,
     IWebHostEnvironment environment) : Controller
 {
     [HttpGet("me", Name = "MyStudentProfile")]
@@ -92,8 +93,21 @@ public sealed class ProfilesController(
         if (!result.Succeeded) return NotFound();
         var tutorOffers = await apiClient.GetTutorOffersForStudentAsync(token, userId, cancellationToken);
         var reviews = await reviewsApi.ForUserAsync(token, userId, cancellationToken);
+        var connectionState = "None";
+        var connectionIncoming = false;
+        if (User.IsInRole(ApplicationRoles.Student))
+        {
+            var connectionResult = await connectionsApi.SearchAsync(token, userId, cancellationToken);
+            var connection = connectionResult.Value?.SingleOrDefault(item => item.UserId == userId);
+            if (connection is not null)
+            {
+                connectionState = connection.State;
+                connectionIncoming = connection.IsIncoming;
+            }
+        }
         return View("Public", new StudentProfilePageViewModel(
-            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? [], Reviews: reviews.Value ?? []));
+            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? [], Reviews: reviews.Value ?? [],
+            ConnectionState: connectionState, ConnectionIsIncoming: connectionIncoming));
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");

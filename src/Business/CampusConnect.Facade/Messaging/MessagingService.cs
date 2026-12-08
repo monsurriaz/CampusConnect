@@ -1,12 +1,11 @@
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
-using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Messaging;
 
-public sealed class MessagingService(ApplicationDbContext db, IUserNotificationService notifications) : IMessagingService
+public sealed class MessagingService(ApplicationDbContext db) : IMessagingService
 {
     public Task<int> GetUnreadCountAsync(string userId, CancellationToken ct = default) =>
         db.DirectMessages.CountAsync(message => message.ReadAt == null && message.SenderUserId != userId
@@ -103,8 +102,6 @@ public sealed class MessagingService(ApplicationDbContext db, IUserNotificationS
         db.DirectMessages.Add(new DirectMessage { Conversation = conversation, SenderUserId = senderId, Body = body, SentAt = now });
         var sender = await db.StudentProfiles.AsNoTracking().Where(x => x.UserId == senderId)
             .Select(x => x.FirstName + " " + x.LastName).SingleOrDefaultAsync(ct) ?? "A student";
-        notifications.Add(recipientId, UserNotificationType.Message, $"New message from {sender}", body.Length > 160 ? body[..160] + "…" : body,
-            $"/messages/{conversation.DirectConversationId}");
         await db.SaveChangesAsync(ct);
         var item = (await GetConversationsAsync(senderId, ct)).Single(x => x.Id == conversation.DirectConversationId);
         return new(item, null);
