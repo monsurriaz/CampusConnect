@@ -11,6 +11,8 @@ public sealed class CampusEventsApiClient(HttpClient http)
         SendAsync<IReadOnlyList<CampusEventApiItem>>(HttpMethod.Get, "api/events", token, null, ct);
     public Task<ApiResult<IReadOnlyList<CampusEventApiItem>>> MineAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<CampusEventApiItem>>(HttpMethod.Get, "api/events/mine", token, null, ct);
+    public Task<ApiResult<CampusEventApiItem>> GetAsync(string token, int id, CancellationToken ct = default) =>
+        SendAsync<CampusEventApiItem>(HttpMethod.Get, $"api/events/{id}", token, null, ct);
     public Task<ApiResult<IReadOnlyList<CampusEventAttendeeApiItem>>> AttendeesAsync(string token, int id, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<CampusEventAttendeeApiItem>>(HttpMethod.Get, $"api/events/{id}/registrations", token, null, ct);
     public Task<ApiResult<CampusEventApiItem>> SaveAsync(string token, int? id, CampusEventFormApiInput input, CancellationToken ct = default) =>

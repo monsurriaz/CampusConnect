@@ -27,4 +27,5 @@ public sealed record CampusEventActionApiItem(bool Updated);
 public sealed record CampusEventAttendeeApiItem(string UserId, string Name, string Email, DateTime RegisteredAt);
 public sealed record CampusEventAttendeesViewModel(int EventId, string EventTitle, IReadOnlyList<CampusEventAttendeeApiItem> Attendees, string? ErrorMessage);
 public sealed record CampusEventListViewModel(IReadOnlyList<CampusEventApiItem> Events, bool IsAdmin, string? ErrorMessage, string? StatusMessage);
+public sealed record CampusEventDetailsViewModel(CampusEventApiItem Event, bool IsAdmin, string? ErrorMessage, string? StatusMessage);
 public sealed record CampusEventFormApiInput(string Title, string Description, string? Location, DateTimeOffset StartsAt, DateTimeOffset? EndsAt, int? Capacity, bool IsPublished);

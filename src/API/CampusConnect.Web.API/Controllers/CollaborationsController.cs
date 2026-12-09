@@ -59,6 +59,19 @@ public sealed class CollaborationsController(ICollaborationService collaboration
         return CreatedAtAction(nameof(Get), new { id = result.Item!.Id }, ToResponse(result.Item));
     }
 
+    [Authorize(Policy = ApplicationPermissions.CollaborationManage)]
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<CollaborationResponse>> Update(
+        int id, CreateCollaborationRequest request, CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized();
+        var result = await collaborations.UpdateAsync(id, userId, new(
+            request.Kind, request.Title, request.Topic, request.Description,
+            request.RequiredSkills, request.Schedule, request.MaximumMembers), cancellationToken);
+        return result.Succeeded ? Ok(ToResponse(result.Item!)) : ProblemResult(result);
+    }
+
     [Authorize(Policy = ApplicationPermissions.CollaborationApply)]
     [HttpPost("{id:int}/applications")]
     public async Task<ActionResult<CollaborationResponse>> Apply(

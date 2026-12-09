@@ -213,9 +213,19 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         var token = await GetTokenAsync();
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.RespondTutorSessionAsync(token, id, new(accept, decisionNote), cancellationToken);
-        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
-            ? accept ? "You accepted the session request." : "You declined the session request."
-            : string.Join(" ", result.Errors);
+        var conversationError = (string?)null;
+        if (result.Succeeded && accept)
+        {
+            var conversation = await messagingApi.OpenServiceConversationAsync(token, "tutoring", id, cancellationToken);
+            if (!conversation.Succeeded)
+                conversationError = $"The request was accepted, but the session discussion could not be opened: {string.Join(" ", conversation.Errors)}";
+        }
+        if (!result.Succeeded) TempData["ErrorMessage"] = string.Join(" ", result.Errors);
+        else
+        {
+            TempData["StatusMessage"] = accept ? "You accepted the session request." : "You declined the session request.";
+            if (conversationError is not null) TempData["ErrorMessage"] = conversationError;
+        }
         return RedirectToAction(nameof(Inbox));
     }
 

@@ -1,11 +1,12 @@
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Events;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Events;
 
-public sealed class CampusEventService(ApplicationDbContext db) : ICampusEventService
+public sealed class CampusEventService(ApplicationDbContext db, IUserNotificationService notifications) : ICampusEventService
 {
     public Task<IReadOnlyList<CampusEventItem>> ListAsync(string userId, bool isAdmin, CancellationToken ct = default) =>
         Project(db.CampusEvents.AsNoTracking().Where(x => isAdmin || x.IsPublished), userId, ct);
@@ -35,17 +36,29 @@ public sealed class CampusEventService(ApplicationDbContext db) : ICampusEventSe
         if (input.EndsAt.HasValue && input.EndsAt <= input.StartsAt) return new(null, "End time must be after start time.");
         if (input.Capacity is < 1 or > 100000) return new(null, "Capacity must be between 1 and 100,000 or left blank.");
         CampusEvent item;
+        var wasPublished = false;
         if (id.HasValue)
         {
             var existing = await db.CampusEvents.SingleOrDefaultAsync(x => x.CampusEventId == id, ct);
             if (existing is null) return new(null, "Event not found.", NotFound: true);
             item = existing;
+            wasPublished = existing.IsPublished;
         }
         else { item = new CampusEvent { OrganizerUserId = userId }; db.CampusEvents.Add(item); }
         item.Title = title!; item.Description = description!; item.Location = Clean(input.Location);
         item.StartsAt = input.StartsAt.UtcDateTime; item.EndsAt = input.EndsAt?.UtcDateTime;
         item.Capacity = input.Capacity; item.IsPublished = input.IsPublished;
         await db.SaveChangesAsync(ct);
+        if (input.IsPublished && !wasPublished)
+        {
+            var recipients = await db.StudentVerifications.AsNoTracking()
+                .Where(x => x.Status == StudentVerificationStatus.Approved && x.UserId != userId)
+                .Select(x => x.UserId).Distinct().ToListAsync(ct);
+            foreach (var recipient in recipients)
+                notifications.Add(recipient, UserNotificationType.CampusEvent, "New campus event",
+                    $"{item.Title} is now open for registration.", $"/events/{item.CampusEventId}");
+            await db.SaveChangesAsync(ct);
+        }
         return await GetAsync(item.CampusEventId, userId, true, ct);
     }
     public async Task<CampusEventResult> RegisterAsync(int id, string userId, CancellationToken ct = default)

@@ -83,6 +83,50 @@ public sealed class CollaborationService(ApplicationDbContext dbContext, IUserNo
         return await LoadResultAsync(opportunity.CollaborationOpportunityId, userId, cancellationToken);
     }
 
+    public async Task<CollaborationOperationResult> UpdateAsync(
+        int opportunityId, string ownerUserId, UpdateCollaborationInput input,
+        CancellationToken cancellationToken = default)
+    {
+        if (!await IsVerifiedAsync(ownerUserId, cancellationToken))
+            return new(null, "Only verified students can edit a study group or project opportunity.", Forbidden: true);
+        var opportunity = await dbContext.CollaborationOpportunities.SingleOrDefaultAsync(
+            item => item.CollaborationOpportunityId == opportunityId, cancellationToken);
+        if (opportunity is null) return new(null, "This collaboration could not be found.", NotFound: true);
+        if (opportunity.CreatorUserId != ownerUserId)
+            return new(null, "Only the creator can edit this collaboration.", Forbidden: true);
+        if (!Enum.IsDefined(input.Kind)) return new(null, "Choose a valid collaboration type.");
+        var title = input.Title?.Trim();
+        var topic = input.Topic?.Trim();
+        var description = input.Description?.Trim();
+        if (string.IsNullOrWhiteSpace(title) || title.Length is < 4 or > 120)
+            return new(null, "The title must be between 4 and 120 characters.");
+        if (string.IsNullOrWhiteSpace(topic) || topic.Length is < 2 or > 120)
+            return new(null, "The topic must be between 2 and 120 characters.");
+        if (string.IsNullOrWhiteSpace(description) || description.Length is < 10 or > 3000)
+            return new(null, "The description must be between 10 and 3,000 characters.");
+        if (input.RequiredSkills?.Length > 500 || input.Schedule?.Length > 300)
+            return new(null, "Required skills or schedule exceed the allowed length.");
+        if (input.MaximumMembers is < 2 or > 50)
+            return new(null, "Choose a group size between 2 and 50, including yourself.");
+        var acceptedMembers = await dbContext.CollaborationApplications.CountAsync(application =>
+            application.CollaborationOpportunityId == opportunityId
+                && application.Status == CollaborationApplicationStatus.Accepted, cancellationToken) + 1;
+        if (input.MaximumMembers < acceptedMembers)
+            return new(null, $"This group already has {acceptedMembers} members. The limit cannot be set below that number.");
+
+        opportunity.Kind = input.Kind;
+        opportunity.Title = title!;
+        opportunity.Topic = topic!;
+        opportunity.Description = description!;
+        opportunity.RequiredSkills = Clean(input.RequiredSkills);
+        opportunity.Schedule = Clean(input.Schedule);
+        opportunity.MaximumMembers = input.MaximumMembers;
+        if (opportunity.Status != CollaborationStatus.Closed)
+            opportunity.Status = acceptedMembers >= input.MaximumMembers ? CollaborationStatus.Full : CollaborationStatus.Open;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return await LoadResultAsync(opportunityId, ownerUserId, cancellationToken);
+    }
+
     public async Task<CollaborationOperationResult> ApplyAsync(
         int opportunityId, string userId, string message, CancellationToken cancellationToken = default)
     {

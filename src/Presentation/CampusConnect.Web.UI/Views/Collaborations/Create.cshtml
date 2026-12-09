@@ -2,16 +2,17 @@
 @using CampusConnect.Entities.Enums
 @{
     Layout = "_CampusConnectLayout";
-    ViewData["Title"] = "Create a collaboration";
+    ViewData["Title"] = Model.Id.HasValue ? "Edit collaboration" : "Create a collaboration";
     ViewData["PageClass"] = "collaboration-page";
 }
 <section class="collaboration-form-wrap">
     <a class="marketplace-back-link" asp-action="Index">← Back to opportunities</a>
     <p class="eyebrow"><span class="eyebrow__dot"></span> BRING A GOOD IDEA TO LIFE</p>
-    <h1>Start with a<br /><span>shared goal.</span></h1>
-    <p class="collaboration-form-intro">Create a focused study group or project opportunity. You’ll be the first member and decide who joins.</p>
+    <h1>@(Model.Id.HasValue ? "Keep your group" : "Start with a")<br /><span>@(Model.Id.HasValue ? "details current." : "shared goal.")</span></h1>
+    <p class="collaboration-form-intro">@(Model.Id.HasValue ? "Update the title, description, schedule, skills, or member limit for your collaboration." : "Create a focused study group or project opportunity. You’ll be the first member and decide who joins.")</p>
     <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
-    <form asp-action="Create" method="post" class="collaboration-form">
+    <form asp-action="@(Model.Id.HasValue ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post" class="collaboration-form">
+        <input asp-for="Id" type="hidden" />
         <div class="form-field"><label asp-for="Kind"></label><select asp-for="Kind"><option value="StudyGroup">Study group</option><option value="Project">Project team</option></select><span asp-validation-for="Kind" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Title"></label><input asp-for="Title" placeholder="e.g. Weekly algorithms practice" /><span asp-validation-for="Title" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Topic"></label><input asp-for="Topic" placeholder="e.g. Data structures and algorithms" /><span asp-validation-for="Topic" class="field-error"></span></div>
@@ -19,7 +20,7 @@
         <div class="form-field"><label asp-for="RequiredSkills"></label><input asp-for="RequiredSkills" placeholder="e.g. C#, research, UI design" /><span asp-validation-for="RequiredSkills" class="field-error"></span></div>
         <div class="form-field"><label asp-for="Schedule"></label><input asp-for="Schedule" placeholder="e.g. Tuesday evenings, weekly" /><span asp-validation-for="Schedule" class="field-error"></span></div>
         <div class="form-field"><label asp-for="MaximumMembers"></label><input asp-for="MaximumMembers" type="number" min="2" max="50" /><span asp-validation-for="MaximumMembers" class="field-error"></span><small>Includes you as the creator. Choose between 2 and 50 people.</small></div>
-        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Publish opportunity ↗</button><a class="marketplace-text-link" asp-action="Index">Cancel</a></div>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">@(Model.Id.HasValue ? "Save changes ↗" : "Publish opportunity ↗")</button><a class="marketplace-text-link" asp-action="@(Model.Id.HasValue ? "Details" : "Index")" asp-route-id="@Model.Id">Cancel</a></div>
     </form>
 </section>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

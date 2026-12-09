@@ -1,16 +1,18 @@
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
+using CampusConnect.Facade.Notifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.Messaging;
 
-public sealed class MessagingService(ApplicationDbContext db) : IMessagingService
+public sealed class MessagingService(ApplicationDbContext db, IUserNotificationService notifications) : IMessagingService
 {
     public Task<int> GetUnreadCountAsync(string userId, CancellationToken ct = default) =>
         db.DirectMessages.CountAsync(message => message.ReadAt == null && message.SenderUserId != userId
             && db.DirectConversations.Any(conversation => conversation.DirectConversationId == message.DirectConversationId
-                && (conversation.ParticipantOneUserId == userId || conversation.ParticipantTwoUserId == userId)), ct);
+                && (conversation.ParticipantOneUserId == userId || conversation.ParticipantTwoUserId == userId)
+                && (conversation.ContextType == null || (conversation.ContextType != "tutoring" && conversation.ContextType != "purchase"))), ct);
 
     public async Task<IReadOnlyList<ConversationSummary>> GetConversationsAsync(string userId, CancellationToken ct = default)
     {
@@ -204,7 +206,10 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
         var now = DateTime.UtcNow;
         await db.DirectMessages.Where(x => x.DirectConversationId == conversationId && x.SenderUserId != userId && x.ReadAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(x => x.ReadAt, now), ct);
-        await db.UserNotifications.Where(x => x.UserId == userId && x.Type == UserNotificationType.Message && x.TargetUrl == $"/messages/{conversationId}" && x.ReadAt == null)
+        var serviceTarget = ServiceConversationTarget(conversation.ContextType, conversation.ContextId);
+        await db.UserNotifications.Where(x => x.UserId == userId && x.ReadAt == null
+                && ((x.Type == UserNotificationType.Message && x.TargetUrl == $"/messages/{conversationId}")
+                    || (serviceTarget != null && x.Type == UserNotificationType.ServiceConversation && x.TargetUrl == serviceTarget)))
             .ExecuteUpdateAsync(update => update.SetProperty(x => x.ReadAt, now), ct);
         return true;
     }
@@ -214,8 +219,13 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
         var now = DateTime.UtcNow;
         conversation.LastMessageAt = now;
         db.DirectMessages.Add(new DirectMessage { Conversation = conversation, SenderUserId = senderId, Body = body, SentAt = now });
-        var sender = await db.StudentProfiles.AsNoTracking().Where(x => x.UserId == senderId)
+        var senderName = await db.StudentProfiles.AsNoTracking().Where(x => x.UserId == senderId)
             .Select(x => x.FirstName + " " + x.LastName).SingleOrDefaultAsync(ct) ?? "A student";
+        var serviceTarget = ServiceConversationTarget(conversation.ContextType, conversation.ContextId);
+        if (serviceTarget is not null)
+            notifications.Add(recipientId, UserNotificationType.ServiceConversation,
+                conversation.ContextType == "tutoring" ? "New tutoring message" : "New order message",
+                $"{senderName} sent a message in {conversation.ContextLabel ?? "your service discussion"}.", serviceTarget);
         await db.SaveChangesAsync(ct);
         var item = (await GetConversationsAsync(senderId, ct)).Single(x => x.Id == conversation.DirectConversationId);
         return new(item, null);
@@ -223,6 +233,13 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
 
     private Task<bool> IsVerifiedAsync(string userId, CancellationToken ct) =>
         db.StudentVerifications.AnyAsync(x => x.UserId == userId && x.Status == StudentVerificationStatus.Approved, ct);
+
+    private static string? ServiceConversationTarget(string? contextType, int? contextId) => (contextType, contextId) switch
+    {
+        ("tutoring", int id) => $"/tutors/sessions/{id}",
+        ("purchase", int id) => $"/marketplace/orders/{id}",
+        _ => null
+    };
 
     private async Task<bool> CanSendInContextAsync(string? contextType, int? contextId, string userId, CancellationToken ct)
     {

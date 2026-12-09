@@ -12,7 +12,9 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ConversationResponse>>> List(CancellationToken ct) =>
-        Ok((await messaging.GetConversationsAsync(UserId(), ct)).Select(ToResponse));
+        Ok((await messaging.GetConversationsAsync(UserId(), ct))
+            .Where(item => item.ContextType is not ("tutoring" or "purchase"))
+            .Select(ToResponse));
 
     [HttpGet("unread-count")]
     public async Task<ActionResult<UnreadMessageCountResponse>> UnreadCount(CancellationToken ct) =>

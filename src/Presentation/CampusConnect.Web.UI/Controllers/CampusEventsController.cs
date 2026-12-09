@@ -20,6 +20,14 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
         var result = await api.ListAsync(token, ct);
         return View(new CampusEventListViewModel(result.Value ?? [], IsAdmin(), result.Succeeded ? null : string.Join(" ", result.Errors), TempData["StatusMessage"] as string));
     }
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Details(int id, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await api.GetAsync(token, id, ct);
+        if (!result.Succeeded || result.Value is null) return NotFound();
+        return View(new CampusEventDetailsViewModel(result.Value, IsAdmin(), result.Succeeded ? null : string.Join(" ", result.Errors), TempData["StatusMessage"] as string));
+    }
     [HttpGet("manage"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
     public async Task<IActionResult> Manage(CancellationToken ct)
     {
@@ -71,7 +79,7 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
         TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
             ? cancel ? "Your event registration was cancelled." : "You are registered for this event."
             : string.Join(" ", result.Errors);
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Details), new { id });
     }
     [HttpPost("manage/{id:int}/delete"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
