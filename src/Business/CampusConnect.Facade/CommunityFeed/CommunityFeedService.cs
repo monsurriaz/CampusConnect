@@ -64,6 +64,16 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
             EndsAt = input.EndsAt?.ToUniversalTime().UtcDateTime, ImageUrl = input.ImageUrl, Status = CommunityPostStatus.Open };
         db.CommunityPosts.Add(post);
         await db.SaveChangesAsync(ct);
+        if (post.Kind == CommunityPostKind.SOS)
+        {
+            var studentIds = await db.StudentVerifications.AsNoTracking()
+                .Where(x => x.Status == StudentVerificationStatus.Approved && x.UserId != userId)
+                .Select(x => x.UserId).Distinct().ToListAsync(ct);
+            foreach (var studentId in studentIds)
+                notifications.Add(studentId, UserNotificationType.CommunitySOS, "Campus SOS alert",
+                    $"{post.Title}: {body}", $"/community/{post.CommunityPostId}");
+            await db.SaveChangesAsync(ct);
+        }
         return new((await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == post.CommunityPostId), ct)).Single(), null);
     }
 

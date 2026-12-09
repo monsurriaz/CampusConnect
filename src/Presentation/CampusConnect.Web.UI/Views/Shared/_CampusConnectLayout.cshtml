@@ -32,8 +32,7 @@
         var hasStaffTools = isAdmin || isModerator || isSupportAdmin || isVolunteer;
         var isTutoringSection = controller == "Tutors";
         var isCollaborationSection = controller == "Collaborations";
-        var isMarketplaceAction = (controller == "Marketplace" && action is not "Purchases" and not "PurchaseInbox" and not "Order" and not "SendOrderMessage" and not "MarkOrderDelivered")
-            || (controller == "Resources" && action == "Mine");
+        var isMarketplaceAction = controller == "Marketplace" && action is not "Purchases" and not "PurchaseInbox" and not "Order" and not "SendOrderMessage" and not "MarkOrderDelivered";
         var isResourceAction = controller == "Resources" && action != "Mine";
         <div class="app-shell" id="app-shell" data-student-verified="@(hasStaffTools || isVerifiedStudent)">
             <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Close navigation"></button>

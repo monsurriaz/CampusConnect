@@ -15,5 +15,6 @@ public enum UserNotificationType
     AdminApprovalRequest = 11,
     CommunityModeration = 12,
     CampusEvent = 13,
-    ServiceConversation = 14
+    ServiceConversation = 14,
+    CommunitySOS = 15
 }

@@ -4,14 +4,19 @@
     <header><div><span class="tutor-inbox-card__subject">@Model.Subject · one-hour session</span><h3>@Model.StudentName</h3></div><span class="marketplace-status marketplace-status--@status">@Model.Status</span></header>
     <p class="tutor-inbox-card__time"><strong>@(Model.Status == "Pending" ? "Requested time" : "Session time")</strong>@Model.RequestedFor.ToLocalTime().ToString("ddd, MMM d, yyyy · h:mm tt")</p>
     @if (!string.IsNullOrWhiteSpace(Model.Message)) { <p class="tutor-inbox-card__message">@Model.Message</p> }
-    @if (!string.IsNullOrWhiteSpace(Model.DecisionNote)) { <p class="resource-request-card__decision">Your note: @Model.DecisionNote</p> }
     @if (Model.Status == "Pending")
     {
-        <form asp-action="Respond" asp-route-id="@Model.Id" method="post" class="tutor-inbox-decision"><div class="tutor-inbox-decision__note"><label for="decision-note-@Model.Id">Note to student <span>(optional)</span></label><textarea id="decision-note-@Model.Id" name="decisionNote" rows="2" maxlength="1000" placeholder="Add a short note if useful"></textarea></div><div class="tutor-inbox-decision__actions"><button class="button button--dark" type="submit" name="accept" value="true">Accept session</button><button class="button button--reject" type="submit" name="accept" value="false">Decline</button></div></form>
+        <form asp-action="Respond" asp-route-id="@Model.Id" method="post" class="tutor-inbox-decision">
+            <div class="tutor-inbox-decision__intro"><span class="tutor-inbox-decision__mark" aria-hidden="true">↳</span><div><strong>Your response</strong><span>Accept the time or decline the request.</span></div></div>
+            <div class="tutor-inbox-decision__note"><label for="decision-note-@Model.Id">A note for the student <span>Optional</span></label><textarea id="decision-note-@Model.Id" name="decisionNote" rows="2" maxlength="1000" placeholder="Add context or a short welcome…"></textarea></div>
+            <div class="tutor-inbox-decision__actions"><button class="button button--dark" type="submit" name="accept" value="true"><span aria-hidden="true">✓</span> Accept session</button><button class="button button--reject" type="submit" name="accept" value="false"><span aria-hidden="true">×</span> Decline</button></div>
+        </form>
     }
     else if (Model.Status == "Accepted")
     {
-        <div class="tutor-inbox-card__actions"><a class="button button--dark" asp-action="SessionConversation" asp-route-id="@Model.Id">Open session discussion ↗</a><form asp-action="Complete" asp-route-id="@Model.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
+        @if (!string.IsNullOrWhiteSpace(Model.DecisionNote)) { <a class="tutor-inbox-card__discussion-link" asp-action="SessionConversation" asp-route-id="@Model.Id">Tutor’s note and session discussion ↗</a> }
+        else { <a class="tutor-inbox-card__discussion-link" asp-action="SessionConversation" asp-route-id="@Model.Id">Open session discussion ↗</a> }
+        <div class="tutor-inbox-card__actions"><form asp-action="Complete" asp-route-id="@Model.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
     }
     else if (Model.Status == "Completed")
     {

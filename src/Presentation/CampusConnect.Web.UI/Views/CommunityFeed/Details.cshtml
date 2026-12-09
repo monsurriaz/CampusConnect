@@ -1,13 +1,56 @@
 @model CampusConnect.Web.UI.Models.CommunityFeed.CommunityPostPageViewModel
 @using CampusConnect.Entities.Enums
-@{ Layout = "_CampusConnectLayout"; ViewData["Title"] = Model.Details.Post.Title; ViewData["PageClass"] = "community-page"; var post = Model.Details.Post; }
-<section class="community-wrap"><a class="marketplace-back-link" asp-controller="@(post.Kind == CommunityPostKind.LostAndFound ? "LostAndFound" : "CommunityFeed")" asp-action="@(post.Kind == CommunityPostKind.LostAndFound ? "Index" : "Index")">← Back to @(post.Kind == CommunityPostKind.LostAndFound ? "Lost & Found" : "campus feed")</a>
-@if (Model.StatusMessage is not null) { <div class="notice notice--success">@Model.StatusMessage</div> } @if (Model.ErrorMessage is not null) { <div class="notice notice--error">@Model.ErrorMessage</div> }
-<article class="community-post community-post--detail community-post--@post.Kind.ToString().ToLowerInvariant()"><div class="community-post__top"><span class="community-post__kind">@post.Kind</span><span class="community-post__status">@post.Status</span><time>@post.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</time>@if (!Model.IsOwner && post.Status == CommunityPostStatus.Open) { <details class="community-post-menu"><summary aria-label="Post options">•••</summary><form asp-action="Report" asp-route-id="@post.Id" method="post" class="community-report-form"><label for="report-reason">Report this post</label><textarea id="report-reason" name="reason" rows="3" maxlength="1000" minlength="8" required placeholder="Tell administrators what seems wrong (8–1,000 characters)."></textarea><button class="button button--outline" type="submit">Send report</button></form></details> }</div><h1>@post.Title</h1>@if(!string.IsNullOrWhiteSpace(post.ImageUrl)){<img class="lost-report-image lost-report-image--detail" src="@post.ImageUrl" alt="Photo of item: @post.Title"/>}<p class="community-post__body">@post.Body</p><div class="community-post__event"><span>By @post.AuthorName</span>@if (!string.IsNullOrWhiteSpace(post.Location)) { <span>⌖ @post.Location</span> }@if (post.StartsAt.HasValue) { <span>◷ @post.StartsAt.Value.ToLocalTime().ToString("ddd, MMM d · h:mm tt")</span> }</div>
-@if (Model.IsOwner && (post.Kind is CommunityPostKind.Help or CommunityPostKind.SOS or CommunityPostKind.LostAndFound) && post.Status == CommunityPostStatus.Open) { <form asp-action="Resolve" asp-route-id="@post.Id" method="post"><button class="button button--outline" type="submit">@(post.Kind == CommunityPostKind.LostAndFound ? "Mark item as returned" : "Mark as resolved")</button></form> }</article>
-@if (Model.IsOwner && post.Status == CommunityPostStatus.Hidden) { <form asp-action="Appeal" asp-route-id="@post.Id" method="post" class="community-appeal-form"><p><strong>This post is hidden after a moderation review.</strong> If you believe the decision was mistaken, explain why and request a review.</p><label for="appeal-reason">Your appeal</label><textarea id="appeal-reason" name="reason" rows="4" minlength="10" maxlength="1000" required placeholder="Explain what context the moderator may have missed."></textarea><button class="button button--dark" type="submit">Send appeal ↗</button></form> }
-<section class="community-replies"><div class="community-replies__heading"><div><p class="eyebrow">STUDENT RESPONSES</p><h2>Replies</h2></div><span>@Model.Details.Replies.Count</span></div>
-@if (Model.Details.Replies.Count == 0) { <p class="community-empty-inline">No replies yet. Add a useful response or ask a follow-up.</p> }
-@foreach (var reply in Model.Details.Replies) { <article class="community-reply"><div><strong>@reply.AuthorName</strong><time>@reply.CreatedAt.ToLocalTime().ToString("MMM d · h:mm tt")</time></div><p>@reply.Body</p></article> }
-@if (post.Status == CommunityPostStatus.Open) { <form asp-action="Reply" asp-route-id="@post.Id" method="post" class="community-reply-form"><label for="reply-body">Add a reply</label><textarea id="reply-body" name="body" rows="4" minlength="2" maxlength="2000" required placeholder="Share a helpful answer or response."></textarea><button class="button button--dark" type="submit">Post reply ↗</button></form> }
-</section><p class="community-safety-note">SOS posts are not monitored emergency alerts. Contact local emergency services for urgent danger.</p></section>
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = Model.Details.Post.Title;
+    ViewData["PageClass"] = "community-page";
+    var post = Model.Details.Post;
+}
+<section class="community-wrap community-detail-wrap">
+    <a class="marketplace-back-link" asp-controller="@(post.Kind == CommunityPostKind.LostAndFound ? "LostAndFound" : "CommunityFeed")" asp-action="Index">← Back to @(post.Kind == CommunityPostKind.LostAndFound ? "Lost & Found" : "campus feed")</a>
+    @if (Model.StatusMessage is not null) { <div class="notice notice--success" role="status">@Model.StatusMessage</div> }
+    @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+
+    <article class="community-detail-card community-post--@post.Kind.ToString().ToLowerInvariant()">
+        <div class="community-detail-card__top">
+            <div class="community-detail-card__labels"><span class="community-post__kind">@post.Kind</span><span class="community-post__status">@post.Status</span>@if (post.Kind == CommunityPostKind.SOS) { <span class="community-detail-card__alert">Campus-wide student alert</span> }</div>
+            @if (!Model.IsOwner && post.Status == CommunityPostStatus.Open)
+            {
+                <details class="community-post-menu"><summary aria-label="Post options">•••</summary><form asp-action="Report" asp-route-id="@post.Id" method="post" class="community-report-form"><label for="report-reason">Report this post</label><textarea id="report-reason" name="reason" rows="3" maxlength="1000" minlength="8" required placeholder="Tell administrators what seems wrong (8–1,000 characters)."></textarea><button class="button button--outline" type="submit">Send report</button></form></details>
+            }
+        </div>
+        <p class="eyebrow community-detail-card__date">POSTED @post.CreatedAt.ToLocalTime().ToString("MMMM d, yyyy · h:mm tt")</p>
+        <h1>@post.Title</h1>
+        <div class="community-detail-card__author"><span class="community-post__author-mark">@(string.IsNullOrWhiteSpace(post.AuthorName) ? "C" : post.AuthorName[..1].ToUpperInvariant())</span><span><strong>@post.AuthorName</strong><small>CampusConnect student</small></span></div>
+        @if (!string.IsNullOrWhiteSpace(post.ImageUrl)) { <img class="lost-report-image lost-report-image--detail" src="@post.ImageUrl" alt="Photo related to @post.Title" /> }
+        <p class="community-detail-card__body">@post.Body</p>
+        @if (!string.IsNullOrWhiteSpace(post.Location) || post.StartsAt.HasValue)
+        {
+            <div class="community-detail-card__context">
+                @if (!string.IsNullOrWhiteSpace(post.Location)) { <span><small>LOCATION</small>⌖ @post.Location</span> }
+                @if (post.StartsAt.HasValue) { <span><small>WHEN</small>◷ @post.StartsAt.Value.ToLocalTime().ToString("ddd, MMM d · h:mm tt")</span> }
+            </div>
+        }
+        @if (Model.IsOwner && (post.Kind is CommunityPostKind.Help or CommunityPostKind.SOS or CommunityPostKind.LostAndFound) && post.Status == CommunityPostStatus.Open)
+        {
+            <form asp-action="Resolve" asp-route-id="@post.Id" method="post" class="community-detail-card__resolve"><button class="button button--outline" type="submit">@(post.Kind == CommunityPostKind.LostAndFound ? "Mark item as returned" : "Mark as resolved")</button></form>
+        }
+    </article>
+
+    @if (Model.IsOwner && post.Status == CommunityPostStatus.Hidden)
+    {
+        <form asp-action="Appeal" asp-route-id="@post.Id" method="post" class="community-appeal-form"><p><strong>This post is hidden after a moderation review.</strong> If you believe the decision was mistaken, explain why and request a review.</p><label for="appeal-reason">Your appeal</label><textarea id="appeal-reason" name="reason" rows="4" minlength="10" maxlength="1000" required placeholder="Explain what context the moderator may have missed."></textarea><button class="button button--dark" type="submit">Send appeal ↗</button></form>
+    }
+
+    <section class="community-replies" id="replies">
+        <div class="community-replies__heading"><div><p class="eyebrow">STUDENT RESPONSES</p><h2>Continue the conversation</h2><p>Helpful answers and follow-up questions belong here.</p></div><span>@Model.Details.Replies.Count.ToString("00")</span></div>
+        @if (Model.Details.Replies.Count == 0) { <p class="community-empty-inline">Be the first to respond. A thoughtful reply can help the whole campus.</p> }
+        @foreach (var reply in Model.Details.Replies) { <article class="community-reply"><div><strong>@reply.AuthorName</strong><time>@reply.CreatedAt.ToLocalTime().ToString("MMM d · h:mm tt")</time></div><p>@reply.Body</p></article> }
+        @if (post.Status == CommunityPostStatus.Open)
+        {
+            <form asp-action="Reply" asp-route-id="@post.Id" method="post" class="community-reply-form"><div><label for="reply-body">Add your reply</label><span>Be kind, specific, and useful.</span></div><textarea id="reply-body" name="body" rows="4" minlength="2" maxlength="2000" required placeholder="Write a helpful answer or ask a follow-up…"></textarea><button class="button button--dark" type="submit">Post reply ↗</button></form>
+        }
+        else { <p class="community-thread-closed">This post is closed, so new replies are no longer being accepted.</p> }
+    </section>
+    <p class="community-safety-note">SOS posts notify verified students, but they are not monitored emergency alerts. Contact local emergency services for urgent danger.</p>
+</section>

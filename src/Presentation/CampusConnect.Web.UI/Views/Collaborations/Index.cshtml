@@ -4,6 +4,7 @@
     Layout = "_CampusConnectLayout";
     ViewData["Title"] = "Study groups & projects";
     ViewData["PageClass"] = "collaboration-page";
+    var currentUserId = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
 }
 <section class="collaboration-wrap">
     <div class="collaboration-hero">
@@ -27,12 +28,14 @@
         <div class="collaboration-grid">
             @foreach (var item in Model.Opportunities)
             {
-                <article class="collaboration-card">
+                var isOwner = item.CreatorUserId == currentUserId;
+                <article class="collaboration-card @(isOwner ? "collaboration-card--created" : "")">
                     <div class="collaboration-card__top"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+                    @if (isOwner) { <span class="collaboration-card__ownership">Organizer · You</span> }
                     <p class="collaboration-card__topic">@item.Topic</p><h2>@item.Title</h2><p class="collaboration-card__description">@item.Description</p>
                     @if (!string.IsNullOrWhiteSpace(item.RequiredSkills)) { <p class="collaboration-card__skills"><strong>Looking for</strong> @item.RequiredSkills</p> }
-                    <div class="collaboration-card__meta"><span>By @item.CreatorName</span><span>@item.MemberCount / @item.MaximumMembers members</span></div>
-                    <a class="button button--outline" asp-action="Details" asp-route-id="@item.Id">View opportunity ↗</a>
+                    <div class="collaboration-card__meta"><span>@(isOwner ? "Applications and group controls" : "By " + item.CreatorName)</span><span>@item.MemberCount / @item.MaximumMembers members</span></div>
+                    <a class="button @(isOwner ? "button--dark" : "button--outline")" asp-action="Details" asp-route-id="@item.Id">@(isOwner ? "Manage your group ↗" : "View opportunity ↗")</a>
                 </article>
             }
         </div>
