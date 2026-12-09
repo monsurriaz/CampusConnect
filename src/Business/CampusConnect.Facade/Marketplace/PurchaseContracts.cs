@@ -4,8 +4,8 @@ namespace CampusConnect.Facade.Marketplace;
 
 public sealed record PurchaseItem(int Id, int ListingId, string ListingTitle, decimal Price,
     string BuyerUserId, string SellerUserId, MarketplacePaymentMethod PaymentMethod,
-    string TransactionId, string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt);
-public sealed record PurchaseInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note);
+    string TransactionId, string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt, int Quantity = 1);
+public sealed record PurchaseInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note, int Quantity = 1);
 public sealed record PurchaseResult(PurchaseItem? Item, string? Error, bool NotFound = false, bool Forbidden = false)
 {
     public bool Succeeded => Item is not null;

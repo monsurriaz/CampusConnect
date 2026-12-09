@@ -26,14 +26,15 @@
                 else if (User.IsInRole("Student"))
                 {
                     <div class="profile-card__actions">
-                    @if (Model.ConnectionState == "Connected") { <a class="button button--dark" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@profile.UserId">Message student ↗</a> }
+                    <a class="button button--dark" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@profile.UserId">Message @profile.FirstName ↗</a>
+                    @if (Model.ConnectionState == "Connected") { <span class="connection-card__state">Connected ✓</span> }
                     else if (Model.ConnectionState == "Pending" && Model.ConnectionIsIncoming) { <a class="button button--outline" asp-controller="Connections" asp-action="Index">Respond to request ↗</a> }
                     else if (Model.ConnectionState == "Pending") { <span class="connection-card__state">Request sent</span> }
                     else
                     {
                         <form asp-controller="Connections" asp-action="Send" asp-route-userId="@profile.UserId" method="post">
                             <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}{Context.Request.QueryString}")" />
-                            <button class="button button--dark" type="submit">Connect with @profile.FirstName ↗</button>
+                            <button class="button button--outline" type="submit">Connect with @profile.FirstName ↗</button>
                         </form>
                     }
                     </div>

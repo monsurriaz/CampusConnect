@@ -13,7 +13,8 @@ public sealed class AdminNotificationService(
     {
         var adminIds = await (from userRole in db.UserRoles.AsNoTracking()
                               join role in db.Roles.AsNoTracking() on userRole.RoleId equals role.Id
-                              where role.Name == ApplicationRoles.Administrator
+                              where role.Name == ApplicationRoles.Administrator || role.Name == ApplicationRoles.Moderator
+                                  || role.Name == ApplicationRoles.SupportAdmin || role.Name == ApplicationRoles.Volunteer
                               select userRole.UserId).Distinct().ToListAsync(ct);
 
         if (adminIds.Count == 0) return;

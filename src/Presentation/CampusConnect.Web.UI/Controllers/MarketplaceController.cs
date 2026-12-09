@@ -86,7 +86,8 @@ public sealed class MarketplaceController(
             Id = result.Value.Id, Title = result.Value.Title, Description = result.Value.Description,
             Kind = result.Value.Kind, ServiceCategory = result.Value.ServiceCategory,
             Category = result.Value.Category, Condition = result.Value.Condition, Price = result.Value.Price,
-            ImageUrl = result.Value.ImageUrl
+            ImageUrl = result.Value.ImageUrl, TrackInventory = result.Value.TrackInventory,
+            InventoryQuantity = result.Value.InventoryQuantity
         });
     }
 
@@ -154,7 +155,7 @@ public sealed class MarketplaceController(
         var result = await apiClient.GetAsync(token, id, cancellationToken);
         if (!result.Succeeded || result.Value is null || result.Value.SellerUserId == CurrentUserId() || result.Value.Status != MarketplaceListingStatus.Available)
             return NotFound();
-        return View(new MarketplacePurchaseFormViewModel { ListingId = id, ListingTitle = result.Value.Title, Price = result.Value.Price, Kind = result.Value.Kind });
+        return View(new MarketplacePurchaseFormViewModel { ListingId = id, ListingTitle = result.Value.Title, Price = result.Value.Price, Kind = result.Value.Kind, AvailableQuantity = result.Value.TrackInventory ? result.Value.InventoryQuantity : null });
     }
 
     [HttpPost("{id:int}/purchase")]
@@ -166,9 +167,11 @@ public sealed class MarketplaceController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var listing = await apiClient.GetAsync(token, id, cancellationToken);
         if (!listing.Succeeded || listing.Value is null || listing.Value.SellerUserId == CurrentUserId()) return NotFound();
-        model.ListingId = id; model.ListingTitle = listing.Value.Title; model.Price = listing.Value.Price; model.Kind = listing.Value.Kind;
+        model.ListingId = id; model.ListingTitle = listing.Value.Title; model.Price = listing.Value.Price; model.Kind = listing.Value.Kind; model.AvailableQuantity = listing.Value.TrackInventory ? listing.Value.InventoryQuantity : null;
+        if (model.AvailableQuantity.HasValue && model.Quantity > model.AvailableQuantity.Value)
+            ModelState.AddModelError(nameof(model.Quantity), "The requested quantity exceeds the available stock.");
         if (!ModelState.IsValid) return View(model);
-        var result = await apiClient.CreatePurchaseAsync(token, id, new(model.PaymentMethod, model.TransactionId, model.Note), cancellationToken);
+        var result = await apiClient.CreatePurchaseAsync(token, id, new(model.PaymentMethod, model.TransactionId, model.Note, model.Quantity), cancellationToken);
         if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
         TempData["StatusMessage"] = "Purchase request sent to the seller's CampusConnect inbox.";
         return RedirectToAction(nameof(Purchases));
@@ -210,7 +213,7 @@ public sealed class MarketplaceController(
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.RespondPurchaseAsync(token, purchaseId, accept, cancellationToken);
         TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
-            ? (accept ? "Purchase accepted; the listing is now marked sold." : "Purchase request declined.")
+            ? (accept ? "Purchase accepted; the reserved quantity is confirmed and stock was updated." : "Purchase request declined; reserved stock was released.")
             : string.Join(" ", result.Errors);
         return RedirectToAction(nameof(PurchaseInbox));
     }
@@ -219,7 +222,7 @@ public sealed class MarketplaceController(
 
     private static MarketplaceApiRequest ToRequest(MarketplaceListingFormViewModel model) =>
         new(model.Title, model.Description, model.Kind, model.Kind == MarketplaceListingKind.Service ? model.ServiceCategory : null, model.Category, model.Condition, model.Price,
-            MarketplaceListingMode.Sale, null, model.ImageUrl);
+            MarketplaceListingMode.Sale, null, model.ImageUrl, model.TrackInventory, model.TrackInventory ? model.InventoryQuantity : null);
 
     private static MarketplaceListingViewModel ToViewModel(MarketplaceApiListing item) => new()
     {
@@ -228,7 +231,8 @@ public sealed class MarketplaceController(
         Condition = item.Condition, Price = item.Price, Mode = item.Mode,
         DailyRentalRate = item.DailyRentalRate, ImageUrl = item.ImageUrl,
         Status = item.Status, CreatedAt = item.CreatedAt,
-        ReviewNotes = item.ReviewNotes, ReviewedAt = item.ReviewedAt
+        ReviewNotes = item.ReviewNotes, ReviewedAt = item.ReviewedAt,
+        TrackInventory = item.TrackInventory, InventoryQuantity = item.InventoryQuantity
     };
 
     private async Task<string?> SaveImageAsync(IFormFile? image, CancellationToken cancellationToken)

@@ -11,5 +11,6 @@ public sealed class CommunityPostReport : BaseEntity
     public string Status { get; set; } = "Pending";
     public string? ReviewerUserId { get; set; }
     public string? ReviewNote { get; set; }
+    public string? AppealNote { get; set; }
     public DateTime? ReviewedAt { get; set; }
 }

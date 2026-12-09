@@ -19,6 +19,9 @@ public sealed class MarketplaceListing : BaseEntity
 
     public decimal? DailyRentalRate { get; set; }
 
+    public bool TrackInventory { get; set; }
+    public int? InventoryQuantity { get; set; }
+
     public string? ImageUrl { get; set; }
 
     public string? ReviewNotes { get; set; }

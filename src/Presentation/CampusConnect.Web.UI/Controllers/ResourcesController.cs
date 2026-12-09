@@ -194,5 +194,7 @@ public sealed class ResourcesController(MarketplaceApiClient apiClient) : Contro
         0,
         model.Mode,
         model.DailyRentalRate,
-        null);
+        null,
+        model.TrackInventory,
+        model.InventoryQuantity);
 }

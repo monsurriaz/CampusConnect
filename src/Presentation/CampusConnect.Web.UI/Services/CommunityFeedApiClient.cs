@@ -22,6 +22,8 @@ public sealed class CommunityFeedApiClient(HttpClient http)
         SendAsync<CommunityPostApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/resolve", token, new { }, ct);
     public Task<ApiResult<CommunityReportApiItem>> ReportAsync(string token, int id, CommunityReportApiInput body, CancellationToken ct = default) =>
         SendAsync<CommunityReportApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/report", token, body, ct);
+    public Task<ApiResult<CommunityReportApiItem>> AppealAsync(string token, int id, CommunityReportApiInput body, CancellationToken ct = default) =>
+        SendAsync<CommunityReportApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/appeal", token, body, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, string token, object? body, CancellationToken ct) where T : class
     {

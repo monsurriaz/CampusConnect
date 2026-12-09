@@ -24,6 +24,8 @@ public sealed class MarketplaceListingConfiguration : IEntityTypeConfiguration<M
             .HasDefaultValue(MarketplaceListingMode.Sale);
         builder.Property(item => item.Price).HasPrecision(12, 2);
         builder.Property(item => item.DailyRentalRate).HasPrecision(12, 2);
+        builder.Property(item => item.TrackInventory).HasDefaultValue(false);
+        builder.ToTable("MarketplaceListings", table => table.HasCheckConstraint("CK_MarketplaceListings_InventoryQuantity", "[InventoryQuantity] IS NULL OR [InventoryQuantity] >= 0"));
         builder.Property(item => item.ImageUrl).HasMaxLength(2048);
         builder.Property(item => item.ReviewNotes).HasMaxLength(1000);
         builder.Property(item => item.ReviewerUserId).HasMaxLength(450);

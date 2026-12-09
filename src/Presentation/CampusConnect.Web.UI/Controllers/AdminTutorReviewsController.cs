@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.UI.Controllers;
 
-[Authorize(Roles = ApplicationRoles.Administrator)]
+[Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Moderator)]
 [Route("admin/tutors")]
 public sealed class AdminTutorReviewsController(StudentProfileApiClient apiClient) : Controller
 {

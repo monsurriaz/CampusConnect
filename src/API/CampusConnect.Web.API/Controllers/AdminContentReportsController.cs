@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.API.Controllers;
 
-[ApiController, Route("api/admin/reports"), Authorize(Roles = ApplicationRoles.Administrator)]
+[ApiController, Route("api/admin/reports"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Moderator)]
 public sealed class AdminContentReportsController(ICommunityReportService reports) : ControllerBase
 {
     [HttpGet]
@@ -24,5 +24,5 @@ public sealed class AdminContentReportsController(ICommunityReportService report
     }
 
     private static CommunityReportResponse ToResponse(CommunityReportItem x) =>
-        new(x.Id, x.PostId, x.PostTitle, x.PostBody, x.PostAuthorName, x.ReporterName, x.Reason, x.Status, x.CreatedAt);
+        new(x.Id, x.PostId, x.PostTitle, x.PostBody, x.PostAuthorName, x.ReporterName, x.Reason, x.Status, x.CreatedAt, x.ReviewNote, x.AppealNote);
 }

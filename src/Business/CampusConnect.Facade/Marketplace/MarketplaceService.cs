@@ -105,7 +105,9 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext, IAdminNot
                           join seller in dbContext.Users.AsNoTracking() on listing.SellerUserId equals seller.Id
                           where listing.MarketplaceListingId == listingId
                               && (listing.Status == MarketplaceListingStatus.Available
-                                  || listing.SellerUserId == requesterUserId)
+                                  || listing.SellerUserId == requesterUserId
+                                  || dbContext.MarketplacePurchases.Any(purchase => purchase.MarketplaceListingId == listingId
+                                      && purchase.BuyerUserId == requesterUserId))
                           select new { Listing = listing, SellerEmail = seller.Email! })
             .SingleOrDefaultAsync(cancellationToken);
         return item is null ? null : ToItem(item.Listing, item.SellerEmail);
@@ -147,6 +149,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext, IAdminNot
             Mode = input.Mode,
             DailyRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent
                 ? input.DailyRentalRate : null,
+            TrackInventory = input.TrackInventory,
+            InventoryQuantity = input.TrackInventory ? input.InventoryQuantity : null,
             ImageUrl = input.ImageUrl,
             Status = MarketplaceListingStatus.PendingReview
         };
@@ -188,6 +192,8 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext, IAdminNot
         listing.Mode = input.Mode;
         listing.DailyRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent
             ? input.DailyRentalRate : null;
+        listing.TrackInventory = input.TrackInventory;
+        listing.InventoryQuantity = input.TrackInventory ? input.InventoryQuantity : null;
         if (input.ImageUrl is not null) listing.ImageUrl = input.ImageUrl;
         listing.Status = MarketplaceListingStatus.PendingReview;
         listing.ReviewNotes = null;
@@ -299,6 +305,9 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext, IAdminNot
         }
         else if (input.ServiceCategory is not null) return false;
         var needsRentalRate = input.Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;
+        if (input.TrackInventory && (input.InventoryQuantity is null or < 0)) return false;
+        if (!input.TrackInventory && input.InventoryQuantity is not null) return false;
+        if (input.TrackInventory && (input.Mode != MarketplaceListingMode.Sale || input.Kind != MarketplaceListingKind.Product)) return false;
         return needsRentalRate
             ? input.DailyRentalRate is > 0
             : input.DailyRentalRate is null;
@@ -322,5 +331,7 @@ public sealed class MarketplaceService(ApplicationDbContext dbContext, IAdminNot
             listing.Status,
             listing.CreatedAt,
             listing.ReviewNotes,
-            listing.ReviewedAt);
+            listing.ReviewedAt,
+            listing.TrackInventory,
+            listing.InventoryQuantity);
 }

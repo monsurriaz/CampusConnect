@@ -218,7 +218,7 @@ public sealed class CollaborationService(ApplicationDbContext dbContext, IUserNo
                     opportunity.Status = CollaborationStatus.Full;
                 notifications.Add(application.ApplicantUserId, UserNotificationType.CollaborationApplication,
                     accept ? "Your study group application was accepted" : "Your study group application was declined",
-                    $"{opportunity.Title} · {application.Status}.", "/collaborations/mine");
+                    $"{opportunity.Title} · {application.Status}.", $"/collaborations/{opportunity.CollaborationOpportunityId}");
                 await dbContext.SaveChangesAsync(operationCancellationToken);
                 await transaction.CommitAsync(operationCancellationToken);
                 return new(null, opportunity.CollaborationOpportunityId);

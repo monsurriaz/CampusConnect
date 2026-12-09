@@ -8,7 +8,7 @@ public sealed record CommunityPostApiItem(int Id, string AuthorUserId, string Au
     CommunityPostStatus Status, int ReplyCount, DateTime CreatedAt);
 public sealed record CommunityReplyApiItem(int Id, int PostId, string AuthorUserId, string AuthorName, string Body, DateTime CreatedAt);
 public sealed record CommunityReportApiItem(int Id, int PostId, string PostTitle, string PostBody, string PostAuthorName,
-    string ReporterName, string Reason, string Status, DateTime CreatedAt);
+    string ReporterName, string Reason, string Status, DateTime CreatedAt, string? ReviewNote = null, string? AppealNote = null);
 public sealed record CommunityPostDetailsApiItem(CommunityPostApiItem Post, IReadOnlyList<CommunityReplyApiItem> Replies);
 public sealed record CommunityPostApiInput(CommunityPostKind Kind, string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? ImageUrl = null);
 public sealed record CommunityReplyApiInput(string Body);

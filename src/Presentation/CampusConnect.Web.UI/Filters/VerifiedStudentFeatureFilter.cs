@@ -9,7 +9,11 @@ public sealed class VerifiedStudentFeatureFilter(StudentVerificationStatusServic
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (!context.HttpContext.User.IsInRole(ApplicationRoles.Student) ||
+        if (!context.HttpContext.User.IsInRole(ApplicationRoles.Student)
+            || context.HttpContext.User.IsInRole(ApplicationRoles.Administrator)
+            || context.HttpContext.User.IsInRole(ApplicationRoles.Moderator)
+            || context.HttpContext.User.IsInRole(ApplicationRoles.SupportAdmin)
+            || context.HttpContext.User.IsInRole(ApplicationRoles.Volunteer) ||
             await status.IsApprovedAsync(context.HttpContext, context.HttpContext.RequestAborted))
         {
             await next();

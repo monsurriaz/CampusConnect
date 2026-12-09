@@ -30,6 +30,8 @@ public sealed class MarketplaceListingViewModel
     public DateTime CreatedAt { get; init; }
     public string? ReviewNotes { get; init; }
     public DateTime? ReviewedAt { get; init; }
+    public bool TrackInventory { get; init; }
+    public int? InventoryQuantity { get; init; }
 }
 
 public sealed class MarketplaceListingFormViewModel
@@ -71,6 +73,13 @@ public sealed class MarketplaceListingFormViewModel
     public IFormFile? ImageFile { get; set; }
 
     public string? ImageUrl { get; set; }
+
+    [Display(Name = "Track inventory")]
+    public bool TrackInventory { get; set; }
+
+    [Range(0, 1000000)]
+    [Display(Name = "Available quantity")]
+    public int? InventoryQuantity { get; set; }
 }
 
 public sealed record MarketplaceApiListing(
@@ -90,7 +99,9 @@ public sealed record MarketplaceApiListing(
     MarketplaceListingStatus Status,
     DateTime CreatedAt,
     string? ReviewNotes,
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    bool TrackInventory = false,
+    int? InventoryQuantity = null);
 
 public sealed record MarketplaceApiRequest(
     string Title,
@@ -102,12 +113,15 @@ public sealed record MarketplaceApiRequest(
     decimal Price,
     MarketplaceListingMode Mode,
     decimal? DailyRentalRate,
-    string? ImageUrl);
+    string? ImageUrl,
+    bool TrackInventory = false,
+    int? InventoryQuantity = null);
 
 public sealed record MarketplaceApiStatusRequest(MarketplaceListingStatus Status);
 
 public sealed class MarketplacePurchaseFormViewModel
 {
+    [Range(1, 1000)] public int Quantity { get; set; } = 1;
     [EnumDataType(typeof(MarketplacePaymentMethod))] public MarketplacePaymentMethod PaymentMethod { get; set; }
     [Required, StringLength(120, MinimumLength = 3)] [Display(Name = "Transaction ID / reference")] public string TransactionId { get; set; } = string.Empty;
     [StringLength(1000)] [Display(Name = "Message to seller (optional)")] public string? Note { get; set; }
@@ -115,9 +129,10 @@ public sealed class MarketplacePurchaseFormViewModel
     public string ListingTitle { get; set; } = string.Empty;
     public decimal Price { get; set; }
     public MarketplaceListingKind Kind { get; set; }
+    public int? AvailableQuantity { get; set; }
 }
 
 public sealed record MarketplacePurchaseApiItem(int Id, int ListingId, string ListingTitle, decimal Price,
     string BuyerUserId, string SellerUserId, MarketplacePaymentMethod PaymentMethod, string TransactionId,
-    string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt);
-public sealed record MarketplacePurchaseApiInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note);
+    string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt, int Quantity = 1);
+public sealed record MarketplacePurchaseApiInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note, int Quantity = 1);

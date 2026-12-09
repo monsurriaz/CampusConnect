@@ -6,12 +6,14 @@
     ViewData["PageClass"] = "marketplace-page";
     var offer = Model.Offer;
     var modeLabel = offer.Mode == MarketplaceListingMode.BorrowOrRent ? "Borrow or rent" : offer.Mode.ToString();
+    var isRent = offer.Mode == MarketplaceListingMode.Rent;
 }
 <section class="marketplace-detail-wrap">
     <a class="marketplace-back-link" asp-action="Index">← Back to resources</a>
     @if (ViewData["StatusMessage"] is string statusMessage) { <div class="notice notice--success" role="status">@statusMessage</div> }
     <div class="marketplace-detail-grid">
-        <div class="marketplace-detail-art" aria-hidden="true"><span>@offer.Category</span><small>RESOURCE SHARE</small></div>
+        @if (!string.IsNullOrWhiteSpace(offer.ImageUrl)) { <img class="marketplace-detail-photo" src="@offer.ImageUrl" alt="Photo of @offer.Title" /> }
+        else { <div class="marketplace-detail-art" aria-hidden="true"><span>@offer.Category</span><small>RESOURCE SHARE</small></div> }
         <article class="marketplace-detail-card">
             <div class="marketplace-card__meta"><span>@offer.Category</span><span>@offer.Condition</span><span class="marketplace-status marketplace-status--@offer.Status.ToString().ToLowerInvariant()">@offer.Status</span></div>
             <h1>@offer.Title</h1>
@@ -29,7 +31,7 @@
             }
             else if (offer.Status == MarketplaceListingStatus.Available && User.IsInRole("Student"))
             {
-                <a class="button button--dark marketplace-contact" asp-action="RequestResource" asp-route-id="@offer.Id">Request to borrow or rent ↗</a>
+                <a class="button button--dark marketplace-contact" asp-action="RequestResource" asp-route-id="@offer.Id">@(isRent ? "Request to rent" : "Request to borrow") ↗</a>
             }
             <div class="marketplace-safety-note">Borrow requests are free. Rentals use a daily rate. Owners accept or decline after reviewing your dates and message.</div>
         </article>

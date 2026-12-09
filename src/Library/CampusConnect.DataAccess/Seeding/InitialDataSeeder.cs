@@ -58,13 +58,18 @@ public sealed class InitialDataSeeder(
         (ApplicationRoles.Student, ApplicationPermissions.CollaborationView),
         (ApplicationRoles.Student, ApplicationPermissions.CollaborationCreate),
         (ApplicationRoles.Student, ApplicationPermissions.CollaborationApply),
-        (ApplicationRoles.Student, ApplicationPermissions.CollaborationManage)
+        (ApplicationRoles.Student, ApplicationPermissions.CollaborationManage),
+        (ApplicationRoles.Moderator, ApplicationPermissions.ListingModerate),
+        (ApplicationRoles.SupportAdmin, ApplicationPermissions.StudentVerificationReview)
     ];
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {
         await EnsureRoleAsync(ApplicationRoles.Student);
         await EnsureRoleAsync(ApplicationRoles.Administrator);
+        await EnsureRoleAsync(ApplicationRoles.Moderator);
+        await EnsureRoleAsync(ApplicationRoles.SupportAdmin);
+        await EnsureRoleAsync(ApplicationRoles.Volunteer);
 
         foreach (var item in PermissionCatalog)
         {

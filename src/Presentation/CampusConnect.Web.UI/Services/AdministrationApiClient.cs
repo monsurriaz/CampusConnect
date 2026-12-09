@@ -11,6 +11,8 @@ public sealed class AdministrationApiClient(HttpClient http)
         SendAsync<IReadOnlyList<AdminUserApiItem>>(HttpMethod.Get, "api/admin/users" + (string.IsNullOrWhiteSpace(search) ? "" : "?search=" + Uri.EscapeDataString(search)), token, null, ct);
     public Task<ApiResult<AdminActionApiItem>> SetAdminAsync(string token, string id, bool value, CancellationToken ct = default) =>
         SendAsync<AdminActionApiItem>(HttpMethod.Post, $"api/admin/users/{Uri.EscapeDataString(id)}/admin-role", token, new AdminActionApiInput(value), ct);
+    public Task<ApiResult<AdminActionApiItem>> SetStaffRoleAsync(string token, string id, string role, bool value, CancellationToken ct = default) =>
+        SendAsync<AdminActionApiItem>(HttpMethod.Post, $"api/admin/users/{Uri.EscapeDataString(id)}/staff-role", token, new { Role = role, Value = value }, ct);
     public Task<ApiResult<AdminActionApiItem>> SuspendAsync(string token, string id, bool value, CancellationToken ct = default) =>
         SendAsync<AdminActionApiItem>(HttpMethod.Post, $"api/admin/users/{Uri.EscapeDataString(id)}/suspension", token, new AdminActionApiInput(value), ct);
     public Task<ApiResult<IReadOnlyList<AdminReportApiItem>>> ReportsAsync(string token, string? status, CancellationToken ct = default) =>

@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace CampusConnect.Web.UI.Models.Administration;
 
 public sealed record AdminUserApiItem(string UserId, string Email, string DisplayName, IReadOnlyList<string> Roles, bool IsSuspended, bool IsVerified);
-public sealed record AdminReportApiItem(int Id, int PostId, string PostTitle, string PostBody, string PostAuthorName, string ReporterName, string Reason, string Status, DateTime CreatedAt);
+public sealed record AdminReportApiItem(int Id, int PostId, string PostTitle, string PostBody, string PostAuthorName, string ReporterName, string Reason, string Status, DateTime CreatedAt, string? ReviewNote = null, string? AppealNote = null);
 public sealed record AdminActionApiInput(bool Value);
 public sealed record AdminActionApiItem(bool Updated);
 public sealed record AdminReportReviewApiInput(bool HidePost, string? Note);

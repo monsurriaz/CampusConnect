@@ -16,6 +16,7 @@ public sealed class CommunityPostReportConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
         builder.Property(x => x.Status).HasMaxLength(24).IsRequired();
         builder.Property(x => x.ReviewNote).HasMaxLength(1000);
+        builder.Property(x => x.AppealNote).HasMaxLength(1000);
         builder.HasIndex(x => new { x.CommunityPostId, x.ReporterUserId }).IsUnique();
         builder.HasIndex(x => new { x.Status, x.CreatedAt });
         builder.HasOne<CommunityPost>().WithMany().HasForeignKey(x => x.CommunityPostId).OnDelete(DeleteBehavior.Cascade);

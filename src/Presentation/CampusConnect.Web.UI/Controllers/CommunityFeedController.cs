@@ -90,6 +90,16 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost("{id:int}/appeal"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Appeal(int id, string reason, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await api.AppealAsync(token, id, new(reason), ct);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? "Your appeal was sent for moderator review." : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
     private static DateTimeOffset? ToOffset(DateTime? value) => value is null ? null : new DateTimeOffset(DateTime.SpecifyKind(value.Value, DateTimeKind.Local)).ToUniversalTime();
 }

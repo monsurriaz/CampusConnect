@@ -27,9 +27,10 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
     public Task<IReadOnlyList<CommunityPostItem>> GetMineAsync(string userId, CancellationToken ct = default) =>
         Project(db.CommunityPosts.AsNoTracking().Where(x => x.AuthorUserId == userId).OrderByDescending(x => x.CreatedAt), ct);
 
-    public async Task<CommunityPostDetails?> GetAsync(int id, CancellationToken ct = default)
+    public async Task<CommunityPostDetails?> GetAsync(int id, string viewerId, CancellationToken ct = default)
     {
-        var post = await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == id && x.Status != CommunityPostStatus.Hidden), ct);
+        var post = await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == id
+            && (x.Status != CommunityPostStatus.Hidden || x.AuthorUserId == viewerId)), ct);
         if (post.Count == 0) return null;
         var replies = await (from reply in db.CommunityPostReplies.AsNoTracking()
                              join profile in db.StudentProfiles.AsNoTracking() on reply.AuthorUserId equals profile.UserId
@@ -70,7 +71,7 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
     {
         if (!await IsVerifiedAsync(userId, ct)) return new(null, "Approved student verification is required to reply.", Forbidden: true);
         var post = await db.CommunityPosts.SingleOrDefaultAsync(x => x.CommunityPostId == id, ct);
-        if (post is null || post.Status == CommunityPostStatus.Closed) return new(null, "This post is no longer open for replies.", NotFound: true);
+        if (post is null || post.Status is CommunityPostStatus.Closed or CommunityPostStatus.Hidden) return new(null, "This post is no longer open for replies.", NotFound: true);
         if (string.IsNullOrWhiteSpace(body) || body.Trim().Length is < 2 or > 2000) return new(null, "Reply must be between 2 and 2,000 characters.");
         var reply = new CommunityPostReply { CommunityPostId = id, AuthorUserId = userId, Body = body.Trim() };
         db.CommunityPostReplies.Add(reply);

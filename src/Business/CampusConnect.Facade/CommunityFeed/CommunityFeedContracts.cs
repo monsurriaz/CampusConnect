@@ -21,7 +21,7 @@ public interface ICommunityFeedService
 {
     Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CommunityFeedSortMode sort, CancellationToken ct = default);
     Task<IReadOnlyList<CommunityPostItem>> GetMineAsync(string userId, CancellationToken ct = default);
-    Task<CommunityPostDetails?> GetAsync(int id, CancellationToken ct = default);
+    Task<CommunityPostDetails?> GetAsync(int id, string viewerId, CancellationToken ct = default);
     Task<CommunityOperationResult> CreateAsync(string userId, CommunityPostInput input, CancellationToken ct = default);
     Task<CommunityReplyResult> ReplyAsync(int id, string userId, string body, CancellationToken ct = default);
     Task<CommunityOperationResult> ResolveAsync(int id, string userId, CancellationToken ct = default);

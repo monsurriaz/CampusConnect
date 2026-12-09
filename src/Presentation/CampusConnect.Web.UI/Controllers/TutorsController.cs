@@ -23,7 +23,12 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         var result = await apiClient.SearchTutorsAsync(token, search, cancellationToken);
         var ownOffers = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
         ViewData["HasTutorOffers"] = ownOffers.Value?.Count > 0;
-        return View(new TutorDirectoryViewModel(search, result.Value ?? [],
+        var tutors = result.Value ?? [];
+        var slotCounts = new Dictionary<int, int>();
+        foreach (var tutor in tutors)
+            slotCounts[tutor.Id] = await GetOpenSlotCountAsync(token, tutor, cancellationToken);
+        ViewData["OpenTutorSlots"] = slotCounts;
+        return View(new TutorDirectoryViewModel(search, tutors,
             result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
 
@@ -203,6 +208,21 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
             .Where(slot => slot.HasValue && slot.Value > DateTimeOffset.UtcNow && !booked.Contains(slot.Value.UtcDateTime))
             .Select(slot => slot!.Value).OrderBy(slot => slot.UtcDateTime).ToArray();
         return new TutorSessionPageViewModel(offer, form, available);
+    }
+
+    private async Task<int> GetOpenSlotCountAsync(string token, TutorOfferApiItem offer, CancellationToken ct)
+    {
+        var unavailable = await apiClient.GetUnavailableTutorSlotsAsync(token, offer.Id, ct);
+        var booked = unavailable.Value?.Select(slot => slot.UtcDateTime).ToHashSet() ?? [];
+        var now = DateTimeOffset.UtcNow;
+        var local = now.ToOffset(TimeSpan.FromHours(6));
+        return Enumerable.Range(0, 56).Select(offset => local.Date.AddDays(offset))
+            .SelectMany(date => ParseWeeklySlots(offer.Availability).Where(slot => slot.Enabled && slot.Day == date.DayOfWeek
+                && TimeOnly.TryParseExact(slot.Time, "HH:mm", out _)).Select(slot =>
+                DateTimeOffset.TryParseExact($"{date:yyyy-MM-dd}T{slot.Time}+06:00", "yyyy-MM-dd'T'HH:mmzzz",
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var value)
+                    ? (DateTimeOffset?)value : null))
+            .Count(slot => slot.HasValue && slot.Value > now && !booked.Contains(slot.Value.UtcDateTime));
     }
 
     private static List<TutorWeeklySlotFormItem> ParseWeeklySlots(string? availability)

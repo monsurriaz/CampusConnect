@@ -19,7 +19,9 @@ public sealed record MarketplaceListingItem(
     MarketplaceListingStatus Status,
     DateTime CreatedAt,
     string? ReviewNotes,
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    bool TrackInventory = false,
+    int? InventoryQuantity = null);
 
 public sealed record MarketplaceListingInput(
     string Title,
@@ -31,7 +33,9 @@ public sealed record MarketplaceListingInput(
     decimal Price,
     MarketplaceListingMode Mode,
     decimal? DailyRentalRate,
-    string? ImageUrl);
+    string? ImageUrl,
+    bool TrackInventory = false,
+    int? InventoryQuantity = null);
 
 public sealed record MarketplaceOperationResult(
     MarketplaceListingItem? Item,

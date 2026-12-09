@@ -61,6 +61,28 @@ public sealed class AdminUsersController(UserManager<ApplicationUser> users, App
         return NoContent();
     }
 
+    [HttpPost("{id}/staff-role")]
+    public async Task<IActionResult> SetStaffRole(string id, AdminUserRoleRequest request)
+    {
+        if (id == User.FindFirstValue(ClaimTypes.NameIdentifier)) return BadRequest(new ProblemDetails { Detail = "You cannot change your own staff roles." });
+        if (request.Role is not (ApplicationRoles.Moderator or ApplicationRoles.SupportAdmin or ApplicationRoles.Volunteer))
+            return BadRequest(new ProblemDetails { Detail = "Choose Moderator, SupportAdmin, or Volunteer." });
+        var user = await users.FindByIdAsync(id);
+        if (user is null) return NotFound();
+        var hasRole = await users.IsInRoleAsync(user, request.Role);
+        if (request.Value && !hasRole)
+        {
+            var result = await users.AddToRoleAsync(user, request.Role);
+            if (!result.Succeeded) return IdentityFailure(result);
+        }
+        else if (!request.Value && hasRole)
+        {
+            var result = await users.RemoveFromRoleAsync(user, request.Role);
+            if (!result.Succeeded) return IdentityFailure(result);
+        }
+        return NoContent();
+    }
+
     [HttpPost("{id}/suspension")]
     public async Task<IActionResult> SetSuspended(string id, AdminUserActionRequest request)
     {

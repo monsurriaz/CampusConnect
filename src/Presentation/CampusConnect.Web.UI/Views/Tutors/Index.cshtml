@@ -4,6 +4,7 @@
     Layout = "_CampusConnectLayout";
     ViewData["Title"] = "Peer tutors";
     ViewData["PageClass"] = "tutors-page";
+    var openSlots = ViewData["OpenTutorSlots"] as IReadOnlyDictionary<int, int> ?? new Dictionary<int, int>();
 }
 <section class="tutors-wrap">
     <p class="eyebrow"><span class="eyebrow__dot"></span> LEARN FROM EACH OTHER</p>
@@ -36,7 +37,10 @@
                         @if (!string.IsNullOrWhiteSpace(tutor.Availability)) { <small>Weekly schedule: @CampusConnect.Web.UI.Models.Tutoring.TutorWeeklyScheduleFormatter.Format(tutor.Availability)</small> }
                         @if (tutor.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
                         {
-                            <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-offerId="@tutor.Id">Request a session ↗</a>
+                            @if (openSlots.GetValueOrDefault(tutor.Id) > 0)
+                            { <a class="button button--dark tutor-card__request" asp-action="RequestSession" asp-route-offerId="@tutor.Id">Request a session ↗</a> }
+                            else
+                            { <span class="tutor-card__booked" aria-label="All sessions booked">All sessions booked</span> }
                         }
                         else
                         {

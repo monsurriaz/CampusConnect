@@ -25,7 +25,7 @@ public sealed class CommunityFeedController(ICommunityFeedService feed) : Contro
     [HttpGet("posts/{id:int}")]
     public async Task<ActionResult<CommunityPostDetailsResponse>> Get(int id, CancellationToken ct)
     {
-        var result = await feed.GetAsync(id, ct);
+        var result = await feed.GetAsync(id, UserId(), ct);
         return result is null ? NotFound() : Ok(new CommunityPostDetailsResponse(ToResponse(result.Post), result.Replies.Select(ToResponse).ToArray()));
     }
 
@@ -62,10 +62,20 @@ public sealed class CommunityFeedController(ICommunityFeedService feed) : Contro
         return Ok(ToResponse(result.Item!));
     }
 
+    [HttpPost("posts/{id:int}/appeal")]
+    public async Task<ActionResult<CommunityReportResponse>> Appeal(int id, CreateCommunityReportRequest request,
+        [FromServices] ICommunityReportService reports, CancellationToken ct)
+    {
+        var result = await reports.AppealAsync(id, UserId(), request.Reason, ct);
+        if (!result.Succeeded) return result.Forbidden ? Forbid() : result.NotFound
+            ? NotFound(new ProblemDetails { Detail = result.Error }) : Conflict(new ProblemDetails { Detail = result.Error });
+        return Ok(ToResponse(result.Item!));
+    }
+
     private string UserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? string.Empty;
     private static CommunityPostResponse ToResponse(CommunityPostItem x) => new(x.Id, x.AuthorUserId, x.AuthorName, x.Kind, x.Title, x.Body, x.Location, x.StartsAt, x.EndsAt, x.ImageUrl, x.Status, x.ReplyCount, x.CreatedAt);
     private static CommunityReplyResponse ToResponse(CommunityReplyItem x) => new(x.Id, x.PostId, x.AuthorUserId, x.AuthorName, x.Body, x.CreatedAt);
-    private static CommunityReportResponse ToResponse(CommunityReportItem x) => new(x.Id, x.PostId, x.PostTitle, x.PostBody, x.PostAuthorName, x.ReporterName, x.Reason, x.Status, x.CreatedAt);
+    private static CommunityReportResponse ToResponse(CommunityReportItem x) => new(x.Id, x.PostId, x.PostTitle, x.PostBody, x.PostAuthorName, x.ReporterName, x.Reason, x.Status, x.CreatedAt, x.ReviewNote, x.AppealNote);
     private ActionResult Failure(CommunityOperationResult x) => x.NotFound ? NotFound(new ProblemDetails { Detail = x.Error }) : x.Forbidden ? Forbid() : Conflict(new ProblemDetails { Detail = x.Error });
     private ActionResult Failure(CommunityReplyResult x) => x.NotFound ? NotFound(new ProblemDetails { Detail = x.Error }) : x.Forbidden ? Forbid() : Conflict(new ProblemDetails { Detail = x.Error });
 }

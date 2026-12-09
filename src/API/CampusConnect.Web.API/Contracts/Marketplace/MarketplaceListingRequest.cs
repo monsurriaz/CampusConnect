@@ -38,6 +38,9 @@ public sealed class MarketplaceListingRequest : IValidatableObject
     [RegularExpression("^/uploads/marketplace/[A-Za-z0-9_-]+\\.(jpg|png|webp)$")]
     public string? ImageUrl { get; init; }
 
+    public bool TrackInventory { get; init; }
+    [Range(0, 1000000)] public int? InventoryQuantity { get; init; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var requiresRate = Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;
@@ -49,5 +52,9 @@ public sealed class MarketplaceListingRequest : IValidatableObject
             yield return new ValidationResult("Choose a service type.", [nameof(ServiceCategory)]);
         if (Kind == MarketplaceListingKind.Product && ServiceCategory is not null)
             yield return new ValidationResult("Service type is only used for service listings.", [nameof(ServiceCategory)]);
+        if (TrackInventory && InventoryQuantity is null)
+            yield return new ValidationResult("Enter the available quantity, or turn off inventory tracking to keep selling without a stock limit.", [nameof(InventoryQuantity)]);
+        if (!TrackInventory && InventoryQuantity is not null)
+            yield return new ValidationResult("Quantity is only used when inventory tracking is enabled.", [nameof(InventoryQuantity)]);
     }
 }

@@ -21,7 +21,7 @@ public sealed class MarketplacePurchasesController(IMarketplacePurchaseService p
     [HttpPost("{listingId:int}")]
     public async Task<ActionResult<PurchaseResponse>> Create(int listingId, CreatePurchaseRequest request, CancellationToken ct)
     {
-        var result = await purchases.CreateAsync(listingId, UserId(), new(request.PaymentMethod, request.TransactionId, request.Note), ct);
+        var result = await purchases.CreateAsync(listingId, UserId(), new(request.PaymentMethod, request.TransactionId, request.Note, request.Quantity), ct);
         if (!result.Succeeded) return Failure(result);
         return CreatedAtAction(nameof(Mine), ToResponse(result.Item!));
     }
@@ -34,6 +34,6 @@ public sealed class MarketplacePurchasesController(IMarketplacePurchaseService p
     }
 
     private string UserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? string.Empty;
-    private static PurchaseResponse ToResponse(PurchaseItem x) => new(x.Id, x.ListingId, x.ListingTitle, x.Price, x.BuyerUserId, x.SellerUserId, x.PaymentMethod, x.TransactionId, x.Note, x.Status, x.CreatedAt, x.RespondedAt);
+    private static PurchaseResponse ToResponse(PurchaseItem x) => new(x.Id, x.ListingId, x.ListingTitle, x.Price, x.BuyerUserId, x.SellerUserId, x.PaymentMethod, x.TransactionId, x.Note, x.Status, x.CreatedAt, x.RespondedAt, x.Quantity);
     private ActionResult Failure(PurchaseResult result) => result.NotFound ? NotFound(new ProblemDetails { Detail = result.Error }) : result.Forbidden ? Forbid() : Conflict(new ProblemDetails { Detail = result.Error });
 }

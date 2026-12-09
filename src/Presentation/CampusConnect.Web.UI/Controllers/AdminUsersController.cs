@@ -20,6 +20,9 @@ public sealed class AdminUsersController(AdministrationApiClient api) : Controll
     [HttpPost("{id}/admin-role"), ValidateAntiForgeryToken]
     public Task<IActionResult> AdminRole(string id, bool value, CancellationToken ct) =>
         MutateAsync(token => api.SetAdminAsync(token, id, value, ct), value ? "Administrator access granted." : "Administrator access removed.");
+    [HttpPost("{id}/staff-role"), ValidateAntiForgeryToken]
+    public Task<IActionResult> StaffRole(string id, string role, bool value, CancellationToken ct) =>
+        MutateAsync(token => api.SetStaffRoleAsync(token, id, role, value, ct), value ? $"{role} role granted." : $"{role} role removed.");
     [HttpPost("{id}/suspension"), ValidateAntiForgeryToken]
     public Task<IActionResult> Suspension(string id, bool value, CancellationToken ct) =>
         MutateAsync(token => api.SuspendAsync(token, id, value, ct), value ? "Account suspended." : "Account reactivated.");

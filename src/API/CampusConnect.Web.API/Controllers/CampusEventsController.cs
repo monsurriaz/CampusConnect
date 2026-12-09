@@ -7,16 +7,16 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.API.Controllers;
 
-[ApiController, Route("api/events"), Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
+[ApiController, Route("api/events"), Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
 public sealed class CampusEventsController(ICampusEventService events) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<CampusEventResponse>>> List(CancellationToken ct) =>
         Ok((await events.ListAsync(UserId(), IsAdmin(), ct)).Select(ToResponse));
-    [HttpGet("mine"), Authorize(Roles = ApplicationRoles.Administrator)]
+    [HttpGet("mine"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
     public async Task<ActionResult<IReadOnlyList<CampusEventResponse>>> Mine(CancellationToken ct) =>
         Ok((await events.GetMineAsync(UserId(), ct)).Select(ToResponse));
-    [HttpGet("{id:int}/registrations"), Authorize(Roles = ApplicationRoles.Administrator)]
+    [HttpGet("{id:int}/registrations"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
     public async Task<ActionResult<IReadOnlyList<CampusEventAttendee>>> Attendees(int id, CancellationToken ct)
     {
         var item = await events.GetAsync(id, UserId(), true, ct);
@@ -29,19 +29,19 @@ public sealed class CampusEventsController(ICampusEventService events) : Control
         var result = await events.GetAsync(id, UserId(), IsAdmin(), ct);
         return result.Succeeded ? Ok(ToResponse(result.Item!)) : NotFound(new ProblemDetails { Detail = result.Error });
     }
-    [HttpPost, Authorize(Roles = ApplicationRoles.Administrator)]
+    [HttpPost, Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
     public async Task<ActionResult<CampusEventResponse>> Create(SaveCampusEventRequest request, CancellationToken ct)
     {
         var result = await events.SaveAsync(null, UserId(), ToInput(request), ct);
         return result.Succeeded ? CreatedAtAction(nameof(Get), new { id = result.Item!.Id }, ToResponse(result.Item)) : BadRequest(new ProblemDetails { Detail = result.Error });
     }
-    [HttpPut("{id:int}"), Authorize(Roles = ApplicationRoles.Administrator)]
+    [HttpPut("{id:int}"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
     public async Task<ActionResult<CampusEventResponse>> Update(int id, SaveCampusEventRequest request, CancellationToken ct)
     {
         var result = await events.SaveAsync(id, UserId(), ToInput(request), ct);
         return result.Succeeded ? Ok(ToResponse(result.Item!)) : result.NotFound ? NotFound(new ProblemDetails { Detail = result.Error }) : BadRequest(new ProblemDetails { Detail = result.Error });
     }
-    [HttpDelete("{id:int}"), Authorize(Roles = ApplicationRoles.Administrator)]
+    [HttpDelete("{id:int}"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         var result = await events.DeleteAsync(id, ct);

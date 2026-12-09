@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.UI.Controllers;
 
-[Authorize(Roles = ApplicationRoles.Administrator)]
+[Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Moderator)]
 [Route("admin/listings")]
 public sealed class AdminMarketplaceListingsController(MarketplaceApiClient apiClient) : Controller
 {

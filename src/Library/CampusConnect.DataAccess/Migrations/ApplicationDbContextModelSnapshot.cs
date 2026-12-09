@@ -336,6 +336,9 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
+                    b.Property<int?>("InventoryQuantity")
+                        .HasColumnType("int");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -384,6 +387,11 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
 
+                    b.Property<bool>("TrackInventory")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -395,7 +403,10 @@ namespace CampusConnect.DataAccess.Migrations
 
                     b.HasIndex("Status", "Category", "CreatedAt");
 
-                    b.ToTable("MarketplaceListings", (string)null);
+                    b.ToTable("MarketplaceListings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MarketplaceListings_InventoryQuantity", "[InventoryQuantity] IS NULL OR [InventoryQuantity] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("CampusConnect.Entities.Marketplace.MarketplacePurchase", b =>
@@ -426,6 +437,11 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<DateTime?>("RespondedAt")
                         .HasColumnType("datetime2");
 
@@ -455,7 +471,10 @@ namespace CampusConnect.DataAccess.Migrations
 
                     b.HasIndex("SellerUserId", "Status");
 
-                    b.ToTable("MarketplacePurchases", (string)null);
+                    b.ToTable("MarketplacePurchases", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_MarketplacePurchases_Quantity", "[Quantity] > 0");
+                        });
                 });
 
             modelBuilder.Entity("CampusConnect.Entities.Resources.ResourceRequest", b =>
@@ -788,6 +807,10 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CommunityPostReportId"));
+
+                    b.Property<string>("AppealNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("CommunityPostId")
                         .HasColumnType("int");

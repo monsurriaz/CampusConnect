@@ -4,6 +4,7 @@
 <section class="marketplace-detail-wrap"><a class="marketplace-back-link" asp-action="Details" asp-route-id="@Model.ListingId">← Back to item</a>
 <article class="marketplace-detail-card"><p class="eyebrow">CAMPUSCONNECT @(Model.Kind == MarketplaceListingKind.Service ? "SERVICE REQUEST" : "PURCHASE")</p><h1>@(Model.Kind == MarketplaceListingKind.Service ? "Request" : "Buy") <em>@Model.ListingTitle</em></h1><strong class="marketplace-detail-price">@(Model.Price == 0 ? "Free" : $"৳{Model.Price:N0}")</strong>
 <p>Choose your payment method and enter its transaction reference. The provider will review this request in their CampusConnect inbox.</p>
+@if (Model.AvailableQuantity.HasValue) { <p class="marketplace-stock-note">@Model.AvailableQuantity.Value units available</p><div class="purchase-form__field"><label asp-for="Quantity"></label><input asp-for="Quantity" type="number" min="1" max="@Model.AvailableQuantity.Value"/><span asp-validation-for="Quantity" class="field-error"></span></div> }
 <div class="validation-summary" asp-validation-summary="All" role="alert"></div>
 <div class="purchase-safety-note" role="note"><strong>Pay safely</strong><span>Agree on payment details with the seller before sending money. CampusConnect does not process or verify payments. Never share a PIN or password.</span></div>
 <form method="post" class="purchase-form"><fieldset class="payment-methods"><legend>How will you pay?</legend><div class="payment-method-grid">
