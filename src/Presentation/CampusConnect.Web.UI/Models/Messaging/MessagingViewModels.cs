@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace CampusConnect.Web.UI.Models.Messaging;
 
 public sealed record ConversationApiItem(int Id, string OtherUserId, string OtherUserName, string? OtherProfileImageUrl,
-    string LastMessage, DateTime LastMessageAt, int UnreadCount, string? ContextType = null, int? ContextId = null, string? ContextLabel = null);
+    string LastMessage, DateTime LastMessageAt, int UnreadCount, string? ContextType = null, int? ContextId = null, string? ContextLabel = null, bool IsOpen = true);
 public sealed record MessageApiItem(int Id, string SenderUserId, string SenderName, string Body, DateTime SentAt, DateTime? ReadAt);
 public sealed record ConversationDetailsApiItem(ConversationApiItem Conversation, IReadOnlyList<MessageApiItem> Messages);
 public sealed record ConversationListViewModel(IReadOnlyList<ConversationApiItem> Conversations, string? ErrorMessage);

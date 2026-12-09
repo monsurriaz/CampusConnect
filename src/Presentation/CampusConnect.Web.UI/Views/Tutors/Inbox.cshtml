@@ -29,7 +29,7 @@
                     }
                     else if (item.Status == "Accepted")
                     {
-                        <div class="resource-request-card__accepted"><p>Accepted. Use this private tutoring thread to coordinate the meeting.</p><a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@item.StudentUserId" asp-route-contextType="tutoring" asp-route-contextId="@item.Id" asp-route-contextLabel="Tutoring · @item.Subject">Message student ↗</a><form asp-action="Complete" asp-route-id="@item.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
+                        <div class="resource-request-card__accepted"><p>Accepted. Coordinate the meeting in this private session thread.</p><a class="button button--outline" asp-action="SessionConversation" asp-route-id="@item.Id">Open session conversation ↗</a><form asp-action="Complete" asp-route-id="@item.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
                     }
                     @if (!string.IsNullOrWhiteSpace(item.DecisionNote)) { <p class="resource-request-card__decision">Your note: @item.DecisionNote</p> }
                 </article>

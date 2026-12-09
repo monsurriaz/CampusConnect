@@ -3,6 +3,7 @@ using CampusConnect.Entities.Enums;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.Marketplace;
 using CampusConnect.Web.UI.Models.Reviews;
+using CampusConnect.Web.UI.Models.Messaging;
 using CampusConnect.Web.UI.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -17,6 +18,7 @@ namespace CampusConnect.Web.UI.Controllers;
 [Route("marketplace")]
 public sealed class MarketplaceController(
     MarketplaceApiClient apiClient,
+    MessagingApiClient messagingApi,
     ReviewsApiClient reviewsApi,
     IWebHostEnvironment environment) : Controller
 {
@@ -174,7 +176,7 @@ public sealed class MarketplaceController(
         var result = await apiClient.CreatePurchaseAsync(token, id, new(model.PaymentMethod, model.TransactionId, model.Note, model.Quantity), cancellationToken);
         if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
         TempData["StatusMessage"] = "Purchase request sent to the seller's CampusConnect inbox.";
-        return RedirectToAction(nameof(Purchases));
+        return RedirectToAction(nameof(Order), new { purchaseId = result.Value!.Id });
     }
 
     [HttpGet("purchases")]
@@ -189,6 +191,62 @@ public sealed class MarketplaceController(
         var reviews = await reviewsApi.MineAsync(token, cancellationToken);
         var reviewed = reviews.Value?.Where(x => x.Kind == "Marketplace").Select(x => x.ContextId).ToHashSet() ?? [];
         return View("Purchases", new MarketplacePurchasesPageViewModel(result.Value ?? [], reviewed));
+    }
+
+    [HttpGet("orders/{purchaseId:int}")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    public async Task<IActionResult> Order(int purchaseId, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        ViewData["ErrorMessage"] = TempData["ErrorMessage"];
+        var order = await apiClient.GetPurchaseAsync(token, purchaseId, cancellationToken);
+        if (!order.Succeeded || order.Value is null) return NotFound();
+        var conversation = await messagingApi.OpenServiceConversationAsync(token, "purchase", purchaseId, cancellationToken);
+        if (!conversation.Succeeded || conversation.Value is null)
+        {
+            ViewData["ServiceError"] = string.Join(" ", conversation.Errors);
+            return View("Order", new MarketplaceOrderPageViewModel(order.Value,
+                new ConversationApiItem(0, string.Empty, string.Empty, null, string.Empty, DateTime.UtcNow, 0, "purchase", purchaseId, $"Marketplace order · {order.Value.ListingTitle}", false), [], CurrentUserId() ?? string.Empty));
+        }
+        var details = await messagingApi.GetAsync(token, conversation.Value.Id, cancellationToken);
+        if (!details.Succeeded || details.Value is null) ViewData["ServiceError"] = string.Join(" ", details.Errors);
+        else await messagingApi.MarkReadAsync(token, conversation.Value.Id, cancellationToken);
+        return View("Order", new MarketplaceOrderPageViewModel(order.Value, details.Value?.Conversation ?? conversation.Value,
+            details.Value?.Messages ?? [], CurrentUserId() ?? string.Empty));
+    }
+
+    [HttpPost("orders/{purchaseId:int}/messages")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendOrderMessage(int purchaseId, string body, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var conversation = await messagingApi.OpenServiceConversationAsync(token, "purchase", purchaseId, cancellationToken);
+        if (!conversation.Succeeded || conversation.Value is null)
+            TempData["ErrorMessage"] = string.Join(" ", conversation.Errors);
+        else
+        {
+            var sent = await messagingApi.SendAsync(token, conversation.Value.Id, new(body), cancellationToken);
+            if (!sent.Succeeded) TempData["ErrorMessage"] = string.Join(" ", sent.Errors);
+        }
+        return RedirectToAction(nameof(Order), new { purchaseId });
+    }
+
+    [HttpPost("orders/{purchaseId:int}/delivered")]
+    [Authorize(Roles = ApplicationRoles.Student)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkOrderDelivered(int purchaseId, CancellationToken cancellationToken)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.MarkPurchaseDeliveredAsync(token, purchaseId, cancellationToken);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? "Order marked delivered. The discussion remains available as read-only history."
+            : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Order), new { purchaseId });
     }
 
     [HttpGet("purchase-inbox")]

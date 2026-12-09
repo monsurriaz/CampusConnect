@@ -80,12 +80,12 @@ public sealed class CampusEventService(ApplicationDbContext db) : ICampusEventSe
         return new(new(id, item.Title, item.Description, item.Location, item.StartsAt, item.EndsAt, item.Capacity, item.IsPublished, "", 0, false), null);
     }
     private async Task<IReadOnlyList<CampusEventItem>> Project(IQueryable<CampusEvent> query, string userId, CancellationToken ct) =>
-        await (from e in query
+        await (from e in query.OrderBy(x => x.StartsAt)
                join p in db.StudentProfiles.AsNoTracking() on e.OrganizerUserId equals p.UserId into profileGroup
                from profile in profileGroup.DefaultIfEmpty()
                select new CampusEventItem(e.CampusEventId, e.Title, e.Description, e.Location, e.StartsAt, e.EndsAt,
                    e.Capacity, e.IsPublished, profile == null ? "CampusConnect admin" : profile.FirstName + " " + profile.LastName,
                    e.Registrations.Count(r => !r.IsCancelled), e.Registrations.Any(r => r.StudentUserId == userId && !r.IsCancelled)))
-            .OrderBy(x => x.StartsAt).ToListAsync(ct);
+            .ToListAsync(ct);
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

@@ -14,6 +14,8 @@ public interface IMarketplacePurchaseService
 {
     Task<IReadOnlyList<PurchaseItem>> GetMineAsync(string userId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<PurchaseItem>> GetInboxAsync(string userId, CancellationToken cancellationToken = default);
+    Task<PurchaseResult> GetByIdAsync(int purchaseId, string userId, CancellationToken cancellationToken = default);
     Task<PurchaseResult> CreateAsync(int listingId, string buyerId, PurchaseInput input, CancellationToken cancellationToken = default);
     Task<PurchaseResult> RespondAsync(int purchaseId, string sellerId, bool accept, CancellationToken cancellationToken = default);
+    Task<PurchaseResult> MarkDeliveredAsync(int purchaseId, string sellerId, CancellationToken cancellationToken = default);
 }

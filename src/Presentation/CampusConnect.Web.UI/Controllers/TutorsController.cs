@@ -3,6 +3,7 @@ using CampusConnect.Web.UI.Models.StudentProfiles;
 using CampusConnect.Web.UI.Services;
 using CampusConnect.Web.UI.Models.Tutoring;
 using CampusConnect.Web.UI.Models.Reviews;
+using CampusConnect.Web.UI.Models.Messaging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ namespace CampusConnect.Web.UI.Controllers;
 [Authorize(Roles = ApplicationRoles.Student)]
 [TypeFilter(typeof(VerifiedStudentFeatureFilter))]
 [Route("tutors")]
-public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi, ReviewsApiClient reviewsApi) : Controller
+public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi, ReviewsApiClient reviewsApi, MessagingApiClient messagingApi) : Controller
 {
     [HttpGet("", Name = "TutorsIndex")]
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
@@ -153,6 +154,46 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         return View("MySessions", new TutorSessionsPageViewModel(result.Value ?? [], reviewed));
     }
 
+    [HttpGet("sessions/{id:int}")]
+    public async Task<IActionResult> SessionConversation(int id, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var sessions = await apiClient.GetMyTutorSessionsAsync(token, cancellationToken);
+        var inbox = await apiClient.GetTutorSessionInboxAsync(token, cancellationToken);
+        var item = sessions.Value?.SingleOrDefault(x => x.Id == id) ?? inbox.Value?.SingleOrDefault(x => x.Id == id);
+        if (item is null || item.Status is not ("Accepted" or "Completed")) return NotFound();
+        var conversation = await messagingApi.OpenServiceConversationAsync(token, "tutoring", id, cancellationToken);
+        if (!conversation.Succeeded || conversation.Value is null)
+        {
+            ViewData["ServiceError"] = string.Join(" ", conversation.Errors);
+            return View("SessionConversation", new TutorSessionConversationPageViewModel(item, null, [], CurrentUserId(), IsTutor: item.TutorUserId == CurrentUserId()));
+        }
+        var details = await messagingApi.GetAsync(token, conversation.Value.Id, cancellationToken);
+        ViewData["ServiceError"] = details.Succeeded ? null : string.Join(" ", details.Errors);
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        ViewData["ErrorMessage"] = TempData["ErrorMessage"];
+        if (details.Succeeded) await messagingApi.MarkReadAsync(token, conversation.Value.Id, cancellationToken);
+        return View("SessionConversation", new TutorSessionConversationPageViewModel(item,
+            details.Value?.Conversation ?? conversation.Value, details.Value?.Messages ?? [], CurrentUserId(), item.TutorUserId == CurrentUserId()));
+    }
+
+    [HttpPost("sessions/{id:int}/messages")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendSessionMessage(int id, string body, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var conversation = await messagingApi.OpenServiceConversationAsync(token, "tutoring", id, cancellationToken);
+        if (!conversation.Succeeded || conversation.Value is null) TempData["ErrorMessage"] = string.Join(" ", conversation.Errors);
+        else
+        {
+            var sent = await messagingApi.SendAsync(token, conversation.Value.Id, new(body), cancellationToken);
+            if (!sent.Succeeded) TempData["ErrorMessage"] = string.Join(" ", sent.Errors);
+        }
+        return RedirectToAction(nameof(SessionConversation), new { id });
+    }
+
     [HttpGet("inbox")]
     public async Task<IActionResult> Inbox(CancellationToken cancellationToken)
     {
@@ -192,6 +233,7 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
+    private string CurrentUserId() => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
 
     private async Task<TutorSessionPageViewModel> BuildSessionPageAsync(string token, TutorOfferApiItem offer, TutorSessionRequestFormViewModel form, CancellationToken cancellationToken)
     {

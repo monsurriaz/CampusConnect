@@ -101,7 +101,7 @@ public sealed class ProfilesController(
             var connection = connectionResult.Value?.SingleOrDefault(item => item.UserId == userId);
             if (connection is not null)
             {
-                connectionState = connection.State;
+                connectionState = connection.State == "Accepted" ? "Connected" : connection.State;
                 connectionIncoming = connection.IsIncoming;
             }
         }

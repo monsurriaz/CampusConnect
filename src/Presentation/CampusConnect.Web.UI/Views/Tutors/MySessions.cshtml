@@ -20,7 +20,7 @@
                     <p>Preferred time: @item.RequestedFor.ToLocalTime().ToString("ddd, MMM d, yyyy · h:mm tt")</p>
                     @if (!string.IsNullOrWhiteSpace(item.Message)) { <p class="resource-request-card__note">Your note: @item.Message</p> }
                     @if (!string.IsNullOrWhiteSpace(item.DecisionNote)) { <p class="resource-request-card__decision">Tutor’s note: @item.DecisionNote</p> }
-                    @if (item.Status == "Accepted") { <div class="resource-request-card__accepted"><p>Your session is confirmed. Use this private tutoring thread to coordinate the meeting.</p><a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@item.TutorUserId" asp-route-contextType="tutoring" asp-route-contextId="@item.Id" asp-route-contextLabel="Tutoring · @item.Subject">Message tutor ↗</a></div> }
+                    @if (item.Status is "Accepted" or "Completed") { <div class="resource-request-card__accepted"><p>@(item.Status == "Accepted" ? "Your session is confirmed. Coordinate the meeting in this private session thread." : "This session is complete. Its conversation remains available as read-only history.")</p><a class="button button--outline" asp-action="SessionConversation" asp-route-id="@item.Id">Open session conversation ↗</a></div> }
                     @if (item.Status == "Completed" && !Model.ReviewedSessionIds.Contains(item.Id)) { <a class="button button--outline" asp-controller="Reviews" asp-action="Tutoring" asp-route-sessionId="@item.Id">Review your tutor ↗</a> }
                     else if (item.Status == "Completed") { <span class="review-submitted">Review sent ✓</span> }
                 </article>

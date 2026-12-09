@@ -26,11 +26,78 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
             var lastMessage = await db.DirectMessages.AsNoTracking().Where(x => x.DirectConversationId == conversation.DirectConversationId)
                 .OrderByDescending(x => x.SentAt).Select(x => x.Body).FirstOrDefaultAsync(ct) ?? string.Empty;
             var unread = await db.DirectMessages.CountAsync(x => x.DirectConversationId == conversation.DirectConversationId && x.SenderUserId != userId && x.ReadAt == null, ct);
+            var isOpen = await CanSendInContextAsync(conversation.ContextType, conversation.ContextId, userId, ct);
             result.Add(new(conversation.DirectConversationId, otherId, profile is null ? "CampusConnect student" : $"{profile.FirstName} {profile.LastName}",
                 profile?.ProfileImageUrl, lastMessage, conversation.LastMessageAt, unread,
-                conversation.ContextType, conversation.ContextId, conversation.ContextLabel));
+                conversation.ContextType, conversation.ContextId, conversation.ContextLabel, isOpen));
         }
         return result;
+    }
+
+    public async Task<MessagingResult> GetOrCreateServiceConversationAsync(string userId, ServiceConversationInput input, CancellationToken ct = default)
+    {
+        if (!await IsVerifiedAsync(userId, ct)) return new(null, "Approved student verification is required to use service conversations.", Forbidden: true);
+        var context = input.ContextType?.Trim().ToLowerInvariant();
+        if (input.ContextId < 1 || context is not ("tutoring" or "resource" or "purchase"))
+            return new(null, "Choose a valid service request.");
+
+        string participantOne;
+        string participantTwo;
+        string label;
+        bool open;
+        if (context == "tutoring")
+        {
+            var session = await db.TutorSessionRequests.AsNoTracking().SingleOrDefaultAsync(x => x.TutorSessionRequestId == input.ContextId, ct);
+            if (session is null || (session.TutorUserId != userId && session.StudentUserId != userId))
+                return new(null, "Tutoring session not found.", NotFound: true);
+            participantOne = session.TutorUserId;
+            participantTwo = session.StudentUserId;
+            label = $"Tutoring · {session.Subject}";
+            open = session.Status == TutorSessionRequestStatus.Accepted;
+        }
+        else if (context == "resource")
+        {
+            var request = await (from resource in db.ResourceRequests.AsNoTracking()
+                join listing in db.MarketplaceListings.AsNoTracking() on resource.MarketplaceListingId equals listing.MarketplaceListingId
+                where resource.ResourceRequestId == input.ContextId
+                select new { resource.RequesterUserId, resource.Status, listing.SellerUserId, listing.Title, resource.Kind })
+                .SingleOrDefaultAsync(ct);
+            if (request is null || (request.RequesterUserId != userId && request.SellerUserId != userId))
+                return new(null, "Resource request not found.", NotFound: true);
+            participantOne = request.SellerUserId;
+            participantTwo = request.RequesterUserId;
+            label = $"{request.Kind} · {request.Title}";
+            open = request.Status == ResourceRequestStatus.Accepted;
+        }
+        else
+        {
+            var purchase = await (from order in db.MarketplacePurchases.AsNoTracking()
+                join listing in db.MarketplaceListings.AsNoTracking() on order.MarketplaceListingId equals listing.MarketplaceListingId
+                where order.MarketplacePurchaseId == input.ContextId
+                select new { order.BuyerUserId, order.SellerUserId, order.Status, listing.Title })
+                .SingleOrDefaultAsync(ct);
+            if (purchase is null || (purchase.BuyerUserId != userId && purchase.SellerUserId != userId))
+                return new(null, "Purchase order not found.", NotFound: true);
+            participantOne = purchase.SellerUserId;
+            participantTwo = purchase.BuyerUserId;
+            label = $"Marketplace order · {purchase.Title}";
+            open = purchase.Status is MarketplacePurchaseStatus.Pending or MarketplacePurchaseStatus.Accepted;
+        }
+
+        if (participantOne == participantTwo) return new(null, "This service conversation is invalid.");
+        var first = string.CompareOrdinal(participantOne, participantTwo) < 0 ? participantOne : participantTwo;
+        var second = first == participantOne ? participantTwo : participantOne;
+        var conversation = await db.DirectConversations.SingleOrDefaultAsync(x => x.ParticipantOneUserId == first
+            && x.ParticipantTwoUserId == second && x.ContextType == context && x.ContextId == input.ContextId, ct);
+        if (conversation is null)
+        {
+            if (!open) return new(null, "This service discussion is closed and has no messages.", Forbidden: true);
+            conversation = new DirectConversation { ParticipantOneUserId = first, ParticipantTwoUserId = second,
+                ContextType = context, ContextId = input.ContextId, ContextLabel = label, LastMessageAt = DateTime.UtcNow };
+            db.DirectConversations.Add(conversation);
+            await db.SaveChangesAsync(ct);
+        }
+        return new((await GetConversationsAsync(userId, ct)).Single(x => x.Id == conversation.DirectConversationId), null);
     }
 
     public async Task<ConversationDetails?> GetConversationAsync(int id, string userId, CancellationToken ct = default)
@@ -91,9 +158,10 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
             else
             {
                 var purchase = await db.MarketplacePurchases.AsNoTracking().SingleOrDefaultAsync(x =>
-                    x.MarketplacePurchaseId == contextId && x.Status == MarketplacePurchaseStatus.Accepted
-                    && (x.BuyerUserId == userId && x.SellerUserId == recipientUserId
-                        || x.SellerUserId == userId && x.BuyerUserId == recipientUserId), ct);
+                    x.MarketplacePurchaseId == contextId
+                    && (x.Status == MarketplacePurchaseStatus.Pending || x.Status == MarketplacePurchaseStatus.Accepted)
+                    && ((x.BuyerUserId == userId && x.SellerUserId == recipientUserId)
+                        || (x.SellerUserId == userId && x.BuyerUserId == recipientUserId)), ct);
                 if (purchase is null) return new(null, "Only the buyer and seller of an accepted purchase can start its conversation.", Forbidden: true);
                 var title = await db.MarketplaceListings.AsNoTracking().Where(x => x.MarketplaceListingId == purchase.MarketplaceListingId)
                     .Select(x => x.Title).SingleAsync(ct);
@@ -120,6 +188,8 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
         var conversation = await db.DirectConversations.SingleOrDefaultAsync(x => x.DirectConversationId == conversationId
             && (x.ParticipantOneUserId == userId || x.ParticipantTwoUserId == userId), ct);
         if (conversation is null) return new(null, "Conversation not found.", NotFound: true);
+        if (!await CanSendInContextAsync(conversation.ContextType, conversation.ContextId, userId, ct))
+            return new(null, "This service discussion is closed. You can still read its history.", Forbidden: true);
         var cleanBody = ValidateBody(body);
         if (cleanBody is null) return new(null, "A message must be between 1 and 4,000 characters.");
         var recipientId = conversation.ParticipantOneUserId == userId ? conversation.ParticipantTwoUserId : conversation.ParticipantOneUserId;
@@ -153,6 +223,26 @@ public sealed class MessagingService(ApplicationDbContext db) : IMessagingServic
 
     private Task<bool> IsVerifiedAsync(string userId, CancellationToken ct) =>
         db.StudentVerifications.AnyAsync(x => x.UserId == userId && x.Status == StudentVerificationStatus.Approved, ct);
+
+    private async Task<bool> CanSendInContextAsync(string? contextType, int? contextId, string userId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(contextType)) return true;
+        if (contextId is null) return false;
+        return contextType switch
+        {
+            "tutoring" => await db.TutorSessionRequests.AnyAsync(x => x.TutorSessionRequestId == contextId
+                && x.Status == TutorSessionRequestStatus.Accepted && (x.TutorUserId == userId || x.StudentUserId == userId), ct),
+            "resource" => await (from request in db.ResourceRequests
+                join listing in db.MarketplaceListings on request.MarketplaceListingId equals listing.MarketplaceListingId
+                where request.ResourceRequestId == contextId && request.Status == ResourceRequestStatus.Accepted
+                    && (listing.SellerUserId == userId || request.RequesterUserId == userId)
+                select request.ResourceRequestId).AnyAsync(ct),
+            "purchase" => await db.MarketplacePurchases.AnyAsync(x => x.MarketplacePurchaseId == contextId
+                && (x.Status == MarketplacePurchaseStatus.Pending || x.Status == MarketplacePurchaseStatus.Accepted)
+                && (x.BuyerUserId == userId || x.SellerUserId == userId), ct),
+            _ => false
+        };
+    }
 
     private static string? ValidateBody(string? body)
     {

@@ -7,11 +7,12 @@ public sealed record StartConversationRequest(
     [Required, StringLength(4000, MinimumLength = 1)] string Body,
     string? ContextType = null,
     int? ContextId = null);
+public sealed record OpenServiceConversationRequest([Required, StringLength(40)] string ContextType, [Range(1, int.MaxValue)] int ContextId);
 
 public sealed record SendMessageRequest([Required, StringLength(4000, MinimumLength = 1)] string Body);
 
 public sealed record ConversationResponse(int Id, string OtherUserId, string OtherUserName, string? OtherProfileImageUrl,
-    string LastMessage, DateTime LastMessageAt, int UnreadCount, string? ContextType = null, int? ContextId = null, string? ContextLabel = null);
+    string LastMessage, DateTime LastMessageAt, int UnreadCount, string? ContextType = null, int? ContextId = null, string? ContextLabel = null, bool IsOpen = true);
 
 public sealed record MessageResponse(int Id, string SenderUserId, string SenderName, string Body, DateTime SentAt, DateTime? ReadAt);
 

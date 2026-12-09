@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CampusConnect.Entities.Enums;
+using CampusConnect.Web.UI.Models.Messaging;
 
 namespace CampusConnect.Web.UI.Models.Marketplace;
 
@@ -136,3 +137,5 @@ public sealed record MarketplacePurchaseApiItem(int Id, int ListingId, string Li
     string BuyerUserId, string SellerUserId, MarketplacePaymentMethod PaymentMethod, string TransactionId,
     string? Note, MarketplacePurchaseStatus Status, DateTime CreatedAt, DateTime? RespondedAt, int Quantity = 1);
 public sealed record MarketplacePurchaseApiInput(MarketplacePaymentMethod PaymentMethod, string TransactionId, string? Note, int Quantity = 1);
+public sealed record MarketplaceOrderPageViewModel(MarketplacePurchaseApiItem Order, ConversationApiItem Conversation,
+    IReadOnlyList<MessageApiItem> Messages, string CurrentUserId, string? ErrorMessage = null);

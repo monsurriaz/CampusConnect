@@ -18,6 +18,13 @@ public sealed class MarketplacePurchasesController(IMarketplacePurchaseService p
     public async Task<ActionResult<IReadOnlyList<PurchaseResponse>>> Inbox(CancellationToken ct) =>
         Ok((await purchases.GetInboxAsync(UserId(), ct)).Select(ToResponse));
 
+    [HttpGet("{purchaseId:int}")]
+    public async Task<ActionResult<PurchaseResponse>> Get(int purchaseId, CancellationToken ct)
+    {
+        var result = await purchases.GetByIdAsync(purchaseId, UserId(), ct);
+        return result.Succeeded ? Ok(ToResponse(result.Item!)) : Failure(result);
+    }
+
     [HttpPost("{listingId:int}")]
     public async Task<ActionResult<PurchaseResponse>> Create(int listingId, CreatePurchaseRequest request, CancellationToken ct)
     {
@@ -30,6 +37,13 @@ public sealed class MarketplacePurchasesController(IMarketplacePurchaseService p
     public async Task<ActionResult<PurchaseResponse>> Respond(int purchaseId, PurchaseDecisionRequest request, CancellationToken ct)
     {
         var result = await purchases.RespondAsync(purchaseId, UserId(), request.Accept, ct);
+        return result.Succeeded ? Ok(ToResponse(result.Item!)) : Failure(result);
+    }
+
+    [HttpPost("{purchaseId:int}/delivered")]
+    public async Task<ActionResult<PurchaseResponse>> MarkDelivered(int purchaseId, CancellationToken ct)
+    {
+        var result = await purchases.MarkDeliveredAsync(purchaseId, UserId(), ct);
         return result.Succeeded ? Ok(ToResponse(result.Item!)) : Failure(result);
     }
 

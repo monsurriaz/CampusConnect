@@ -15,6 +15,13 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db, IUserNot
     public Task<IReadOnlyList<PurchaseItem>> GetInboxAsync(string userId, CancellationToken ct = default) =>
         Project(db.MarketplacePurchases.Where(x => x.SellerUserId == userId).OrderByDescending(x => x.CreatedAt), ct);
 
+    public async Task<PurchaseResult> GetByIdAsync(int purchaseId, string userId, CancellationToken ct = default)
+    {
+        var item = await db.MarketplacePurchases.Where(x => x.MarketplacePurchaseId == purchaseId
+            && (x.BuyerUserId == userId || x.SellerUserId == userId)).Select(x => x.MarketplacePurchaseId).SingleOrDefaultAsync(ct);
+        return item == 0 ? new(null, "Purchase order not found.", NotFound: true) : new(await ProjectOne(item, ct), null);
+    }
+
     public async Task<PurchaseResult> CreateAsync(int listingId, string buyerId, PurchaseInput input, CancellationToken ct = default)
     {
         var strategy = db.Database.CreateExecutionStrategy();
@@ -39,8 +46,9 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db, IUserNot
             PaymentMethod = input.PaymentMethod, TransactionId = input.TransactionId.Trim(), Note = string.IsNullOrWhiteSpace(input.Note) ? null : input.Note.Trim(), Status = MarketplacePurchaseStatus.Pending, Quantity = input.Quantity };
         if (listing.TrackInventory) listing.InventoryQuantity -= input.Quantity;
         db.MarketplacePurchases.Add(purchase);
+        await db.SaveChangesAsync(ct);
         notifications.Add(listing.SellerUserId, UserNotificationType.MarketplaceRequest, "New marketplace request",
-            $"A student requested {listing.Title}.", "/marketplace/purchase-inbox");
+            $"A student requested {listing.Title}.", $"/marketplace/orders/{purchase.MarketplacePurchaseId}");
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
         return new(await ProjectOne(purchase.MarketplacePurchaseId, ct), null);
@@ -71,7 +79,7 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db, IUserNot
                     if (purchase.Listing.TrackInventory)
                         purchase.Listing.InventoryQuantity = (purchase.Listing.InventoryQuantity ?? 0) + other.Quantity;
                     notifications.Add(other.BuyerUserId, UserNotificationType.MarketplaceRequest,
-                        "Your marketplace request was declined", $"{purchase.Listing.Title} is no longer available.", "/marketplace/purchases");
+                        "Your marketplace request was declined", $"{purchase.Listing.Title} is no longer available.", $"/marketplace/orders/{other.MarketplacePurchaseId}");
                 }
                 if (purchase.Listing.TrackInventory && purchase.Listing.InventoryQuantity == 0)
                     purchase.Listing.Status = MarketplaceListingStatus.Sold;
@@ -80,11 +88,26 @@ public sealed class MarketplacePurchaseService(ApplicationDbContext db, IUserNot
             purchase.Listing.InventoryQuantity = (purchase.Listing.InventoryQuantity ?? 0) + purchase.Quantity;
             notifications.Add(purchase.BuyerUserId, UserNotificationType.MarketplaceRequest,
                 accept ? "Your marketplace request was accepted" : "Your marketplace request was declined",
-                $"{purchase.Listing.Title} · {purchase.Status}.", "/marketplace/purchases");
+                $"{purchase.Listing.Title} · {purchase.Status}.", $"/marketplace/orders/{purchase.MarketplacePurchaseId}");
             await db.SaveChangesAsync(ct);
             await tx.CommitAsync(ct);
             return new PurchaseResult(await ProjectOne(purchaseId, ct), null);
         });
+    }
+
+    public async Task<PurchaseResult> MarkDeliveredAsync(int purchaseId, string sellerId, CancellationToken ct = default)
+    {
+        var purchase = await db.MarketplacePurchases.Include(x => x.Listing)
+            .SingleOrDefaultAsync(x => x.MarketplacePurchaseId == purchaseId, ct);
+        if (purchase is null) return new(null, "Purchase order not found.", NotFound: true);
+        if (purchase.SellerUserId != sellerId) return new(null, "Only the seller can mark this order delivered.", Forbidden: true);
+        if (purchase.Status != MarketplacePurchaseStatus.Accepted) return new(null, "Only an accepted order can be marked delivered.");
+        purchase.Status = MarketplacePurchaseStatus.Delivered;
+        purchase.RespondedAt = DateTime.UtcNow;
+        notifications.Add(purchase.BuyerUserId, UserNotificationType.MarketplaceRequest, "Your order was marked delivered",
+            $"{purchase.Listing.Title} was marked delivered. The order discussion is now read-only.", $"/marketplace/orders/{purchase.MarketplacePurchaseId}");
+        await db.SaveChangesAsync(ct);
+        return new(await ProjectOne(purchaseId, ct), null);
     }
 
     private async Task<IReadOnlyList<PurchaseItem>> Project(IQueryable<MarketplacePurchase> query, CancellationToken ct) =>

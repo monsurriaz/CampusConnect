@@ -15,6 +15,8 @@ public sealed class MessagingApiClient(HttpClient http)
         SendAsync<ConversationDetailsApiItem>(HttpMethod.Get, $"api/messages/{id}", token, null, ct);
     public Task<ApiResult<ConversationApiItem>> StartAsync(string token, StartConversationApiInput body, CancellationToken ct = default) =>
         SendAsync<ConversationApiItem>(HttpMethod.Post, "api/messages/start", token, body, ct);
+    public Task<ApiResult<ConversationApiItem>> OpenServiceConversationAsync(string token, string contextType, int contextId, CancellationToken ct = default) =>
+        SendAsync<ConversationApiItem>(HttpMethod.Post, "api/messages/service-conversations", token, new { ContextType = contextType, ContextId = contextId }, ct);
     public Task<ApiResult<ConversationApiItem>> SendAsync(string token, int id, SendMessageApiInput body, CancellationToken ct = default) =>
         SendAsync<ConversationApiItem>(HttpMethod.Post, $"api/messages/{id}/send", token, body, ct);
     public Task<ApiResult<MessageReadApiItem>> MarkReadAsync(string token, int id, CancellationToken ct = default) =>
