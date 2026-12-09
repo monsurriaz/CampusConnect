@@ -30,7 +30,6 @@
         var isCollaborationSection = controller == "Collaborations";
         var isMarketplaceAction = controller == "Marketplace" && action is not "Purchases" and not "PurchaseInbox";
         var isResourceAction = controller == "Resources";
-        var userInitial = string.IsNullOrWhiteSpace(User.Identity?.Name) ? "U" : User.Identity.Name[..1].ToUpperInvariant();
         <div class="app-shell" id="app-shell" data-student-verified="@(isAdmin || isVerifiedStudent)">
             <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Close navigation"></button>
             <aside class="app-sidebar" id="app-sidebar" aria-label="CampusConnect navigation">
@@ -66,13 +65,18 @@
                         <a class="app-sidebar__link @(controller == "AdminTutorReviews" ? "is-active" : "")" asp-route="AdminTutorReviewsIndex" title="Tutor reviews">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h2M16 6h5v5M15 15l2 2 4-4"/></svg><span class="app-sidebar__label">Tutor reviews</span>
                         </a>
+                        <a class="app-sidebar__link @(controller == "AdminUsers" ? "is-active" : "")" asp-route="AdminUsersIndex" title="Accounts and access"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h1M17 12v8m-4-4h8"/></svg><span class="app-sidebar__label">Accounts &amp; access</span></a>
+                        <a class="app-sidebar__link @(controller == "AdminReports" ? "is-active" : "")" asp-route="AdminReportsIndex" title="Reported content"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 17H3L12 3Zm0 6v5m0 3h.01"/></svg><span class="app-sidebar__label">Reported content</span></a>
+                        <a class="app-sidebar__link @(controller == "CampusEvents" && action == "Manage" ? "is-active" : "")" asp-controller="CampusEvents" asp-action="Manage" title="Official events"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h3m3 0h4"/></svg><span class="app-sidebar__label">Official events</span></a>
                     }
                     else
                     {
                     }
                     <span class="app-sidebar__section app-sidebar__section--gap app-sidebar__label">CAMPUS EXCHANGE</span>
+                    <a class="app-sidebar__link @(controller == "CampusEvents" && action != "Manage" && action is not "New" and not "Edit" ? "is-active" : "")" asp-route="CampusEventsIndex" title="Campus events"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h3m3 0h4"/></svg><span class="app-sidebar__label">Campus events</span></a>
                     @if (!isAdmin)
                     {
+                    <a class="app-sidebar__link @(controller == "LostAndFound" ? "is-active" : "")" asp-route="LostAndFoundIndex" title="Lost &amp; Found"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7v4l2.5 1.5"/></svg><span class="app-sidebar__label">Lost &amp; Found</span></a>
                     <details class="app-sidebar__group" data-sidebar-group="tutoring" data-active="@(isTutoringSection ? "true" : "false")">
                         <summary class="app-sidebar__group-summary" title="Tutoring"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h1M15 5h6v6M14 13l7-7"/></svg><span class="app-sidebar__label">Tutoring</span><i aria-hidden="true"></i></summary>
                         <a class="app-sidebar__link @(controller == "Tutors" && action == "Index" ? "is-active" : "")" asp-route="TutorsIndex" title="Find a tutor"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h1"/></svg><span class="app-sidebar__label">Find a tutor</span></a>
@@ -129,7 +133,7 @@
                         @if (isAdmin || isVerifiedStudent) { @await Component.InvokeAsync("WorkspaceIndicators", new { location = "Topbar" }) }
                         <button type="button" class="app-topbar__theme" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg><svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2"/></svg></button>
                         <details class="app-topbar__profile">
-                            <summary aria-label="Open profile menu" title="Profile menu"><span class="app-topbar__avatar">@userInitial</span><span class="app-topbar__profile-copy"><strong>@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span><i aria-hidden="true"></i></summary>
+                            <summary aria-label="Open profile menu" title="Profile menu"><span class="app-topbar__avatar">@await Component.InvokeAsync("CurrentProfileAvatar")</span><span class="app-topbar__profile-copy"><strong>@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span><i aria-hidden="true"></i></summary>
                             <div class="app-topbar__profile-menu">
                                 @if (isAdmin) { <a asp-route="DashboardIndex">Admin dashboard</a> }
                                 else { <a asp-controller="Profiles" asp-action="Mine">My profile</a><a asp-route="StudentVerificationIndex">Student verification</a> }
@@ -157,9 +161,8 @@
                     <div class="nav-actions">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            var homeInitial = string.IsNullOrWhiteSpace(User.Identity.Name) ? "U" : User.Identity.Name[..1].ToUpperInvariant();
                             <a class="button button--nav button--dark" asp-route="DashboardIndex">Dashboard <span aria-hidden="true">↗</span></a>
-                            <details class="site-profile-menu"><summary aria-label="Open profile menu"><span>@homeInitial</span></summary><div><a asp-controller="Profiles" asp-action="Mine">My profile</a><form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form></div></details>
+                            <details class="site-profile-menu"><summary aria-label="Open profile menu"><span>@await Component.InvokeAsync("CurrentProfileAvatar")</span></summary><div><a asp-controller="Profiles" asp-action="Mine">My profile</a><form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form></div></details>
                         }
                         else
                         {

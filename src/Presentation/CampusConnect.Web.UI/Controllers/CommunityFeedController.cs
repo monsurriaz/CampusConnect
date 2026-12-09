@@ -79,6 +79,17 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost("{id:int}/report")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Report(int id, string reason, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await api.ReportAsync(token, id, new(reason), ct);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? "Thank you. The report was sent to campus administrators." : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
     private static DateTimeOffset? ToOffset(DateTime? value) => value is null ? null : new DateTimeOffset(DateTime.SpecifyKind(value.Value, DateTimeKind.Local)).ToUniversalTime();
 }

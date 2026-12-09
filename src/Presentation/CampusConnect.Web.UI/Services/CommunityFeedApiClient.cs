@@ -8,8 +8,8 @@ namespace CampusConnect.Web.UI.Services;
 
 public sealed class CommunityFeedApiClient(HttpClient http)
 {
-    public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> BrowseAsync(string token, CommunityPostKind? kind, string sort, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed?" + (kind.HasValue ? $"kind={kind}&" : "") + $"sort={Uri.EscapeDataString(sort)}", token, null, ct);
+    public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> BrowseAsync(string token, CommunityPostKind? kind, string sort, CancellationToken ct = default, string? search = null) =>
+        SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed?" + (kind.HasValue ? $"kind={kind}&" : "") + $"sort={Uri.EscapeDataString(sort)}" + (string.IsNullOrWhiteSpace(search) ? "" : "&search=" + Uri.EscapeDataString(search)), token, null, ct);
     public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> MineAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed/mine", token, null, ct);
     public Task<ApiResult<CommunityPostDetailsApiItem>> GetAsync(string token, int id, CancellationToken ct = default) =>
@@ -20,6 +20,8 @@ public sealed class CommunityFeedApiClient(HttpClient http)
         SendAsync<CommunityReplyApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/replies", token, body, ct);
     public Task<ApiResult<CommunityPostApiItem>> ResolveAsync(string token, int id, CancellationToken ct = default) =>
         SendAsync<CommunityPostApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/resolve", token, new { }, ct);
+    public Task<ApiResult<CommunityReportApiItem>> ReportAsync(string token, int id, CommunityReportApiInput body, CancellationToken ct = default) =>
+        SendAsync<CommunityReportApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/report", token, body, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, string token, object? body, CancellationToken ct) where T : class
     {

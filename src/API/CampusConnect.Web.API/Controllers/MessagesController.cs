@@ -28,7 +28,8 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
     [HttpPost("start")]
     public async Task<ActionResult<ConversationResponse>> Start(StartConversationRequest request, CancellationToken ct)
     {
-        var result = await messaging.StartConversationAsync(UserId(), request.RecipientUserId, request.Body, ct);
+        var result = await messaging.StartConversationAsync(UserId(), request.RecipientUserId, request.Body,
+            request.ContextType, request.ContextId, ct);
         if (!result.Succeeded) return Failure(result);
         return Ok(ToResponse(result.Item!));
     }
@@ -46,7 +47,7 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
 
     private string UserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? string.Empty;
     private static ConversationResponse ToResponse(ConversationSummary item) => new(item.Id, item.OtherUserId, item.OtherUserName,
-        item.OtherProfileImageUrl, item.LastMessage, item.LastMessageAt, item.UnreadCount);
+        item.OtherProfileImageUrl, item.LastMessage, item.LastMessageAt, item.UnreadCount, item.ContextType, item.ContextId, item.ContextLabel);
     private static MessageResponse ToResponse(DirectMessageItem item) => new(item.Id, item.SenderUserId, item.SenderName,
         item.Body, item.SentAt, item.ReadAt);
     private ActionResult Failure(MessagingResult result) => result.Forbidden ? Forbid()

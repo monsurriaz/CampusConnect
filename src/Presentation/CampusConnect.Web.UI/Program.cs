@@ -50,6 +50,8 @@ builder.Services.AddHttpClient<ReviewsApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<AdministrationApiClient>(client => client.BaseAddress = new Uri(authenticationApiBaseAddress));
+builder.Services.AddHttpClient<CampusEventsApiClient>(client => client.BaseAddress = new Uri(authenticationApiBaseAddress));
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

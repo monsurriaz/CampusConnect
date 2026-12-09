@@ -2,10 +2,10 @@ using CampusConnect.Entities.Enums;
 
 namespace CampusConnect.Facade.CommunityFeed;
 
-public sealed record CommunityPostInput(CommunityPostKind Kind, string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt);
+public sealed record CommunityPostInput(CommunityPostKind Kind, string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? ImageUrl = null);
 public enum CommunityFeedSortMode { Latest, LatestActivity, Relevant }
 public sealed record CommunityPostItem(int Id, string AuthorUserId, string AuthorName, CommunityPostKind Kind,
-    string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt,
+    string Title, string Body, string? Location, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, string? ImageUrl,
     CommunityPostStatus Status, int ReplyCount, DateTime CreatedAt);
 public sealed record CommunityReplyItem(int Id, int PostId, string AuthorUserId, string AuthorName, string Body, DateTime CreatedAt);
 public sealed record CommunityPostDetails(CommunityPostItem Post, IReadOnlyList<CommunityReplyItem> Replies);

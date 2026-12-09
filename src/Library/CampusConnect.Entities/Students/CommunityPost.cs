@@ -11,6 +11,7 @@ public sealed class CommunityPost : BaseEntity
     public string Title { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
     public string? Location { get; set; }
+    public string? ImageUrl { get; set; }
     public DateTime? StartsAt { get; set; }
     public DateTime? EndsAt { get; set; }
     public CommunityPostStatus Status { get; set; } = CommunityPostStatus.Open;

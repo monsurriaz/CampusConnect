@@ -213,6 +213,95 @@ namespace CampusConnect.DataAccess.Migrations
                     b.ToTable("UserPermissions", (string)null);
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Events.CampusEvent", b =>
+                {
+                    b.Property<int>("CampusEventId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CampusEventId"));
+
+                    b.Property<int?>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime?>("EndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("OrganizerUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("StartsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CampusEventId");
+
+                    b.HasIndex("OrganizerUserId");
+
+                    b.HasIndex("IsPublished", "StartsAt");
+
+                    b.ToTable("CampusEvents", (string)null);
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Events.CampusEventRegistration", b =>
+                {
+                    b.Property<int>("CampusEventRegistrationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CampusEventRegistrationId"));
+
+                    b.Property<int>("CampusEventId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("StudentUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CampusEventRegistrationId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CampusEventId", "StudentUserId")
+                        .IsUnique();
+
+                    b.ToTable("CampusEventRegistrations", (string)null);
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Marketplace.MarketplaceListing", b =>
                 {
                     b.Property<int>("MarketplaceListingId")
@@ -618,6 +707,10 @@ namespace CampusConnect.DataAccess.Migrations
                     b.Property<DateTime?>("EndsAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -688,6 +781,63 @@ namespace CampusConnect.DataAccess.Migrations
                     b.ToTable("CommunityPostReplies", (string)null);
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Students.CommunityPostReport", b =>
+                {
+                    b.Property<int>("CommunityPostReportId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CommunityPostReportId"));
+
+                    b.Property<int>("CommunityPostId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ReporterUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReviewerUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CommunityPostReportId");
+
+                    b.HasIndex("ReporterUserId");
+
+                    b.HasIndex("ReviewerUserId");
+
+                    b.HasIndex("CommunityPostId", "ReporterUserId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("CommunityPostReports", (string)null);
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Students.DirectConversation", b =>
                 {
                     b.Property<int>("DirectConversationId")
@@ -695,6 +845,17 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DirectConversationId"));
+
+                    b.Property<int?>("ContextId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContextLabel")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("ContextType")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -722,7 +883,12 @@ namespace CampusConnect.DataAccess.Migrations
                     b.HasIndex("ParticipantTwoUserId");
 
                     b.HasIndex("ParticipantOneUserId", "ParticipantTwoUserId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[ContextType] IS NULL");
+
+                    b.HasIndex("ParticipantOneUserId", "ParticipantTwoUserId", "ContextType", "ContextId")
+                        .IsUnique()
+                        .HasFilter("[ContextType] IS NOT NULL");
 
                     b.ToTable("DirectConversations", (string)null);
                 });
@@ -1389,6 +1555,32 @@ namespace CampusConnect.DataAccess.Migrations
                     b.Navigation("Permission");
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Events.CampusEvent", b =>
+                {
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizerUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Events.CampusEventRegistration", b =>
+                {
+                    b.HasOne("CampusConnect.Entities.Events.CampusEvent", "CampusEvent")
+                        .WithMany("Registrations")
+                        .HasForeignKey("CampusEventId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CampusEvent");
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Marketplace.MarketplaceListing", b =>
                 {
                     b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
@@ -1504,6 +1696,26 @@ namespace CampusConnect.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Post");
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.CommunityPostReport", b =>
+                {
+                    b.HasOne("CampusConnect.Entities.Students.CommunityPost", null)
+                        .WithMany()
+                        .HasForeignKey("CommunityPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("CampusConnect.Entities.Students.DirectConversation", b =>
@@ -1711,6 +1923,11 @@ namespace CampusConnect.DataAccess.Migrations
                     b.Navigation("RolePermissions");
 
                     b.Navigation("UserPermissions");
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Events.CampusEvent", b =>
+                {
+                    b.Navigation("Registrations");
                 });
 
             modelBuilder.Entity("CampusConnect.Entities.Students.DirectConversation", b =>

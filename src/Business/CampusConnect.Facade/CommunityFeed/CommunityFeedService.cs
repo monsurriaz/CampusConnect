@@ -10,7 +10,7 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
 {
     public Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CommunityFeedSortMode sort, CancellationToken ct = default)
     {
-        var query = db.CommunityPosts.AsNoTracking().Where(x => x.Status != CommunityPostStatus.Closed);
+        var query = db.CommunityPosts.AsNoTracking().Where(x => x.Status != CommunityPostStatus.Closed && x.Status != CommunityPostStatus.Hidden);
         if (kind.HasValue) query = query.Where(x => x.Kind == kind.Value);
         query = sort switch
         {
@@ -29,7 +29,7 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
 
     public async Task<CommunityPostDetails?> GetAsync(int id, CancellationToken ct = default)
     {
-        var post = await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == id), ct);
+        var post = await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == id && x.Status != CommunityPostStatus.Hidden), ct);
         if (post.Count == 0) return null;
         var replies = await (from reply in db.CommunityPostReplies.AsNoTracking()
                              join profile in db.StudentProfiles.AsNoTracking() on reply.AuthorUserId equals profile.UserId
@@ -55,9 +55,12 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
             if (input.StartsAt is null) return new(null, "Add a date and time for this event or opportunity.");
             if (input.EndsAt is not null && input.EndsAt <= input.StartsAt) return new(null, "The end time must be after the start time.");
         }
+        if (input.ImageUrl?.Length > 500 || input.ImageUrl is not null
+            && !input.ImageUrl.StartsWith("/uploads/lost-and-found/", StringComparison.Ordinal))
+            return new(null, "Choose a valid image.");
         var post = new CommunityPost { AuthorUserId = userId, Kind = input.Kind, Title = title, Body = body,
             Location = Clean(input.Location), StartsAt = input.StartsAt?.ToUniversalTime().UtcDateTime,
-            EndsAt = input.EndsAt?.ToUniversalTime().UtcDateTime, Status = CommunityPostStatus.Open };
+            EndsAt = input.EndsAt?.ToUniversalTime().UtcDateTime, ImageUrl = input.ImageUrl, Status = CommunityPostStatus.Open };
         db.CommunityPosts.Add(post);
         await db.SaveChangesAsync(ct);
         return new((await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == post.CommunityPostId), ct)).Single(), null);
@@ -100,7 +103,7 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
         let replies = db.CommunityPostReplies.Count(x => x.CommunityPostId == post.CommunityPostId)
         select new CommunityPostItem(post.CommunityPostId, post.AuthorUserId,
             profile.FirstName + " " + profile.LastName, post.Kind, post.Title, post.Body,
-            post.Location, post.StartsAt, post.EndsAt, post.Status, replies, post.CreatedAt);
+            post.Location, post.StartsAt, post.EndsAt, post.ImageUrl, post.Status, replies, post.CreatedAt);
     private async Task<IReadOnlyList<CommunityPostItem>> Project(IQueryable<CommunityPost> posts, CancellationToken ct) => await Query(posts).ToListAsync(ct);
     private Task<bool> IsVerifiedAsync(string userId, CancellationToken ct) => db.StudentVerifications.AnyAsync(x => x.UserId == userId && x.Status == StudentVerificationStatus.Approved, ct);
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.AspNetCore.Identity;
+using CampusConnect.DataAccess.Identity;
 using System.Security.Claims;
 using System.Text;
 
@@ -63,6 +65,23 @@ builder.Services
             ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
             NameClaimType = ClaimTypes.Name,
             RoleClaimType = ClaimTypes.Role
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                    ?? context.Principal?.FindFirst("sub")?.Value;
+                if (string.IsNullOrWhiteSpace(userId)) { context.Fail("The account could not be validated."); return; }
+                var manager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+                var user = await manager.FindByIdAsync(userId);
+                if (user is null || user.LockoutEnabled && user.LockoutEnd > DateTimeOffset.UtcNow)
+                { context.Fail("This account is unavailable."); return; }
+                var identity = context.Principal?.Identity as ClaimsIdentity;
+                if (identity is null) { context.Fail("The account could not be validated."); return; }
+                foreach (var roleClaim in identity.FindAll(ClaimTypes.Role).ToArray()) identity.RemoveClaim(roleClaim);
+                foreach (var role in await manager.GetRolesAsync(user)) identity.AddClaim(new Claim(ClaimTypes.Role, role));
+            }
         };
     });
 // Add services to the container.

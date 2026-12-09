@@ -1,0 +1,3 @@
+@model CampusConnect.Web.UI.Models.StudentProfiles.CurrentProfileAvatarViewModel
+@if (!string.IsNullOrWhiteSpace(Model.ImageUrl)) { <img class="app-topbar__avatar-image" src="@Model.ImageUrl" alt="" /> }
+else { <span>@Model.Initial</span> }

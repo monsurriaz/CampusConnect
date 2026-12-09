@@ -9,6 +9,7 @@ using CampusConnect.Facade.CommunityFeed;
 using CampusConnect.Facade.Messaging;
 using CampusConnect.Facade.Notifications;
 using CampusConnect.Facade.Reviews;
+using CampusConnect.Facade.Events;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CampusConnect.Facade;
@@ -26,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<ITutorOfferService, TutorOfferService>();
         services.AddScoped<ICollaborationService, CollaborationService>();
         services.AddScoped<ICollaborationChatService, CollaborationChatService>();
+        services.AddScoped<ICampusEventService, CampusEventService>();
+        services.AddScoped<ICommunityReportService, CommunityReportService>();
         services.AddScoped<ICommunityFeedService, CommunityFeedService>();
         services.AddScoped<CampusConnect.Facade.StudentConnections.IStudentConnectionService, CampusConnect.Facade.StudentConnections.StudentConnectionService>();
         services.AddScoped<IMessagingService, MessagingService>();

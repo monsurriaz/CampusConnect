@@ -121,7 +121,7 @@ public sealed class AuthenticationService(
             return AuthenticationResult.Failure(["Your session has expired. Please sign in again."]);
 
         var user = await userManager.FindByIdAsync(token.UserId);
-        if (user is null)
+        if (user is null || user.LockoutEnabled && user.LockoutEnd > DateTimeOffset.UtcNow)
         {
             token.RevokedAtUtc = now;
             await dbContext.SaveChangesAsync(cancellationToken);
