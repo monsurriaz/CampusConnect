@@ -28,7 +28,9 @@ public sealed class AdminServiceConversationsController(AdministrationApiClient 
     public async Task<IActionResult> Open(int id, CancellationToken ct)
     {
         var result = await FindConversationAsync(id, ct);
-        return result is null ? NotFound() : View("Details", new ServiceConversationPageViewModel(result, [], null, null));
+        if (result is null) return NotFound();
+        var audits = await FindAuditsAsync(id, ct);
+        return View("Details", new ServiceConversationPageViewModel(result, [], null, null, audits));
     }
 
     [HttpPost("{id:int}/read"), ValidateAntiForgeryToken]
@@ -37,8 +39,9 @@ public sealed class AdminServiceConversationsController(AdministrationApiClient 
         if (string.IsNullOrWhiteSpace(reason) || reason.Trim().Length is < 10 or > 500)
         {
             var item = await FindConversationAsync(id, ct);
-            return item is null ? NotFound() : View("Details", new ServiceConversationPageViewModel(item, [], reason,
-                "Enter a clear case-related reason of 10–500 characters before opening the thread."));
+            if (item is null) return NotFound();
+            return View("Details", new ServiceConversationPageViewModel(item, [], reason,
+                "Enter a clear case-related reason of 10–500 characters before opening the thread.", await FindAuditsAsync(id, ct)));
         }
         var token = await HttpContext.GetTokenAsync("access_token");
         if (token is null) return RedirectToAction("Login", "Auth");
@@ -46,10 +49,12 @@ public sealed class AdminServiceConversationsController(AdministrationApiClient 
         if (!result.Succeeded)
         {
             var item = await FindConversationAsync(id, ct);
-            return item is null ? NotFound() : View("Details", new ServiceConversationPageViewModel(item, [], reason, string.Join(" ", result.Errors)));
+            if (item is null) return NotFound();
+            return View("Details", new ServiceConversationPageViewModel(item, [], reason, string.Join(" ", result.Errors), await FindAuditsAsync(id, ct)));
         }
         var view = result.Value!;
-        return View("Details", new ServiceConversationPageViewModel(view.Conversation, view.Messages, view.Reason, null));
+        return View("Details", new ServiceConversationPageViewModel(view.Conversation, view.Messages, view.Reason, null,
+            await FindAuditsAsync(id, ct)));
     }
 
     private async Task<ServiceConversationReviewApiItem?> FindConversationAsync(int id, CancellationToken ct)
@@ -58,5 +63,13 @@ public sealed class AdminServiceConversationsController(AdministrationApiClient 
         if (token is null) return null;
         var result = await api.ServiceConversationsAsync(token, ct);
         return result.Value?.SingleOrDefault(x => x.Id == id);
+    }
+
+    private async Task<IReadOnlyList<ServiceConversationAuditApiItem>> FindAuditsAsync(int id, CancellationToken ct)
+    {
+        var token = await HttpContext.GetTokenAsync("access_token");
+        if (token is null) return [];
+        var result = await api.ServiceConversationAuditForAsync(token, id, ct);
+        return result.Succeeded ? result.Value ?? [] : [];
     }
 }

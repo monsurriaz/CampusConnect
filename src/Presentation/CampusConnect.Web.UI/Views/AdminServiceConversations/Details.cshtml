@@ -8,6 +8,20 @@
     <a class="marketplace-back-link" asp-action="Index">← Back to service conversations</a>
     @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
     <header class="service-review-detail-heading"><div><p class="eyebrow">READ-ONLY · @Model.Conversation.ContextType · #@Model.Conversation.Id</p><h1>@Model.Conversation.ContextLabel</h1><p>@Model.Conversation.ParticipantOneName <span>↔</span> @Model.Conversation.ParticipantTwoName</p></div><span>@Model.Conversation.MessageCount messages</span></header>
+    @if (Model.PreviousReviews is { Count: > 0 })
+    {
+        <section class="service-review-history" aria-labelledby="service-review-history-title">
+            <h2 id="service-review-history-title">Staff access history</h2>
+            <p>Authorized staff access and its recorded reason are shown here for accountability.</p>
+            @foreach (var review in Model.PreviousReviews)
+            {
+                <article class="service-review-history__item">
+                    <header><strong>@review.StaffName</strong><time>@review.ViewedAtUtc.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</time></header>
+                    <p>@review.Reason</p>
+                </article>
+            }
+        </section>
+    }
     @if (Model.Reason is null || Model.ErrorMessage is not null)
     {
         <form asp-action="Read" asp-route-id="@Model.Conversation.Id" method="post" class="service-review-reason"><label for="review-reason">Why are you opening this conversation?</label><p>Enter the related fraud report or service issue. This reason and your account are saved in the audit log before messages are shown.</p><textarea id="review-reason" name="reason" rows="4" minlength="10" maxlength="500" required placeholder="Example: Reviewing report #123 about a disputed tutoring session.">@Model.Reason</textarea><button class="button button--dark" type="submit">Record reason &amp; open thread ↗</button></form>

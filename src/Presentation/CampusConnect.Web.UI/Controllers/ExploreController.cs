@@ -15,6 +15,7 @@ public sealed class ExploreController(
     [HttpGet("", Name = "ExploreIndex")]
     public async Task<IActionResult> Index(CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var token = await TokenAsync();
         var feedTask = feedApi.BrowseAsync(token, null, "Latest", ct);
         var tutorsTask = profilesApi.SearchTutorsAsync(token, null, ct);
@@ -36,6 +37,7 @@ public sealed class ExploreController(
     [HttpGet("feed", Name = "ExploreFeed")]
     public async Task<IActionResult> Feed(CommunityPostKind? kind, string sort = "Latest", string? search = null, CancellationToken ct = default)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         if (sort is not ("Latest" or "LatestActivity" or "Relevant")) sort = "Latest";
         var result = await feedApi.BrowseAsync(await TokenAsync(), kind, sort, ct, search);
         ViewData["Title"] = "Campus feed";
@@ -46,6 +48,7 @@ public sealed class ExploreController(
     [HttpGet("feed/{id:int}", Name = "ExplorePost")]
     public async Task<IActionResult> Post(int id, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var result = await feedApi.GetAsync(await TokenAsync(), id, ct);
         if (!result.Succeeded || result.Value is null) return NotFound();
         ViewData["Title"] = result.Value.Post.Title;
@@ -56,6 +59,7 @@ public sealed class ExploreController(
     [HttpGet("tutors", Name = "ExploreTutors")]
     public async Task<IActionResult> Tutors(string? search, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var result = await profilesApi.SearchTutorsAsync(await TokenAsync(), search, ct);
         ViewData["Title"] = "Find a tutor";
         ViewData["PageClass"] = "public-explore-page";
@@ -65,6 +69,7 @@ public sealed class ExploreController(
     [HttpGet("marketplace", Name = "ExploreMarketplace")]
     public async Task<IActionResult> Marketplace(string? search, MarketplaceCategory? category, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var result = await marketplaceApi.BrowseAsync(await TokenAsync(), search, category, ct);
         ViewData["Title"] = "Marketplace";
         ViewData["PageClass"] = "public-explore-page";
@@ -74,6 +79,7 @@ public sealed class ExploreController(
     [HttpGet("marketplace/{id:int}", Name = "ExploreListing")]
     public async Task<IActionResult> Listing(int id, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var result = await marketplaceApi.GetAsync(await TokenAsync(), id, ct);
         if (!result.Succeeded || result.Value is null) return NotFound();
         ViewData["Title"] = result.Value.Title;
@@ -84,6 +90,7 @@ public sealed class ExploreController(
     [HttpGet("borrow-rent", Name = "ExploreResources")]
     public async Task<IActionResult> Resources(string? search, MarketplaceCategory? category, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var result = await marketplaceApi.BrowseResourcesAsync(await TokenAsync(), search, category, ct);
         ViewData["Title"] = "Borrow & rent";
         ViewData["PageClass"] = "public-explore-page";
@@ -93,6 +100,7 @@ public sealed class ExploreController(
     [HttpGet("borrow-rent/{id:int}", Name = "ExploreResource")]
     public async Task<IActionResult> Resource(int id, CancellationToken ct)
     {
+        if (User.Identity?.IsAuthenticated == true) return RedirectToRoute("DashboardIndex");
         var result = await marketplaceApi.GetResourceAsync(await TokenAsync(), id, ct);
         if (!result.Succeeded || result.Value is null) return NotFound();
         ViewData["Title"] = result.Value.Title;

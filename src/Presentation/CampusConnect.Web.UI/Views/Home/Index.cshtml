@@ -12,7 +12,7 @@
             <div class="hero-actions">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <div class="signed-in-note"><span class="signed-in-note__dot"></span><span>Signed in as <strong>@User.Identity.Name</strong></span></div>
+                    @* <div class="signed-in-note"><span class="signed-in-note__dot"></span><span>Signed in as <strong>@User.Identity.Name</strong></span></div> *@
                     <a class="button button--dark" href="#spaces">Explore CampusConnect <span class="button__arrow" aria-hidden="true">↘</span></a>
                 }
                 else

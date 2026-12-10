@@ -27,6 +27,8 @@ public sealed class AdministrationApiClient(HttpClient http)
         SendAsync<ServiceConversationReviewApiResult>(HttpMethod.Post, $"api/admin/service-conversations/{id}/read", token, input, ct);
     public Task<ApiResult<IReadOnlyList<ServiceConversationAuditApiItem>>> ServiceConversationAuditAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<ServiceConversationAuditApiItem>>(HttpMethod.Get, "api/admin/service-conversations/audit", token, null, ct);
+    public Task<ApiResult<IReadOnlyList<ServiceConversationAuditApiItem>>> ServiceConversationAuditForAsync(string token, int id, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<ServiceConversationAuditApiItem>>(HttpMethod.Get, $"api/admin/service-conversations/{id}/audit", token, null, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, string token, object? body, CancellationToken ct) where T : class
     {

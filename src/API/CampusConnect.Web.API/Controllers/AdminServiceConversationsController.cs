@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Globalization;
 using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Students;
 using CampusConnect.Framework.Constants;
@@ -67,14 +68,63 @@ public sealed class AdminServiceConversationsController(ApplicationDbContext db)
     [HttpGet("audit"), Authorize(Roles = ApplicationRoles.Administrator)]
     public async Task<ActionResult<IReadOnlyList<ServiceConversationAuditItem>>> Audit(CancellationToken ct)
     {
-        var items = await db.ServiceConversationAccessAudits.AsNoTracking()
+        var records = await db.ServiceConversationAccessAudits.AsNoTracking()
             .OrderByDescending(x => x.ViewedAtUtc).Take(100)
-            .Select(x => new ServiceConversationAuditItem(x.ServiceConversationAccessAuditId, x.StaffUserId,
-                db.StudentProfiles.Where(p => p.UserId == x.StaffUserId).Select(p => p.FirstName + " " + p.LastName).FirstOrDefault() ?? "Platform administrator",
+            .Select(x => new
+            {
+                x.ServiceConversationAccessAuditId,
+                x.StaffUserId,
                 x.DirectConversationId,
-                db.DirectConversations.Where(c => c.DirectConversationId == x.DirectConversationId).Select(c => c.ContextLabel).FirstOrDefault() ?? "Student exchange",
-                x.Reason, x.ViewedAtUtc))
+                x.Reason,
+                x.ViewedAtUtc,
+                StaffName = db.StudentProfiles.Where(p => p.UserId == x.StaffUserId)
+                    .Select(p => (p.FirstName + " " + p.LastName).Trim()).FirstOrDefault(),
+                Email = db.Users.Where(u => u.Id == x.StaffUserId).Select(u => u.Email).FirstOrDefault(),
+                ContextLabel = db.DirectConversations.Where(c => c.DirectConversationId == x.DirectConversationId)
+                    .Select(c => c.ContextLabel).FirstOrDefault()
+            })
             .ToListAsync(ct);
+        var items = records.Select(x => new ServiceConversationAuditItem(x.ServiceConversationAccessAuditId,
+            x.StaffUserId, ResolveStaffName(x.StaffName, x.Email), x.DirectConversationId,
+            x.ContextLabel ?? "Student exchange", x.Reason, x.ViewedAtUtc)).ToArray();
         return Ok(items);
+    }
+
+    [HttpGet("{id:int}/audit")]
+    public async Task<ActionResult<IReadOnlyList<ServiceConversationAuditItem>>> AuditConversation(int id, CancellationToken ct)
+    {
+        var exists = await db.DirectConversations.AsNoTracking().AnyAsync(x => x.DirectConversationId == id
+            && x.ContextType != null && ServiceTypes.Contains(x.ContextType) && x.ContextId != null, ct);
+        if (!exists) return NotFound();
+
+        var records = await db.ServiceConversationAccessAudits.AsNoTracking()
+            .Where(x => x.DirectConversationId == id)
+            .OrderByDescending(x => x.ViewedAtUtc)
+            .Select(x => new
+            {
+                x.ServiceConversationAccessAuditId,
+                x.StaffUserId,
+                x.DirectConversationId,
+                x.Reason,
+                x.ViewedAtUtc,
+                StaffName = db.StudentProfiles.Where(p => p.UserId == x.StaffUserId)
+                    .Select(p => (p.FirstName + " " + p.LastName).Trim()).FirstOrDefault(),
+                Email = db.Users.Where(u => u.Id == x.StaffUserId).Select(u => u.Email).FirstOrDefault(),
+                ContextLabel = db.DirectConversations.Where(c => c.DirectConversationId == x.DirectConversationId)
+                    .Select(c => c.ContextLabel).FirstOrDefault()
+            })
+            .ToListAsync(ct);
+        var items = records.Select(x => new ServiceConversationAuditItem(x.ServiceConversationAccessAuditId,
+            x.StaffUserId, ResolveStaffName(x.StaffName, x.Email), x.DirectConversationId,
+            x.ContextLabel ?? "Student exchange", x.Reason, x.ViewedAtUtc)).ToArray();
+        return Ok(items);
+    }
+
+    private static string ResolveStaffName(string? profileName, string? email)
+    {
+        if (!string.IsNullOrWhiteSpace(profileName)) return profileName.Trim();
+        var userLabel = email?.Split('@', 2)[0].Replace('.', ' ').Replace('_', ' ').Replace('-', ' ').Trim();
+        if (string.IsNullOrWhiteSpace(userLabel)) return "Staff member";
+        return CultureInfo.CurrentCulture.TextInfo.ToTitleCase(userLabel.ToLowerInvariant());
     }
 }
