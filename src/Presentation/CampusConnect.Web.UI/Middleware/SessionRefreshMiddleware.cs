@@ -20,7 +20,8 @@ public sealed class SessionRefreshMiddleware(RequestDelegate next)
         }
 
         var ticket = await context.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        if (!ticket.Succeeded || ticket.Principal?.Identity?.IsAuthenticated != true)
+        var principal = ticket.Principal;
+        if (!ticket.Succeeded || principal?.Identity?.IsAuthenticated != true)
         {
             await next(context);
             return;
@@ -32,6 +33,17 @@ public sealed class SessionRefreshMiddleware(RequestDelegate next)
         if (DateTimeOffset.TryParse(expiryText, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var accessExpiry)
             && accessExpiry > DateTimeOffset.UtcNow.AddMinutes(1))
         {
+            var accessToken = properties.GetTokenValue("access_token");
+            if (!string.IsNullOrWhiteSpace(accessToken)
+                && principal.Identity is ClaimsIdentity identity)
+            {
+                var current = await authenticationApi.CurrentUserAsync(accessToken, context.RequestAborted);
+                if (current.Succeeded && UpdateAuthorizationClaims(identity, current.Value!.Roles, current.Value.Permissions))
+                {
+                    await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
+                    context.User = principal;
+                }
+            }
             await next(context);
             return;
         }
@@ -57,6 +69,10 @@ public sealed class SessionRefreshMiddleware(RequestDelegate next)
         }
 
         var response = refreshed.Response!;
+        if (principal.Identity is ClaimsIdentity refreshedIdentity)
+        {
+            UpdateAuthorizationClaims(refreshedIdentity, response.Roles, response.Permissions);
+        }
         var tokens = properties.GetTokens()
             .Where(token => token.Name is not "access_token" and not "access_token_expires_at" and not "refresh_token")
             .ToList();
@@ -65,9 +81,25 @@ public sealed class SessionRefreshMiddleware(RequestDelegate next)
         tokens.Add(new AuthenticationToken { Name = "refresh_token", Value = response.RefreshToken });
         properties.StoreTokens(tokens);
         properties.ExpiresUtc = new DateTimeOffset(DateTime.SpecifyKind(response.RefreshTokenExpiresAtUtc, DateTimeKind.Utc));
-        await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ticket.Principal, properties);
-        context.User = ticket.Principal;
+        await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, properties);
+        context.User = principal;
         await next(context);
+    }
+
+    private static bool UpdateAuthorizationClaims(ClaimsIdentity identity, IReadOnlyList<string> roles, IReadOnlyList<string> permissions)
+    {
+        var roleType = ClaimTypes.Role;
+        var permissionType = CampusConnect.Framework.Constants.ApplicationPermissions.ClaimType;
+        var currentRoles = identity.FindAll(roleType).Select(x => x.Value).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var newRoles = roles.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var currentPermissions = identity.FindAll(permissionType).Select(x => x.Value).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        var newPermissions = permissions.Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+        if (currentRoles.SequenceEqual(newRoles, StringComparer.Ordinal)
+            && currentPermissions.SequenceEqual(newPermissions, StringComparer.Ordinal)) return false;
+        foreach (var claim in identity.FindAll(roleType).Concat(identity.FindAll(permissionType)).ToArray()) identity.RemoveClaim(claim);
+        foreach (var role in newRoles) identity.AddClaim(new Claim(roleType, role));
+        foreach (var permission in newPermissions) identity.AddClaim(new Claim(permissionType, permission));
+        return true;
     }
 
     private static async Task ExpireSessionAsync(HttpContext context)

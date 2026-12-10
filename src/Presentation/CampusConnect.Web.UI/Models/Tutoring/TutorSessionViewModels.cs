@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CampusConnect.Web.UI.Models.StudentProfiles;
+using CampusConnect.Web.UI.Models.Messaging;
 
 namespace CampusConnect.Web.UI.Models.Tutoring;
 
@@ -33,3 +34,6 @@ public sealed record TutorSessionApiItem(
     string? DecisionNote,
     DateTime RequestedAt,
     DateTime? RespondedAt);
+
+public sealed record TutorSessionConversationPageViewModel(TutorSessionApiItem Session, ConversationApiItem? Conversation,
+    IReadOnlyList<MessageApiItem> Messages, string CurrentUserId, bool IsTutor);

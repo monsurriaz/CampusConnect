@@ -4,6 +4,7 @@ using CampusConnect.Entities.Common;
 using CampusConnect.Entities.Marketplace;
 using CampusConnect.Entities.Resources;
 using CampusConnect.Entities.Students;
+using CampusConnect.Entities.Events;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,10 +27,15 @@ public class ApplicationDbContext
     public DbSet<CommunityPost> CommunityPosts => Set<CommunityPost>();
 
     public DbSet<CommunityPostReply> CommunityPostReplies => Set<CommunityPostReply>();
+    public DbSet<CommunityPostReport> CommunityPostReports => Set<CommunityPostReport>();
+    public DbSet<CampusEvent> CampusEvents => Set<CampusEvent>();
+    public DbSet<CampusEventRegistration> CampusEventRegistrations => Set<CampusEventRegistration>();
 
     public DbSet<DirectConversation> DirectConversations => Set<DirectConversation>();
 
     public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
+
+    public DbSet<ServiceConversationAccessAudit> ServiceConversationAccessAudits => Set<ServiceConversationAccessAudit>();
 
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
 

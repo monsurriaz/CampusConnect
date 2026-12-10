@@ -12,7 +12,9 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
 {
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ConversationResponse>>> List(CancellationToken ct) =>
-        Ok((await messaging.GetConversationsAsync(UserId(), ct)).Select(ToResponse));
+        Ok((await messaging.GetConversationsAsync(UserId(), ct))
+            .Where(item => item.ContextType is not ("tutoring" or "purchase"))
+            .Select(ToResponse));
 
     [HttpGet("unread-count")]
     public async Task<ActionResult<UnreadMessageCountResponse>> UnreadCount(CancellationToken ct) =>
@@ -28,9 +30,17 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
     [HttpPost("start")]
     public async Task<ActionResult<ConversationResponse>> Start(StartConversationRequest request, CancellationToken ct)
     {
-        var result = await messaging.StartConversationAsync(UserId(), request.RecipientUserId, request.Body, ct);
+        var result = await messaging.StartConversationAsync(UserId(), request.RecipientUserId, request.Body,
+            request.ContextType, request.ContextId, ct);
         if (!result.Succeeded) return Failure(result);
         return Ok(ToResponse(result.Item!));
+    }
+
+    [HttpPost("service-conversations")]
+    public async Task<ActionResult<ConversationResponse>> OpenServiceConversation(OpenServiceConversationRequest request, CancellationToken ct)
+    {
+        var result = await messaging.GetOrCreateServiceConversationAsync(UserId(), new(request.ContextType, request.ContextId), ct);
+        return result.Succeeded ? Ok(ToResponse(result.Item!)) : Failure(result);
     }
 
     [HttpPost("{id:int}/send")]
@@ -46,7 +56,7 @@ public sealed class MessagesController(IMessagingService messaging) : Controller
 
     private string UserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub") ?? string.Empty;
     private static ConversationResponse ToResponse(ConversationSummary item) => new(item.Id, item.OtherUserId, item.OtherUserName,
-        item.OtherProfileImageUrl, item.LastMessage, item.LastMessageAt, item.UnreadCount);
+        item.OtherProfileImageUrl, item.LastMessage, item.LastMessageAt, item.UnreadCount, item.ContextType, item.ContextId, item.ContextLabel, item.IsOpen);
     private static MessageResponse ToResponse(DirectMessageItem item) => new(item.Id, item.SenderUserId, item.SenderName,
         item.Body, item.SentAt, item.ReadAt);
     private ActionResult Failure(MessagingResult result) => result.Forbidden ? Forbid()

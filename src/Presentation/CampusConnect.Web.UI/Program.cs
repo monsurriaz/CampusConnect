@@ -50,6 +50,8 @@ builder.Services.AddHttpClient<ReviewsApiClient>(client =>
 {
     client.BaseAddress = new Uri(authenticationApiBaseAddress);
 });
+builder.Services.AddHttpClient<AdministrationApiClient>(client => client.BaseAddress = new Uri(authenticationApiBaseAddress));
+builder.Services.AddHttpClient<CampusEventsApiClient>(client => client.BaseAddress = new Uri(authenticationApiBaseAddress));
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -71,7 +73,20 @@ builder.Services
         };
     });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in new[]
+    {
+        CampusConnect.Framework.Constants.ApplicationPermissions.StudentVerificationReview,
+        CampusConnect.Framework.Constants.ApplicationPermissions.ListingModerate,
+        CampusConnect.Framework.Constants.ApplicationPermissions.CampusEventManage,
+        CampusConnect.Framework.Constants.ApplicationPermissions.CommunityReportManage,
+        CampusConnect.Framework.Constants.ApplicationPermissions.StaffAccessManage,
+        CampusConnect.Framework.Constants.ApplicationPermissions.ServiceConversationReadAll
+    })
+        options.AddPolicy(permission, policy => policy.RequireAuthenticatedUser()
+            .RequireClaim(CampusConnect.Framework.Constants.ApplicationPermissions.ClaimType, permission));
+});
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();

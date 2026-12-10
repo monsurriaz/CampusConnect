@@ -19,4 +19,6 @@ public sealed record MarketplaceListingResponse(
     MarketplaceListingStatus Status,
     DateTime CreatedAt,
     string? ReviewNotes,
-    DateTime? ReviewedAt);
+    DateTime? ReviewedAt,
+    bool TrackInventory = false,
+    int? InventoryQuantity = null);

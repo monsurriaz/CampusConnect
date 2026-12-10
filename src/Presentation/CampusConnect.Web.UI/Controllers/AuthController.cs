@@ -107,6 +107,7 @@ public sealed class AuthController(AuthenticationApiClient authenticationApiClie
             new(ClaimTypes.Email, response.Email)
         };
         claims.AddRange(response.Roles.Select(role => new Claim(ClaimTypes.Role, role)));
+        claims.AddRange(response.Permissions.Select(permission => new Claim(CampusConnect.Framework.Constants.ApplicationPermissions.ClaimType, permission)));
 
         var identity = new ClaimsIdentity(
             claims,

@@ -3,6 +3,7 @@ using CampusConnect.Web.UI.Models.StudentProfiles;
 using CampusConnect.Web.UI.Services;
 using CampusConnect.Web.UI.Models.Tutoring;
 using CampusConnect.Web.UI.Models.Reviews;
+using CampusConnect.Web.UI.Models.Messaging;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,7 @@ namespace CampusConnect.Web.UI.Controllers;
 [Authorize(Roles = ApplicationRoles.Student)]
 [TypeFilter(typeof(VerifiedStudentFeatureFilter))]
 [Route("tutors")]
-public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi, ReviewsApiClient reviewsApi) : Controller
+public sealed class TutorsController(StudentProfileApiClient apiClient, StudentVerificationApiClient verificationApi, ReviewsApiClient reviewsApi, MessagingApiClient messagingApi) : Controller
 {
     [HttpGet("", Name = "TutorsIndex")]
     public async Task<IActionResult> Index(string? search, CancellationToken cancellationToken)
@@ -23,7 +24,12 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         var result = await apiClient.SearchTutorsAsync(token, search, cancellationToken);
         var ownOffers = await apiClient.GetMyTutorOffersAsync(token, cancellationToken);
         ViewData["HasTutorOffers"] = ownOffers.Value?.Count > 0;
-        return View(new TutorDirectoryViewModel(search, result.Value ?? [],
+        var tutors = result.Value ?? [];
+        var slotCounts = new Dictionary<int, int>();
+        foreach (var tutor in tutors)
+            slotCounts[tutor.Id] = await GetOpenSlotCountAsync(token, tutor, cancellationToken);
+        ViewData["OpenTutorSlots"] = slotCounts;
+        return View(new TutorDirectoryViewModel(search, tutors,
             result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
 
@@ -148,6 +154,46 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         return View("MySessions", new TutorSessionsPageViewModel(result.Value ?? [], reviewed));
     }
 
+    [HttpGet("sessions/{id:int}")]
+    public async Task<IActionResult> SessionConversation(int id, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var sessions = await apiClient.GetMyTutorSessionsAsync(token, cancellationToken);
+        var inbox = await apiClient.GetTutorSessionInboxAsync(token, cancellationToken);
+        var item = sessions.Value?.SingleOrDefault(x => x.Id == id) ?? inbox.Value?.SingleOrDefault(x => x.Id == id);
+        if (item is null || item.Status is not ("Accepted" or "Completed")) return NotFound();
+        var conversation = await messagingApi.OpenServiceConversationAsync(token, "tutoring", id, cancellationToken);
+        if (!conversation.Succeeded || conversation.Value is null)
+        {
+            ViewData["ServiceError"] = string.Join(" ", conversation.Errors);
+            return View("SessionConversation", new TutorSessionConversationPageViewModel(item, null, [], CurrentUserId(), IsTutor: item.TutorUserId == CurrentUserId()));
+        }
+        var details = await messagingApi.GetAsync(token, conversation.Value.Id, cancellationToken);
+        ViewData["ServiceError"] = details.Succeeded ? null : string.Join(" ", details.Errors);
+        ViewData["StatusMessage"] = TempData["StatusMessage"];
+        ViewData["ErrorMessage"] = TempData["ErrorMessage"];
+        if (details.Succeeded) await messagingApi.MarkReadAsync(token, conversation.Value.Id, cancellationToken);
+        return View("SessionConversation", new TutorSessionConversationPageViewModel(item,
+            details.Value?.Conversation ?? conversation.Value, details.Value?.Messages ?? [], CurrentUserId(), item.TutorUserId == CurrentUserId()));
+    }
+
+    [HttpPost("sessions/{id:int}/messages")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendSessionMessage(int id, string body, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var conversation = await messagingApi.OpenServiceConversationAsync(token, "tutoring", id, cancellationToken);
+        if (!conversation.Succeeded || conversation.Value is null) TempData["ErrorMessage"] = string.Join(" ", conversation.Errors);
+        else
+        {
+            var sent = await messagingApi.SendAsync(token, conversation.Value.Id, new(body), cancellationToken);
+            if (!sent.Succeeded) TempData["ErrorMessage"] = string.Join(" ", sent.Errors);
+        }
+        return RedirectToAction(nameof(SessionConversation), new { id });
+    }
+
     [HttpGet("inbox")]
     public async Task<IActionResult> Inbox(CancellationToken cancellationToken)
     {
@@ -167,9 +213,19 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
         var token = await GetTokenAsync();
         if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.RespondTutorSessionAsync(token, id, new(accept, decisionNote), cancellationToken);
-        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
-            ? accept ? "You accepted the session request." : "You declined the session request."
-            : string.Join(" ", result.Errors);
+        var conversationError = (string?)null;
+        if (result.Succeeded && accept)
+        {
+            var conversation = await messagingApi.OpenServiceConversationAsync(token, "tutoring", id, cancellationToken);
+            if (!conversation.Succeeded)
+                conversationError = $"The request was accepted, but the session discussion could not be opened: {string.Join(" ", conversation.Errors)}";
+        }
+        if (!result.Succeeded) TempData["ErrorMessage"] = string.Join(" ", result.Errors);
+        else
+        {
+            TempData["StatusMessage"] = accept ? "You accepted the session request." : "You declined the session request.";
+            if (conversationError is not null) TempData["ErrorMessage"] = conversationError;
+        }
         return RedirectToAction(nameof(Inbox));
     }
 
@@ -187,6 +243,7 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
     }
 
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
+    private string CurrentUserId() => User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
 
     private async Task<TutorSessionPageViewModel> BuildSessionPageAsync(string token, TutorOfferApiItem offer, TutorSessionRequestFormViewModel form, CancellationToken cancellationToken)
     {
@@ -203,6 +260,21 @@ public sealed class TutorsController(StudentProfileApiClient apiClient, StudentV
             .Where(slot => slot.HasValue && slot.Value > DateTimeOffset.UtcNow && !booked.Contains(slot.Value.UtcDateTime))
             .Select(slot => slot!.Value).OrderBy(slot => slot.UtcDateTime).ToArray();
         return new TutorSessionPageViewModel(offer, form, available);
+    }
+
+    private async Task<int> GetOpenSlotCountAsync(string token, TutorOfferApiItem offer, CancellationToken ct)
+    {
+        var unavailable = await apiClient.GetUnavailableTutorSlotsAsync(token, offer.Id, ct);
+        var booked = unavailable.Value?.Select(slot => slot.UtcDateTime).ToHashSet() ?? [];
+        var now = DateTimeOffset.UtcNow;
+        var local = now.ToOffset(TimeSpan.FromHours(6));
+        return Enumerable.Range(0, 56).Select(offset => local.Date.AddDays(offset))
+            .SelectMany(date => ParseWeeklySlots(offer.Availability).Where(slot => slot.Enabled && slot.Day == date.DayOfWeek
+                && TimeOnly.TryParseExact(slot.Time, "HH:mm", out _)).Select(slot =>
+                DateTimeOffset.TryParseExact($"{date:yyyy-MM-dd}T{slot.Time}+06:00", "yyyy-MM-dd'T'HH:mmzzz",
+                    System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var value)
+                    ? (DateTimeOffset?)value : null))
+            .Count(slot => slot.HasValue && slot.Value > now && !booked.Contains(slot.Value.UtcDateTime));
     }
 
     private static List<TutorWeeklySlotFormItem> ParseWeeklySlots(string? availability)

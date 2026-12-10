@@ -13,6 +13,7 @@ public sealed class MarketplacePurchase : BaseEntity
     public MarketplacePaymentMethod PaymentMethod { get; set; }
     public string TransactionId { get; set; } = string.Empty;
     public string? Note { get; set; }
+    public int Quantity { get; set; } = 1;
     public MarketplacePurchaseStatus Status { get; set; } = MarketplacePurchaseStatus.Pending;
     public DateTime? RespondedAt { get; set; }
 }

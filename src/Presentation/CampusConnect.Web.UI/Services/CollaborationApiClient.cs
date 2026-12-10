@@ -30,6 +30,10 @@ public sealed class CollaborationApiClient(HttpClient httpClient)
         string token, CollaborationCreateApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<CollaborationApiItem>(HttpMethod.Post, "api/collaborations", token, body, cancellationToken);
 
+    public Task<ApiResult<CollaborationApiItem>> UpdateAsync(
+        string token, int id, CollaborationCreateApiInput body, CancellationToken cancellationToken = default) =>
+        SendAsync<CollaborationApiItem>(HttpMethod.Put, $"api/collaborations/{id}", token, body, cancellationToken);
+
     public Task<ApiResult<CollaborationApiItem>> ApplyAsync(
         string token, int id, CollaborationApplyApiInput body, CancellationToken cancellationToken = default) =>
         SendAsync<CollaborationApiItem>(HttpMethod.Post, $"api/collaborations/{id}/applications", token, body, cancellationToken);

@@ -10,7 +10,7 @@ namespace CampusConnect.Web.UI.Services;
 public sealed class MarketplaceApiClient(HttpClient httpClient)
 {
     public Task<ApiResult<IReadOnlyList<MarketplaceApiListing>>> BrowseAsync(
-        string accessToken, string? search, MarketplaceCategory? category,
+        string? accessToken, string? search, MarketplaceCategory? category,
         CancellationToken cancellationToken = default)
     {
         var query = new List<string>();
@@ -24,7 +24,7 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
     }
 
     public Task<ApiResult<IReadOnlyList<MarketplaceApiListing>>> BrowseResourcesAsync(
-        string accessToken, string? search, MarketplaceCategory? category,
+        string? accessToken, string? search, MarketplaceCategory? category,
         CancellationToken cancellationToken = default)
     {
         var query = new List<string>();
@@ -51,7 +51,7 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
             HttpMethod.Get, "api/resources/mine", accessToken, null, cancellationToken);
 
     public Task<ApiResult<MarketplaceApiListing>> GetResourceAsync(
-        string accessToken, int id, CancellationToken cancellationToken = default) =>
+        string? accessToken, int id, CancellationToken cancellationToken = default) =>
         SendAsync<MarketplaceApiListing>(
             HttpMethod.Get, $"api/resources/{id}", accessToken, null, cancellationToken);
 
@@ -64,7 +64,7 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         SendAsync<MarketplaceApiListing>(HttpMethod.Put, $"api/resources/{id}", accessToken, body, cancellationToken);
 
     public Task<ApiResult<MarketplaceApiListing>> GetAsync(
-        string accessToken, int id, CancellationToken cancellationToken = default) =>
+        string? accessToken, int id, CancellationToken cancellationToken = default) =>
         SendAsync<MarketplaceApiListing>(
             HttpMethod.Get, $"api/marketplace/{id}", accessToken, null, cancellationToken);
 
@@ -117,17 +117,21 @@ public sealed class MarketplaceApiClient(HttpClient httpClient)
         SendAsync<IReadOnlyList<MarketplacePurchaseApiItem>>(HttpMethod.Get, "api/marketplace-purchases/mine", token, null, ct);
     public Task<ApiResult<IReadOnlyList<MarketplacePurchaseApiItem>>> GetPurchaseInboxAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<MarketplacePurchaseApiItem>>(HttpMethod.Get, "api/marketplace-purchases/inbox", token, null, ct);
+    public Task<ApiResult<MarketplacePurchaseApiItem>> GetPurchaseAsync(string token, int id, CancellationToken ct = default) =>
+        SendAsync<MarketplacePurchaseApiItem>(HttpMethod.Get, $"api/marketplace-purchases/{id}", token, null, ct);
     public Task<ApiResult<MarketplacePurchaseApiItem>> CreatePurchaseAsync(string token, int listingId, MarketplacePurchaseApiInput body, CancellationToken ct = default) =>
         SendAsync<MarketplacePurchaseApiItem>(HttpMethod.Post, $"api/marketplace-purchases/{listingId}", token, body, ct);
     public Task<ApiResult<MarketplacePurchaseApiItem>> RespondPurchaseAsync(string token, int id, bool accept, CancellationToken ct = default) =>
         SendAsync<MarketplacePurchaseApiItem>(HttpMethod.Post, $"api/marketplace-purchases/{id}/respond", token, new { Accept = accept }, ct);
+    public Task<ApiResult<MarketplacePurchaseApiItem>> MarkPurchaseDeliveredAsync(string token, int id, CancellationToken ct = default) =>
+        SendAsync<MarketplacePurchaseApiItem>(HttpMethod.Post, $"api/marketplace-purchases/{id}/delivered", token, new { }, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(
-        HttpMethod method, string path, string accessToken, object? body,
+        HttpMethod method, string path, string? accessToken, object? body,
         CancellationToken cancellationToken) where T : class
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (!string.IsNullOrWhiteSpace(accessToken)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (body is not null) request.Content = JsonContent.Create(body);
         try
         {

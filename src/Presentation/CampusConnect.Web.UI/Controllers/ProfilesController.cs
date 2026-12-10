@@ -32,7 +32,7 @@ public sealed class ProfilesController(
     }
 
     [HttpGet("edit")]
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
     public async Task<IActionResult> Edit(CancellationToken cancellationToken)
     {
         var token = await GetTokenAsync();
@@ -47,7 +47,7 @@ public sealed class ProfilesController(
     }
 
     [HttpPost("edit")]
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Edit(StudentProfileEditViewModel model, CancellationToken cancellationToken)
@@ -68,7 +68,7 @@ public sealed class ProfilesController(
         if (model.Photo is not null && newImageUrl is null) return View(model);
         var imageUrl = newImageUrl ?? oldImageUrl;
         var result = await apiClient.SaveMineAsync(token, new StudentProfileApiInput(
-            model.FirstName, model.LastName, model.Department, model.Program,
+            model.FirstName, model.LastName, model.Username, model.Department, model.Program,
             model.AcademicBatch, model.Bio, imageUrl, model.OffersTutoring,
             model.TutoringSubjects, model.TutoringIntroduction, model.TutoringHourlyRate,
             model.TutoringAvailability), cancellationToken);
@@ -84,29 +84,33 @@ public sealed class ProfilesController(
         return RedirectToAction(nameof(Mine));
     }
 
+    [AllowAnonymous]
     [HttpGet("{userId}", Name = "PublicStudentProfile")]
     public async Task<IActionResult> Public(string userId, CancellationToken cancellationToken)
     {
         var token = await GetTokenAsync();
-        if (token is null) return RedirectToAction("Login", "Auth");
         var result = await apiClient.GetPublicAsync(token, userId, cancellationToken);
         if (!result.Succeeded) return NotFound();
-        var tutorOffers = await apiClient.GetTutorOffersForStudentAsync(token, userId, cancellationToken);
-        var reviews = await reviewsApi.ForUserAsync(token, userId, cancellationToken);
+        var profile = result.Value!.Profile;
+        if (profile?.Username is not null && !string.Equals(profile.Username, userId, StringComparison.OrdinalIgnoreCase))
+            return RedirectToRoute("PublicStudentProfile", new { userId = profile.Username });
+        var canUseStudentFeatures = !string.IsNullOrWhiteSpace(token) && User.IsInRole(ApplicationRoles.Student);
+        var tutorOffers = canUseStudentFeatures ? await apiClient.GetTutorOffersForStudentAsync(token!, profile?.UserId ?? userId, cancellationToken) : null;
+        var reviews = canUseStudentFeatures ? await reviewsApi.ForUserAsync(token!, profile?.UserId ?? userId, cancellationToken) : null;
         var connectionState = "None";
         var connectionIncoming = false;
-        if (User.IsInRole(ApplicationRoles.Student))
+        if (canUseStudentFeatures && profile is not null)
         {
-            var connectionResult = await connectionsApi.SearchAsync(token, userId, cancellationToken);
-            var connection = connectionResult.Value?.SingleOrDefault(item => item.UserId == userId);
+            var connectionResult = await connectionsApi.SearchAsync(token!, profile.UserId, cancellationToken);
+            var connection = connectionResult.Value?.SingleOrDefault(item => item.UserId == profile.UserId);
             if (connection is not null)
             {
-                connectionState = connection.State;
+                connectionState = connection.State == "Accepted" ? "Connected" : connection.State;
                 connectionIncoming = connection.IsIncoming;
             }
         }
         return View("Public", new StudentProfilePageViewModel(
-            result.Value!.Profile, result.Value.Exists, userId == CurrentUserId(), userId, tutorOffers.Value ?? [], Reviews: reviews.Value ?? [],
+            profile, result.Value.Exists, profile?.UserId == CurrentUserId(), profile?.UserId ?? userId, tutorOffers?.Value ?? [], Reviews: reviews?.Value ?? [],
             ConnectionState: connectionState, ConnectionIsIncoming: connectionIncoming));
     }
 
@@ -117,6 +121,7 @@ public sealed class ProfilesController(
     {
         FirstName = profile?.FirstName ?? string.Empty,
         LastName = profile?.LastName ?? string.Empty,
+        Username = profile?.Username,
         Department = profile?.Department,
         Program = profile?.Program,
         AcademicBatch = profile?.AcademicBatch,

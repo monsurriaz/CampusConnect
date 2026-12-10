@@ -34,6 +34,13 @@ public sealed class ResourceOfferFormViewModel : IValidatableObject
     [Display(Name = "Rental rate per day (BDT)")]
     public decimal? DailyRentalRate { get; set; }
 
+    [Display(Name = "Track available quantity")]
+    public bool TrackInventory { get; set; }
+
+    [Range(0, 1000000)]
+    [Display(Name = "Available quantity")]
+    public int? InventoryQuantity { get; set; }
+
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var needsRate = Mode is MarketplaceListingMode.Rent or MarketplaceListingMode.BorrowOrRent;

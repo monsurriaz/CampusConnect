@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using System.Net;
 using System.Text.Json;
 
@@ -14,6 +15,30 @@ public sealed class AuthenticationApiClient(HttpClient httpClient)
 
     public Task<AuthenticationApiResult> RefreshAsync(string refreshToken) =>
         SendAsync("api/auth/refresh", new RefreshAuthenticationRequest(refreshToken));
+
+    public async Task<ApiResult<CurrentUserAccessApiResponse>> CurrentUserAsync(string accessToken, CancellationToken cancellationToken = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            using var response = await httpClient.SendAsync(request, timeout.Token);
+            if (!response.IsSuccessStatusCode) return ApiResult<CurrentUserAccessApiResponse>.Failure("The current account could not be refreshed.");
+            var value = await response.Content.ReadFromJsonAsync<CurrentUserAccessApiResponse>();
+            return value is null ? ApiResult<CurrentUserAccessApiResponse>.Failure("The current account response was empty.")
+                : ApiResult<CurrentUserAccessApiResponse>.Success(value);
+        }
+        catch (HttpRequestException)
+        {
+            return ApiResult<CurrentUserAccessApiResponse>.Failure("CampusConnect could not reach the API.");
+        }
+        catch (TaskCanceledException)
+        {
+            return ApiResult<CurrentUserAccessApiResponse>.Failure("The API request timed out.");
+        }
+    }
 
     public async Task RevokeAsync(string refreshToken)
     {
@@ -121,7 +146,10 @@ public sealed record AuthenticationApiResponse(
     string UserId,
     string Email,
     string DisplayName,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    IReadOnlyList<string> Permissions);
+
+public sealed record CurrentUserAccessApiResponse(string UserId, string Email, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
 
 public sealed record AuthenticationApiResult(
     AuthenticationApiResponse? Response,

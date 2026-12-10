@@ -21,14 +21,16 @@ public sealed class MessagesController(MessagingApiClient messages, StudentProfi
     }
 
     [HttpGet("new")]
-    public async Task<IActionResult> New(string recipientUserId, CancellationToken ct)
+    public async Task<IActionResult> New(string recipientUserId, string? contextType, int? contextId, string? contextLabel, CancellationToken ct)
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         if (string.IsNullOrWhiteSpace(recipientUserId) || recipientUserId == CurrentUserId()) return BadRequest();
         var profile = await profiles.GetPublicAsync(token, recipientUserId, ct);
         if (!profile.Succeeded || profile.Value?.Profile is null) return NotFound();
+        if (contextType is not null && (contextType is not ("tutoring" or "resource" or "purchase") || contextId is null)) return BadRequest();
         return View(new ComposeMessageViewModel { RecipientUserId = recipientUserId,
-            RecipientName = $"{profile.Value.Profile.FirstName} {profile.Value.Profile.LastName}" });
+            RecipientName = $"{profile.Value.Profile.FirstName} {profile.Value.Profile.LastName}",
+            ContextType = contextType, ContextId = contextId, ContextLabel = contextLabel });
     }
 
     [HttpPost("new")]
@@ -37,7 +39,7 @@ public sealed class MessagesController(MessagingApiClient messages, StudentProfi
     {
         if (!ModelState.IsValid) return View(model);
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
-        var result = await messages.StartAsync(token, new(model.RecipientUserId, model.Body), ct);
+        var result = await messages.StartAsync(token, new(model.RecipientUserId, model.Body, model.ContextType, model.ContextId), ct);
         if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
         return RedirectToAction(nameof(Conversation), new { id = result.Value!.Id });
     }

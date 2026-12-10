@@ -1,12 +1,13 @@
 @model CampusConnect.Web.UI.Models.Dashboard.AdministratorDashboardViewModel
 @{
     Layout = "_CampusConnectLayout";
-    ViewData["Title"] = "Administrator dashboard";
+    ViewData["Title"] = "Staff dashboard";
     ViewData["PageClass"] = "dashboard-page";
     var verificationCount = Model.PendingVerifications.Count;
     var listingCount = Model.PendingListings.Count;
     var tutorCount = Model.PendingTutors.Count;
-    var openCount = verificationCount + listingCount + tutorCount;
+    var queueCount = (Model.CanReviewVerifications ? 1 : 0) + (Model.CanReviewListings ? 2 : 0);
+    var openCount = (Model.CanReviewVerifications ? verificationCount : 0) + (Model.CanReviewListings ? listingCount + tutorCount : 0);
     var verificationShare = openCount == 0 ? 0 : (int)Math.Round(verificationCount * 100.0 / openCount);
     var listingShare = openCount == 0 ? 0 : (int)Math.Round(listingCount * 100.0 / openCount);
     var tutorShare = openCount == 0 ? 0 : Math.Max(0, 100 - verificationShare - listingShare);
@@ -17,18 +18,22 @@
 }
 <section class="dashboard-wrap">
     <div class="dashboard-welcome dashboard-welcome--admin">
-        <div><p class="eyebrow"><span class="eyebrow__dot"></span> CAMPUSCONNECT / ADMINISTRATION</p><h1>Good to see you,<br /><span>@User.Identity?.Name?.Split('@')[0].</span></h1><p>Review what needs attention and keep the campus community moving.</p></div>
-        <div class="dashboard-welcome__badge"><span>ADMIN</span><strong>All the work,<br />in one place.</strong><i aria-hidden="true">✳</i></div>
+        <div><p class="eyebrow"><span class="eyebrow__dot"></span> CAMPUSCONNECT / STAFF WORKSPACE</p><h1>Good to see you,<br /><span>@User.Identity?.Name?.Split('@')[0].</span></h1><p>Your dashboard shows the campus responsibilities assigned to your account.</p></div>
+        <div class="dashboard-welcome__badge"><span>STAFF</span><strong>Focused access,<br />one workspace.</strong><i aria-hidden="true">✳</i></div>
     </div>
     @if (Model.Errors.Count > 0) { <div class="notice notice--error" role="alert">Some dashboard information could not load: @string.Join(" ", Model.Errors)</div> }
-    <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>Needs your attention</h2></div><span>LIVE QUEUES</span></div>
-    <div class="dashboard-metrics">
-        <a class="dashboard-metric dashboard-metric--olive" asp-route="AdminVerificationsIndex"><span>Student verifications</span><strong>@Model.PendingVerifications.Count.ToString("00")</strong><small>Waiting for review <b>↗</b></small></a>
-        <a class="dashboard-metric dashboard-metric--clay" asp-route="AdminMarketplaceListingsIndex"><span>Marketplace offers</span><strong>@Model.PendingListings.Count.ToString("00")</strong><small>Waiting for approval <b>↗</b></small></a>
-        <a class="dashboard-metric dashboard-metric--paper" asp-route="AdminTutorReviewsIndex"><span>Tutor offers</span><strong>@Model.PendingTutors.Count.ToString("00")</strong><small>Waiting for approval <b>↗</b></small></a>
-        <article class="dashboard-metric dashboard-metric--paper"><span>Admin workspaces</span><strong>05</strong><small>People, listings, and community tools</small></article>
-    </div>
+    @if (queueCount > 0)
+    {
+        <div class="dashboard-section-heading"><div><p class="eyebrow">YOUR OVERVIEW</p><h2>Needs your attention</h2></div><span>LIVE QUEUES</span></div>
+        <div class="dashboard-metrics">
+            @if (Model.CanReviewVerifications) { <a class="dashboard-metric dashboard-metric--olive" asp-route="AdminVerificationsIndex"><span>Student verifications</span><strong>@verificationCount.ToString("00")</strong><small>Waiting for review <b>↗</b></small></a> }
+            @if (Model.CanReviewListings) { <a class="dashboard-metric dashboard-metric--clay" asp-route="AdminMarketplaceListingsIndex"><span>Marketplace offers</span><strong>@listingCount.ToString("00")</strong><small>Waiting for approval <b>↗</b></small></a><a class="dashboard-metric dashboard-metric--paper" asp-route="AdminTutorReviewsIndex"><span>Tutor offers</span><strong>@tutorCount.ToString("00")</strong><small>Waiting for approval <b>↗</b></small></a> }
+            <article class="dashboard-metric dashboard-metric--paper"><span>Assigned workspaces</span><strong>@(queueCount + (Model.CanReviewReports ? 1 : 0) + (Model.CanManageEvents ? 1 : 0) + (Model.CanManageAccess ? 1 : 0) + (Model.CanReviewServiceConversations ? 1 : 0))</strong><small>Based on your assigned access</small></article>
+        </div>
+    }
 
+    @if (queueCount > 0)
+    {
     <div class="dashboard-analytics">
         <article class="dashboard-chart-card dashboard-chart-card--donut">
             <div class="dashboard-chart-card__heading"><div><p class="eyebrow">LIVE SNAPSHOT</p><h2>Review queue mix</h2></div><span>NOW</span></div>
@@ -48,31 +53,33 @@
             <p class="dashboard-chart-note">Bars compare current queue sizes; they update as reviews are completed.</p>
         </article>
     </div>
+    }
 
     <div class="dashboard-section-heading dashboard-section-heading--spaced"><div><p class="eyebrow">WORKSPACES</p><h2>Pick up where you need to</h2></div><span>ADMIN TOOLS</span></div>
     <div class="dashboard-workspaces">
-        <a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminVerificationsIndex"><span class="dashboard-workspace__index">01 / PEOPLE</span><span class="dashboard-workspace__icon">↗</span><h3>Student<br />verification</h3><p>Check submissions and approve eligible students.</p><strong>Open review queue <span>↗</span></strong></a>
-        <a class="dashboard-workspace dashboard-workspace--market" asp-route="AdminMarketplaceListingsIndex"><span class="dashboard-workspace__index">02 / MARKETPLACE</span><span class="dashboard-workspace__icon">↗</span><h3>Listing<br />approval</h3><p>Review sale, borrowing, and rental offers before they go live.</p><strong>Review listings <span>↗</span></strong></a>
-        <a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminTutorReviewsIndex"><span class="dashboard-workspace__index">03 / PEER LEARNING</span><span class="dashboard-workspace__icon">↗</span><h3>Tutor offer<br />approval</h3><p>Review peer tutoring subjects, rates, and availability before listing.</p><strong>Review tutors <span>↗</span></strong></a>
-        <a class="dashboard-workspace dashboard-workspace--browse" asp-route="MarketplaceIndex"><span class="dashboard-workspace__index">04 / COMMUNITY</span><span class="dashboard-workspace__icon">↗</span><h3>Explore the<br />marketplace</h3><p>See what students have shared with the campus.</p><strong>Browse marketplace <span>↗</span></strong></a>
-        <a class="dashboard-workspace dashboard-workspace--browse" asp-route="ResourcesIndex"><span class="dashboard-workspace__index">05 / RESOURCE SHARE</span><span class="dashboard-workspace__icon">↗</span><h3>Borrow &amp; rent<br />resources</h3><p>Browse approved resources and see the student exchange space.</p><strong>Explore resources <span>↗</span></strong></a>
+        @if (Model.CanReviewVerifications) { <a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminVerificationsIndex"><span class="dashboard-workspace__index">PEOPLE</span><span class="dashboard-workspace__icon">↗</span><h3>Student<br />verification</h3><p>Check submissions and approve eligible students.</p><strong>Open review queue <span>↗</span></strong></a> }
+        @if (Model.CanReviewListings) { <a class="dashboard-workspace dashboard-workspace--market" asp-route="AdminMarketplaceListingsIndex"><span class="dashboard-workspace__index">MARKETPLACE</span><span class="dashboard-workspace__icon">↗</span><h3>Listing<br />approval</h3><p>Review student marketplace listings before they go live.</p><strong>Review listings <span>↗</span></strong></a><a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminTutorReviewsIndex"><span class="dashboard-workspace__index">PEER LEARNING</span><span class="dashboard-workspace__icon">↗</span><h3>Tutor offer<br />approval</h3><p>Review tutoring subjects, rates, and availability.</p><strong>Review tutors <span>↗</span></strong></a> }
+        @if (Model.CanReviewReports) { <a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminReportsIndex"><span class="dashboard-workspace__index">COMMUNITY</span><span class="dashboard-workspace__icon">↗</span><h3>Reported<br />posts</h3><p>Review reports and student appeals.</p><strong>Open reports <span>↗</span></strong></a> }
+        @if (Model.CanManageEvents) { <a class="dashboard-workspace dashboard-workspace--browse" asp-controller="CampusEvents" asp-action="Manage"><span class="dashboard-workspace__index">CAMPUS LIFE</span><span class="dashboard-workspace__icon">↗</span><h3>Official<br />events</h3><p>Create events and manage campus registrations.</p><strong>Manage events <span>↗</span></strong></a> }
+        @if (Model.CanManageAccess) { <a class="dashboard-workspace dashboard-workspace--market" asp-route="AdminUsersIndex"><span class="dashboard-workspace__index">ACCESS</span><span class="dashboard-workspace__icon">↗</span><h3>Staff<br />responsibilities</h3><p>Find a student and grant selected staff access.</p><strong>Manage access <span>↗</span></strong></a> }
+        @if (Model.CanReviewServiceConversations) { <a class="dashboard-workspace dashboard-workspace--review" asp-route="AdminServiceConversationsIndex"><span class="dashboard-workspace__index">SENSITIVE ACCESS</span><span class="dashboard-workspace__icon">↗</span><h3>Service<br />conversations</h3><p>Review exchange threads with a required reason and audit record.</p><strong>Open oversight <span>↗</span></strong></a> }
     </div>
 
-    <div class="dashboard-queue-preview">
+    @if (queueCount > 0) { <div class="dashboard-queue-preview">
         <div class="dashboard-queue-preview__heading"><div><p class="eyebrow">UP NEXT</p><h2>Review snapshot</h2></div><span>@openCount items</span></div>
         <div class="dashboard-queue-preview__columns">
-            <div><h3>Student verifications <a asp-route="AdminVerificationsIndex">View queue ↗</a></h3>
+            @if (Model.CanReviewVerifications) { <div><h3>Student verifications <a asp-route="AdminVerificationsIndex">View queue ↗</a></h3>
                 @if (Model.PendingVerifications.Count == 0) { <p class="dashboard-quiet">No student requests are waiting.</p> }
                 else { @foreach (var item in Model.PendingVerifications.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot"></span><div><strong>@(item.Email ?? item.UniversityEmail ?? "Student request")</strong><small>ID @item.StudentIdNumber · @item.SubmittedAt.ToLocalTime().ToString("MMM d")</small></div></div> } }
-            </div>
-            <div><h3>Marketplace offers <a asp-route="AdminMarketplaceListingsIndex">View queue ↗</a></h3>
+            </div> }
+            @if (Model.CanReviewListings) { <div><h3>Marketplace offers <a asp-route="AdminMarketplaceListingsIndex">View queue ↗</a></h3>
                 @if (Model.PendingListings.Count == 0) { <p class="dashboard-quiet">No listings are waiting.</p> }
                 else { @foreach (var item in Model.PendingListings.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot dashboard-queue-row__dot--clay"></span><div><strong>@item.Title</strong><small>@item.Category · @item.CreatedAt.ToLocalTime().ToString("MMM d")</small></div></div> } }
             </div>
             <div><h3>Tutor offers <a asp-route="AdminTutorReviewsIndex">View queue ↗</a></h3>
                 @if (Model.PendingTutors.Count == 0) { <p class="dashboard-quiet">No tutor offers are waiting.</p> }
                 else { @foreach (var item in Model.PendingTutors.Take(3)) { <div class="dashboard-queue-row"><span class="dashboard-queue-row__dot dashboard-queue-row__dot--clay"></span><div><strong>@item.TutorName · @item.Subject</strong><small>@item.Introduction</small></div></div> } }
-            </div>
+            </div> }
         </div>
-    </div>
+    </div> }
 </section>

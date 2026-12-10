@@ -47,6 +47,40 @@ public sealed class CollaborationsController(CollaborationApiClient apiClient) :
         return RedirectToAction(nameof(Details), new { id = result.Value!.Id });
     }
 
+    [HttpGet("{id:int}/edit")]
+    public async Task<IActionResult> Edit(int id, CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.GetAsync(token, id, cancellationToken);
+        if (!result.Succeeded || result.Value is null) return NotFound();
+        if (result.Value.CreatorUserId != CurrentUserId()) return Forbid();
+        var item = result.Value;
+        return View("Create", new CollaborationFormViewModel { Id = item.Id,
+            Kind = Enum.TryParse<CollaborationKind>(item.Kind, out var kind) ? kind : CollaborationKind.StudyGroup,
+            Title = item.Title, Topic = item.Topic, Description = item.Description,
+            RequiredSkills = item.RequiredSkills, Schedule = item.Schedule, MaximumMembers = item.MaximumMembers });
+    }
+
+    [HttpPost("{id:int}/edit")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, CollaborationFormViewModel model, CancellationToken cancellationToken)
+    {
+        model.Id = id;
+        if (!ModelState.IsValid) return View("Create", model);
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await apiClient.UpdateAsync(token, id, new(model.Kind, model.Title, model.Topic,
+            model.Description, model.RequiredSkills, model.Schedule, model.MaximumMembers), cancellationToken);
+        if (!result.Succeeded)
+        {
+            ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors));
+            return View("Create", model);
+        }
+        TempData["StatusMessage"] = "Your collaboration details have been updated.";
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpGet("{id:int}", Name = "CollaborationDetails")]
     public async Task<IActionResult> Details(
         int id, CollaborationApplicationFormViewModel? applicationForm, CancellationToken cancellationToken)

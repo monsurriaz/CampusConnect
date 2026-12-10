@@ -38,7 +38,7 @@
                     else if (request.Status == ResourceRequestStatus.Accepted)
                     {
                         <div class="resource-request-card__accepted"><p>Accepted. Use your private inbox to coordinate pickup and return.</p>
-                            <a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@request.RequesterUserId">Message student ↗</a>
+                            <a class="button button--outline" asp-controller="Messages" asp-action="New" asp-route-recipientUserId="@request.RequesterUserId" asp-route-contextType="resource" asp-route-contextId="@request.Id" asp-route-contextLabel="@request.Kind · @request.ListingTitle">Message student ↗</a>
                             <form asp-action="Complete" asp-route-id="@request.Id" method="post"><button class="button button--outline" type="submit">Mark as returned</button></form>
                         </div>
                     }

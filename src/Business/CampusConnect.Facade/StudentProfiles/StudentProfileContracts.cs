@@ -4,6 +4,7 @@ namespace CampusConnect.Facade.StudentProfiles;
 
 public sealed record StudentProfileItem(
     string UserId,
+    string? Username,
     string FirstName,
     string LastName,
     string? Department,
@@ -24,6 +25,7 @@ public sealed record StudentProfileItem(
 public sealed record SaveStudentProfileInput(
     string FirstName,
     string LastName,
+    string? Username,
     string? Department,
     string? Program,
     string? AcademicBatch,
@@ -48,6 +50,7 @@ public interface IStudentProfileService
 {
     Task<StudentProfileItem?> GetByUserIdAsync(string userId, CancellationToken cancellationToken = default);
     Task<StudentProfileItem?> GetPublicByUserIdAsync(string userId, CancellationToken cancellationToken = default);
+    Task<bool> IsUsernameAvailableAsync(string userId, string? username, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<StudentProfileItem>> SearchTutorsAsync(string? search, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<StudentProfileItem>> GetPendingTutorsAsync(CancellationToken cancellationToken = default);
     Task<TutorReviewOperationResult> ReviewTutorOfferAsync(string userId, string reviewerUserId, bool approve, string? reviewNotes, CancellationToken cancellationToken = default);

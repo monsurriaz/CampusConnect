@@ -12,6 +12,11 @@ public sealed class StudentProfileEditViewModel : IValidatableObject
     [Display(Name = "Last name")]
     public string LastName { get; set; } = string.Empty;
 
+    [RegularExpression("^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$", ErrorMessage = "Use 3–30 letters, numbers, dots, dashes, or underscores; start with a letter or number.")]
+    [StringLength(30, MinimumLength = 3)]
+    [Display(Name = "Public username")]
+    public string? Username { get; set; }
+
     [StringLength(150)]
     public string? Department { get; set; }
 
@@ -62,6 +67,7 @@ public sealed class StudentProfileEditViewModel : IValidatableObject
 
 public sealed record StudentProfileApiItem(
     string UserId,
+    string? Username,
     string FirstName,
     string LastName,
     string? Department,
@@ -84,6 +90,7 @@ public sealed record StudentProfileLookupApiResponse(bool Exists, StudentProfile
 public sealed record StudentProfileApiInput(
     string FirstName,
     string LastName,
+    string? Username,
     string? Department,
     string? Program,
     string? AcademicBatch,

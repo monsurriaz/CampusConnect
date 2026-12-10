@@ -42,7 +42,7 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
         if (!ModelState.IsValid) return View(model);
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         var starts = ToOffset(model.StartsAt); var ends = ToOffset(model.EndsAt);
-        var result = await api.CreateAsync(token, new(model.Kind, model.Title, model.Body, model.Location, starts, ends), ct);
+        var result = await api.CreateAsync(token, new(model.Kind, model.Title, model.Body, model.Location, starts, ends, Visibility: model.Visibility), ct);
         if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
         TempData["StatusMessage"] = "Your post is live in the campus feed.";
         return RedirectToAction(nameof(Details), new { id = result.Value!.Id });
@@ -76,6 +76,27 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         var result = await api.ResolveAsync(token, id, ct);
         TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded ? "Your post is marked resolved." : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("{id:int}/report")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Report(int id, string reason, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await api.ReportAsync(token, id, new(reason), ct);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? "Thank you. The report was sent to campus administrators." : string.Join(" ", result.Errors);
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    [HttpPost("{id:int}/appeal"), ValidateAntiForgeryToken]
+    public async Task<IActionResult> Appeal(int id, string reason, CancellationToken ct)
+    {
+        var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
+        var result = await api.AppealAsync(token, id, new(reason), ct);
+        TempData[result.Succeeded ? "StatusMessage" : "ErrorMessage"] = result.Succeeded
+            ? "Your appeal was sent for moderator review." : string.Join(" ", result.Errors);
         return RedirectToAction(nameof(Details), new { id });
     }
 

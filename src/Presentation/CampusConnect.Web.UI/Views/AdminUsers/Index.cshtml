@@ -1,0 +1,101 @@
+@model CampusConnect.Web.UI.Models.Administration.AdminUserListViewModel
+@using CampusConnect.Framework.Constants
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Staff access";
+    ViewData["PageClass"] = "admin-users-page";
+    var isRootAdministrator = User.IsInRole(ApplicationRoles.Administrator);
+    var isSearching = ViewData["IsSearching"] as bool? == true;
+    var responsibilities = new[]
+    {
+        (ApplicationPermissions.StudentVerificationReview, "Student verification", "Review student identity and verification submissions.", "PEOPLE"),
+        (ApplicationPermissions.ListingModerate, "Marketplace & tutor listings", "Approve sale, borrow/rent, and tutor offers.", "LISTING SAFETY"),
+        (ApplicationPermissions.CampusEventManage, "Official campus events", "Create, publish, edit, and maintain official events.", "CAMPUS LIFE"),
+        (ApplicationPermissions.CommunityReportManage, "Reported posts", "Review student reports, moderation decisions, and appeals.", "COMMUNITY"),
+        (ApplicationPermissions.StaffAccessManage, "Assign staff responsibilities", "Find students and grant permitted staff duties.", "ACCESS"),
+        (ApplicationPermissions.ServiceConversationReadAll, "Review service conversations", "Read exchange discussions with a required reason and audit record.", "SENSITIVE ACCESS")
+    };
+}
+<section class="admin-access-wrap">
+    <header class="admin-access-hero"><div><p class="eyebrow"><span class="eyebrow__dot"></span> STAFF WORKSPACE</p><h1>Access, by responsibility.</h1><p>Review assigned staff, find a student, and edit responsibilities in a focused panel.</p></div><span class="admin-access-hero__mark" aria-hidden="true">A</span></header>
+    @if (TempData["StatusMessage"] is string message) { <div class="notice notice--success" role="status">@message</div> }
+    @if (TempData["ErrorMessage"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
+    @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+
+    <form method="get" class="admin-access-search"><label for="admin-user-search">Find a student account</label><p>Search by university email, student ID, username, or account ID.</p><div><input id="admin-user-search" type="search" name="search" value="@Model.Search" autocomplete="off" placeholder="Email, student ID, username, or account ID" /><button class="button button--dark" type="submit">Find student ↗</button>@if (!string.IsNullOrWhiteSpace(Model.Search)) { <a class="button button--outline" asp-action="Index">Clear</a> }</div></form>
+
+    @if (!isSearching)
+    {
+        <div class="admin-access-results"><div><p class="eyebrow">ASSIGNED STAFF</p><h2>Students with responsibilities</h2></div><span>@Model.Users.Count assigned</span></div>
+        @if (Model.Users.Count == 0) { <div class="admin-access-empty"><span>00</span><div><h2>No student responsibilities assigned yet.</h2><p>Search for a student above to grant their first responsibility.</p></div></div> }
+    }
+    else if (Model.Users.Count == 0 && Model.ErrorMessage is null)
+    {
+        <div class="admin-access-empty"><span>!</span><div><h2>No matching account found.</h2><p>Check the email, student ID, username, or account ID and try again.</p></div></div>
+    }
+    else
+    {
+        <div class="admin-access-results"><div><p class="eyebrow">SEARCH RESULTS</p><h2>Choose the account to update</h2></div><span>@Model.Users.Count result@(Model.Users.Count == 1 ? "" : "s")</span></div>
+    }
+
+    @if (Model.Users.Count > 0)
+    {
+        <div class="admin-assigned-list">
+        @foreach (var user in Model.Users)
+        {
+            var dialogId = "responsibilities-" + user.UserId.Replace("-", "");
+            <article class="admin-assigned-card">
+                <span class="admin-access-card__avatar">@(string.IsNullOrWhiteSpace(user.DisplayName) ? "S" : user.DisplayName[..1].ToUpperInvariant())</span>
+                <div class="admin-assigned-card__identity"><p class="eyebrow">@(user.IsPlatformAdministrator ? "PLATFORM ADMINISTRATOR" : "STUDENT ACCOUNT")</p><h3>@user.DisplayName</h3><span>@user.Email</span><small>@(user.Username is null ? "Username not set" : "@" + user.Username) · @(user.StudentIdNumber ?? "Student ID not provided")</small></div>
+                <div class="admin-assigned-card__summary"><strong>@user.Responsibilities.Count</strong><span>responsibilit@(user.Responsibilities.Count == 1 ? "y" : "ies")</span><small>@(user.IsVerified ? "Verified student" : "Not verified")</small></div>
+                @if (!user.IsPlatformAdministrator)
+                { <button class="button button--outline" type="button" data-open-responsibilities="@dialogId">@(user.Responsibilities.Count == 0 ? "Assign access" : "Edit access")</button> }
+                else if (isRootAdministrator)
+                { <button class="button button--outline" type="button" data-open-responsibilities="@dialogId">Administrator options</button> }
+
+                <dialog class="admin-responsibility-dialog" id="@dialogId" aria-labelledby="@dialogId-title">
+                    <div class="admin-responsibility-dialog__panel">
+                        <header><div><p class="eyebrow">ACCOUNT ACCESS</p><h2 id="@dialogId-title">@user.DisplayName</h2><p>@user.Email</p></div><button type="button" class="admin-responsibility-dialog__close" data-close-responsibilities aria-label="Close">×</button></header>
+                        @if (!user.IsPlatformAdministrator)
+                        {
+                            <form asp-action="Responsibilities" asp-route-id="@user.UserId" method="post" class="admin-responsibility-form"><input type="hidden" name="search" value="@Model.Search"/>
+                                <div class="admin-responsibility-list">
+                                @foreach (var item in responsibilities)
+                                {
+                                    var isSensitive = item.Item1 is ApplicationPermissions.StaffAccessManage or ApplicationPermissions.ServiceConversationReadAll;
+                                    var isAssigned = user.Responsibilities.Contains(item.Item1);
+                                    var locked = isSensitive && !isRootAdministrator;
+                                    <label class="admin-responsibility @(isAssigned ? "is-selected" : "") @(locked ? "is-locked" : "")">
+                                        @if (locked) { <input type="checkbox" checked="@isAssigned" disabled aria-label="@item.Item2"/> }
+                                        else { <input type="checkbox" name="permissions" value="@item.Item1" checked="@isAssigned"/> }
+                                        <span class="admin-responsibility__copy"><small>@item.Item4</small><strong>@item.Item2</strong><span>@item.Item3</span>@if (locked) { <em>Administrator only</em> }</span><span class="admin-responsibility__check" aria-hidden="true">✓</span>
+                                    </label>
+                                }
+                                </div>
+                                <footer><p>Students keep their student portal. Staff pages show only these assigned tools. Every service conversation view requires a reason and is audited.</p><button class="button button--dark" type="submit">Save responsibilities ↗</button></footer>
+                            </form>
+                            @if (isRootAdministrator)
+                            {
+                                <details class="admin-access-account-actions"><summary>Account controls</summary><form asp-action="Suspension" asp-route-id="@user.UserId" method="post"><input type="hidden" name="value" value="@(!user.IsSuspended ? "true" : "false")"/><button class="button @(user.IsSuspended ? "button--dark" : "button--reject")" type="submit">@(user.IsSuspended ? "Reactivate account" : "Suspend account")</button></form></details>
+                            }
+                        }
+                        else if (isRootAdministrator)
+                        {
+                            <div class="admin-access-root"><strong>Full platform control</strong><p>This account can use all platform responsibilities. Another administrator must remain active before this access can be removed.</p><form asp-action="AdminRole" asp-route-id="@user.UserId" method="post"><input type="hidden" name="value" value="false"/><input type="hidden" name="search" value="@Model.Search"/><button class="button button--outline" type="submit">Remove administrator access</button></form></div>
+                        }
+                    </div>
+                </dialog>
+            </article>
+        }
+        </div>
+    }
+    <p class="community-safety-note">Fraud-case tickets are planned for a later release.</p>
+</section>
+@section Scripts {
+<script>
+(() => {
+  document.querySelectorAll('[data-open-responsibilities]').forEach(button => button.addEventListener('click', () => document.getElementById(button.dataset.openResponsibilities)?.showModal()));
+  document.querySelectorAll('[data-close-responsibilities]').forEach(button => button.addEventListener('click', () => button.closest('dialog')?.close()));
+})();
+</script>
+}

@@ -17,6 +17,8 @@ public sealed class MarketplacePurchaseConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.PaymentMethod).HasConversion<string>().HasMaxLength(30);
         builder.Property(x => x.TransactionId).IsRequired().HasMaxLength(120);
         builder.Property(x => x.Note).HasMaxLength(1000);
+        builder.Property(x => x.Quantity).HasDefaultValue(1);
+        builder.ToTable("MarketplacePurchases", table => table.HasCheckConstraint("CK_MarketplacePurchases_Quantity", "[Quantity] > 0"));
         builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
         builder.HasIndex(x => new { x.BuyerUserId, x.Status });
         builder.HasIndex(x => new { x.SellerUserId, x.Status });

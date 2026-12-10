@@ -5,6 +5,8 @@ namespace CampusConnect.Web.UI.Models.Collaborations;
 
 public sealed class CollaborationFormViewModel
 {
+    public int? Id { get; set; }
+
     [EnumDataType(typeof(CollaborationKind))]
     [Display(Name = "Opportunity type")]
     public CollaborationKind Kind { get; set; }

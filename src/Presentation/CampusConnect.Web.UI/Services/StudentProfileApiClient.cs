@@ -13,11 +13,11 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
         SendAsync<StudentProfileLookupApiResponse>(HttpMethod.Get, "api/profiles/me", token, null, cancellationToken);
 
     public Task<ApiResult<StudentProfileLookupApiResponse>> GetPublicAsync(
-        string token, string userId, CancellationToken cancellationToken = default) =>
+        string? token, string userId, CancellationToken cancellationToken = default) =>
         SendAsync<StudentProfileLookupApiResponse>(HttpMethod.Get, $"api/profiles/{Uri.EscapeDataString(userId)}", token, null, cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<TutorOfferApiItem>>> SearchTutorsAsync(
-        string token, string? search, CancellationToken cancellationToken = default)
+        string? token, string? search, CancellationToken cancellationToken = default)
     {
         var path = "api/tutor-offers" + (string.IsNullOrWhiteSpace(search)
             ? string.Empty
@@ -78,11 +78,11 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
         SendAsync<TutorSessionApiItem>(HttpMethod.Post, $"api/tutoring-requests/{id}/complete", token, new { }, cancellationToken);
 
     private async Task<ApiResult<T>> SendAsync<T>(
-        HttpMethod method, string path, string token, object? body, CancellationToken cancellationToken)
+        HttpMethod method, string path, string? token, object? body, CancellationToken cancellationToken)
         where T : class
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (!string.IsNullOrWhiteSpace(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (body is not null) request.Content = JsonContent.Create(body);
         try
         {

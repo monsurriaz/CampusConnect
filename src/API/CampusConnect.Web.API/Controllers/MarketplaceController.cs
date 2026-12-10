@@ -13,7 +13,7 @@ namespace CampusConnect.Web.API.Controllers;
 [Authorize]
 public sealed class MarketplaceController(IMarketplaceService marketplace) : ControllerBase
 {
-    [Authorize(Policy = ApplicationPermissions.ListingCreate)]
+    [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<MarketplaceListingResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<MarketplaceListingResponse>>> Browse(
@@ -45,14 +45,13 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
         return Ok(listings.Select(ToResponse).ToArray());
     }
 
-    [Authorize(Policy = ApplicationPermissions.ListingCreate)]
+    [AllowAnonymous]
     [HttpGet("{listingId:int}")]
     public async Task<ActionResult<MarketplaceListingResponse>> Get(
         int listingId,
         CancellationToken cancellationToken)
     {
-        var userId = GetUserId();
-        if (userId is null) return Unauthorized();
+        var userId = GetUserId() ?? string.Empty;
         var listing = await marketplace.GetByIdAsync(listingId, userId, cancellationToken);
         return listing is null ? NotFound() : Ok(ToResponse(listing));
     }
@@ -135,13 +134,13 @@ public sealed class MarketplaceController(IMarketplaceService marketplace) : Con
 
     private static MarketplaceListingInput ToInput(MarketplaceListingRequest request) =>
         new(request.Title, request.Description, request.Kind, request.ServiceCategory, request.Category, request.Condition, request.Price,
-            request.Mode, request.DailyRentalRate, request.ImageUrl);
+            request.Mode, request.DailyRentalRate, request.ImageUrl, request.TrackInventory, request.InventoryQuantity);
 
     private static MarketplaceListingResponse ToResponse(MarketplaceListingItem item) =>
         new(item.Id, item.SellerUserId, item.SellerEmail, item.Title, item.Description, item.Kind, item.ServiceCategory,
             item.Category, item.Condition, item.Price, item.Mode, item.DailyRentalRate,
             item.ImageUrl, item.Status, item.CreatedAt,
-            item.ReviewNotes, item.ReviewedAt);
+            item.ReviewNotes, item.ReviewedAt, item.TrackInventory, item.InventoryQuantity);
 
     private ActionResult ProblemResult(MarketplaceOperationResult result)
     {

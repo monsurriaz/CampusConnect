@@ -16,18 +16,27 @@ public sealed class StudentProfileService(ApplicationDbContext dbContext) : IStu
         return profile is null ? null : ToItem(profile);
     }
 
+    public Task<bool> IsUsernameAvailableAsync(string userId, string? username, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(username)) return Task.FromResult(true);
+        var normalized = username.Trim().ToUpperInvariant();
+        return dbContext.StudentProfiles.AsNoTracking().AllAsync(
+            item => item.UserId == userId || item.NormalizedUsername != normalized, cancellationToken);
+    }
+
     public async Task<StudentProfileItem?> GetPublicByUserIdAsync(
         string userId,
         CancellationToken cancellationToken = default)
     {
+        var normalized = userId.Trim().ToUpperInvariant();
         var profile = await dbContext.StudentProfiles.AsNoTracking()
-            .SingleOrDefaultAsync(item => item.UserId == userId, cancellationToken);
+            .SingleOrDefaultAsync(item => item.UserId == userId || item.NormalizedUsername == normalized, cancellationToken);
         if (profile is null) return null;
         if (!profile.OffersTutoring) return ToItem(profile);
 
         var isVerified = profile.TutorOfferStatus == TutorOfferStatus.Approved
             && await dbContext.StudentVerifications.AnyAsync(verification =>
-                verification.UserId == userId
+                verification.UserId == profile.UserId
                 && verification.Status == StudentVerificationStatus.Approved,
                 cancellationToken);
         var item = ToItem(profile);
@@ -123,6 +132,7 @@ public sealed class StudentProfileService(ApplicationDbContext dbContext) : IStu
 
         profile.FirstName = input.FirstName.Trim();
         profile.LastName = input.LastName.Trim();
+        profile.NormalizedUsername = Clean(input.Username)?.ToUpperInvariant();
         profile.Department = Clean(input.Department);
         profile.Program = Clean(input.Program);
         profile.AcademicBatch = Clean(input.AcademicBatch);
@@ -139,6 +149,7 @@ public sealed class StudentProfileService(ApplicationDbContext dbContext) : IStu
 
     private static StudentProfileItem ToItem(StudentProfile profile) => new(
         profile.UserId,
+        profile.NormalizedUsername?.ToLowerInvariant(),
         profile.FirstName,
         profile.LastName,
         profile.Department,

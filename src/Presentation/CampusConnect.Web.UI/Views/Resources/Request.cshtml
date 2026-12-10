@@ -11,7 +11,7 @@
 <section class="marketplace-form-wrap">
     <a class="marketplace-back-link" asp-action="Details" asp-route-id="@offer.Id">← Back to @offer.Title</a>
     <p class="eyebrow"><span class="eyebrow__dot"></span> REQUEST A RESOURCE</p>
-    <h1>Choose your<br />dates and option.</h1>
+    <h1>@(canBorrow && canRent ? "Choose your dates and option." : canRent ? "Choose rental dates." : "Choose borrow dates.")</h1>
     <div class="resource-request-offer"><strong>@offer.Title</strong><span>@(offer.Mode == MarketplaceListingMode.Borrow ? "Free to borrow" : $"৳{offer.DailyRentalRate:N2} / day")</span></div>
     <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
     <form asp-action="RequestResource" asp-route-id="@offer.Id" method="post" class="marketplace-form" id="resource-request-form" data-daily-rate="@offer.DailyRentalRate">
@@ -27,8 +27,8 @@
             <p class="resource-mode-note">Request type: @onlyKind</p>
         }
         <div class="marketplace-form__row">
-            <div class="form-field"><label asp-for="Form.StartDate"></label><input asp-for="Form.StartDate" type="date" /><span asp-validation-for="Form.StartDate" class="field-error"></span></div>
-            <div class="form-field"><label asp-for="Form.EndDate"></label><input asp-for="Form.EndDate" type="date" /><span asp-validation-for="Form.EndDate" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="Form.StartDate">@(canBorrow && !canRent ? "Borrow from" : "Start date")</label><input asp-for="Form.StartDate" type="date" /><span asp-validation-for="Form.StartDate" class="field-error"></span></div>
+            <div class="form-field"><label asp-for="Form.EndDate">@(canBorrow && !canRent ? "Return by" : "End date")</label><input asp-for="Form.EndDate" type="date" /><span asp-validation-for="Form.EndDate" class="field-error"></span></div>
         </div>
         @if (canRent)
         {
@@ -40,7 +40,7 @@
         }
         <div class="form-field"><label asp-for="Form.Message"></label><textarea asp-for="Form.Message" rows="3" maxlength="500" placeholder="Tell the owner when you need it or ask a question."></textarea><span asp-validation-for="Form.Message" class="field-error"></span></div>
         <p class="resource-quote" id="resource-quote" data-rate="@offer.DailyRentalRate">Rental total: <strong>select dates</strong> <small>(calendar days, including start and return dates)</small></p>
-        <div class="marketplace-form__actions"><button class="button button--dark" type="submit">Send request to owner ↗</button><a class="marketplace-text-link" asp-action="Details" asp-route-id="@offer.Id">Cancel</a></div>
+        <div class="marketplace-form__actions"><button class="button button--dark" type="submit" id="resource-submit">@(canBorrow && canRent ? "Send request to owner ↗" : canRent ? "Request to rent ↗" : "Request to borrow ↗")</button><a class="marketplace-text-link" asp-action="Details" asp-route-id="@offer.Id">Cancel</a></div>
     </form>
 </section>
 @section Scripts {
@@ -54,10 +54,12 @@
             const transactionInput = document.getElementById('Form_PaymentTransactionId');
             const form = document.getElementById('resource-request-form');
             const quote = document.getElementById('resource-quote');
+            const submit = document.getElementById('resource-submit');
             const start = document.getElementById('Form_StartDate');
             const end = document.getElementById('Form_EndDate');
             const isRent = () => kind ? kind.value === 'Rent' : @((!canBorrow && canRent).ToString().ToLowerInvariant());
             const update = () => {
+                if (submit && kind) submit.textContent = kind.value === 'Rent' ? 'Request to rent ↗' : 'Request to borrow ↗';
                 if (payment) payment.hidden = !isRent();
                 const isMfs = isRent() && method && method.value && method.value !== 'Cash';
                 if (transaction) transaction.hidden = !isMfs;

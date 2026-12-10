@@ -8,7 +8,7 @@
     <a class="marketplace-back-link" asp-action="Mine">← Back to your profile</a>
     <p class="eyebrow"><span class="eyebrow__dot"></span> STUDENT PROFILE</p>
     <h1>Make it<br /><span>yours.</span></h1>
-    <p class="profile-edit-intro">Share the details that help other students know who you are. Only signed-in CampusConnect users can view this profile.</p>
+    <p class="profile-edit-intro">Share the details that help other students know who you are. Your public profile can be opened by username without signing in.</p>
     @if (ViewData["ServiceError"] is string serviceError) { <div class="notice notice--error" role="alert">@serviceError</div> }
     <form asp-action="Edit" method="post" enctype="multipart/form-data" class="profile-edit-form">
         <div asp-validation-summary="All" class="validation-summary" role="alert"></div>
@@ -16,6 +16,7 @@
             <div class="form-field"><label asp-for="FirstName"></label><input asp-for="FirstName" autocomplete="given-name" /><span asp-validation-for="FirstName" class="field-error"></span></div>
             <div class="form-field"><label asp-for="LastName"></label><input asp-for="LastName" autocomplete="family-name" /><span asp-validation-for="LastName" class="field-error"></span></div>
         </div>
+        <div class="form-field"><label asp-for="Username"></label><div class="profile-username-input"><span>/profiles/</span><input asp-for="Username" autocomplete="username" placeholder="your.name" /></div><small>Optional · 3–30 letters, numbers, dots, dashes, or underscores. Leave blank to remove your username address.</small><span asp-validation-for="Username" class="field-error"></span></div>
         <div class="profile-edit-form__names">
             <div class="form-field"><label asp-for="Department"></label><input asp-for="Department" placeholder="e.g. Computer Science" /><span asp-validation-for="Department" class="field-error"></span></div>
             <div class="form-field"><label asp-for="Program"></label><input asp-for="Program" placeholder="e.g. BSc in Computer Science" /><span asp-validation-for="Program" class="field-error"></span></div>

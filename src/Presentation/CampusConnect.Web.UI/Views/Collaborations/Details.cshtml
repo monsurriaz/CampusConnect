@@ -10,7 +10,7 @@
     @if (ViewData["StatusMessage"] is string success) { <div class="notice notice--success" role="status">@success</div> }
     @if (ViewData["ErrorMessage"] is string actionError) { <div class="notice notice--error" role="alert">@actionError</div> }
     <article class="collaboration-detail">
-        <div class="collaboration-detail__eyebrow"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span></div>
+        <div class="collaboration-detail__eyebrow"><span class="collaboration-kind">@(item.Kind == "StudyGroup" ? "STUDY GROUP" : "PROJECT TEAM")</span><span class="collaboration-status collaboration-status--@item.Status.ToLowerInvariant()">@item.Status</span>@if (Model.IsCreator) { <a class="button button--outline collaboration-edit-button" asp-action="Edit" asp-route-id="@item.Id">Edit group details ↗</a> }</div>
         <p class="collaboration-card__topic">@item.Topic</p><h1>@item.Title</h1><p class="collaboration-detail__description">@item.Description</p>
         <div class="collaboration-detail__facts"><div><span>CREATED BY</span><strong>@item.CreatorName</strong></div><div><span>MEMBERS</span><strong>@item.MemberCount of @item.MaximumMembers</strong></div><div><span>TYPE</span><strong>@(item.Kind == "StudyGroup" ? "Study group" : "Project team")</strong></div></div>
         @if (!string.IsNullOrWhiteSpace(item.RequiredSkills)) { <div class="collaboration-detail__note"><span>SKILLS AND EXPERIENCE</span><p>@item.RequiredSkills</p></div> }

@@ -32,6 +32,12 @@
 
   const applyCollapsed = (collapsed) => {
     shell.dataset.sidebarCollapsed = String(collapsed);
+    if (collapsed) {
+      document.querySelectorAll("[data-sidebar-group]").forEach((group) => {
+        group.open = false;
+        writePreference(`campusconnect.sidebar-group.${group.dataset.sidebarGroup}`, "false");
+      });
+    }
     document.querySelectorAll("[data-sidebar-collapse]").forEach((button) => {
       const label = collapsed ? "Expand sidebar" : "Collapse sidebar";
       button.setAttribute("aria-label", label);

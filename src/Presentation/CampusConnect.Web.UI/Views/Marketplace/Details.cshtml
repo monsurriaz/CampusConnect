@@ -17,7 +17,7 @@
         else
         { <div class="marketplace-detail-art" aria-hidden="true"><span>@Model.Category</span><small>CAMPUS EXCHANGE</small></div> }
         <article class="marketplace-detail-card">
-            <div class="marketplace-card__meta"><span>@(Model.Kind == MarketplaceListingKind.Service ? Model.ServiceCategory?.ToString() : Model.Category.ToString())</span>@if (Model.Kind == MarketplaceListingKind.Product) { <span>@Model.Condition</span> }<span class="marketplace-status marketplace-status--@Model.Status.ToString().ToLowerInvariant()">@Model.Status</span></div>
+            <div class="marketplace-card__meta"><span>@(Model.Kind == MarketplaceListingKind.Service ? Model.ServiceCategory?.ToString() : Model.Category.ToString())</span>@if (Model.Kind == MarketplaceListingKind.Product) { <span>@Model.Condition</span> }<span class="marketplace-status marketplace-status--@Model.Status.ToString().ToLowerInvariant()">@(Model.TrackInventory && Model.InventoryQuantity == 0 ? "Sold out" : Model.Status.ToString())</span></div>
             <h1>@Model.Title</h1>
             <strong class="marketplace-detail-price">@(Model.Price == 0 ? "Free" : $"৳{Model.Price:N0}")</strong>
             <p class="marketplace-detail-description">@Model.Description</p>
@@ -42,7 +42,7 @@
             }
             else
             {
-                @if (Model.Status == MarketplaceListingStatus.Available && User.IsInRole("Student"))
+                @if (Model.Status == MarketplaceListingStatus.Available && !(Model.TrackInventory && Model.InventoryQuantity == 0) && User.IsInRole("Student"))
                 { <a class="button button--dark marketplace-contact" asp-action="Purchase" asp-route-id="@Model.Id">@(Model.Kind == MarketplaceListingKind.Service ? "Request this service" : "Request purchase") <span aria-hidden="true">↗</span></a> }
             }
             <p class="marketplace-safety-note">CampusConnect does not process or verify payments. Only enter a transaction reference after paying through a method agreed with the seller. Never share your PIN or password.</p>

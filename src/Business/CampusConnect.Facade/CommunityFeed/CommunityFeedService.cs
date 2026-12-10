@@ -8,9 +8,19 @@ namespace CampusConnect.Facade.CommunityFeed;
 
 public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificationService notifications) : ICommunityFeedService
 {
-    public Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CommunityFeedSortMode sort, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CommunityPostItem>> BrowseAsync(CommunityPostKind? kind, CommunityFeedSortMode sort, string? viewerUserId = null, CancellationToken ct = default)
     {
-        var query = db.CommunityPosts.AsNoTracking().Where(x => x.Status != CommunityPostStatus.Closed);
+        var isVerified = viewerUserId is not null && await IsVerifiedAsync(viewerUserId, ct);
+        var connectedAuthorIds = viewerUserId is null
+            ? Array.Empty<string>()
+            : await db.StudentConnectionRequests.AsNoTracking().Where(x => x.Status == StudentConnectionStatus.Accepted
+                    && (x.RequesterUserId == viewerUserId || x.RecipientUserId == viewerUserId))
+                .Select(x => x.RequesterUserId == viewerUserId ? x.RecipientUserId : x.RequesterUserId).ToArrayAsync(ct);
+        var query = db.CommunityPosts.AsNoTracking().Where(x => x.Status != CommunityPostStatus.Closed && x.Status != CommunityPostStatus.Hidden
+            && (x.Visibility == CommunityPostVisibility.Public
+                || viewerUserId != null && (x.AuthorUserId == viewerUserId
+                    || isVerified && x.Visibility == CommunityPostVisibility.VerifiedStudents
+                    || isVerified && x.Visibility == CommunityPostVisibility.Connections && connectedAuthorIds.Contains(x.AuthorUserId))));
         if (kind.HasValue) query = query.Where(x => x.Kind == kind.Value);
         query = sort switch
         {
@@ -21,14 +31,17 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
                 .ThenByDescending(x => x.CreatedAt),
             _ => query.OrderByDescending(x => x.CreatedAt)
         };
-        return Project(query, ct);
+        return await Project(query, ct);
     }
 
     public Task<IReadOnlyList<CommunityPostItem>> GetMineAsync(string userId, CancellationToken ct = default) =>
         Project(db.CommunityPosts.AsNoTracking().Where(x => x.AuthorUserId == userId).OrderByDescending(x => x.CreatedAt), ct);
 
-    public async Task<CommunityPostDetails?> GetAsync(int id, CancellationToken ct = default)
+    public async Task<CommunityPostDetails?> GetAsync(int id, string? viewerId, CancellationToken ct = default)
     {
+        var entity = await db.CommunityPosts.AsNoTracking().SingleOrDefaultAsync(x => x.CommunityPostId == id, ct);
+        if (entity is null || entity.Status == CommunityPostStatus.Hidden && entity.AuthorUserId != viewerId
+            || !await CanViewAsync(entity, viewerId, ct)) return null;
         var post = await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == id), ct);
         if (post.Count == 0) return null;
         var replies = await (from reply in db.CommunityPostReplies.AsNoTracking()
@@ -45,7 +58,7 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
     {
         if (!await IsVerifiedAsync(userId, ct)) return new(null, "Approved student verification is required to post in the campus feed.", Forbidden: true);
         if (!await db.StudentProfiles.AnyAsync(x => x.UserId == userId, ct)) return new(null, "Complete your student profile before posting.");
-        if (!Enum.IsDefined(input.Kind)) return new(null, "Choose a valid post type.");
+        if (!Enum.IsDefined(input.Kind) || !Enum.IsDefined(input.Visibility)) return new(null, "Choose a valid post type and visibility.");
         var title = input.Title?.Trim(); var body = input.Body?.Trim();
         if (string.IsNullOrWhiteSpace(title) || title.Length is < 4 or > 120) return new(null, "Title must be between 4 and 120 characters.");
         if (string.IsNullOrWhiteSpace(body) || body.Length is < 10 or > 4000) return new(null, "Post text must be between 10 and 4,000 characters.");
@@ -55,11 +68,32 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
             if (input.StartsAt is null) return new(null, "Add a date and time for this event or opportunity.");
             if (input.EndsAt is not null && input.EndsAt <= input.StartsAt) return new(null, "The end time must be after the start time.");
         }
+        if (input.ImageUrl?.Length > 500 || input.ImageUrl is not null
+            && !input.ImageUrl.StartsWith("/uploads/lost-and-found/", StringComparison.Ordinal))
+            return new(null, "Choose a valid image.");
         var post = new CommunityPost { AuthorUserId = userId, Kind = input.Kind, Title = title, Body = body,
             Location = Clean(input.Location), StartsAt = input.StartsAt?.ToUniversalTime().UtcDateTime,
-            EndsAt = input.EndsAt?.ToUniversalTime().UtcDateTime, Status = CommunityPostStatus.Open };
+            EndsAt = input.EndsAt?.ToUniversalTime().UtcDateTime, ImageUrl = input.ImageUrl, Status = CommunityPostStatus.Open, Visibility = input.Visibility };
         db.CommunityPosts.Add(post);
         await db.SaveChangesAsync(ct);
+        if (post.Kind == CommunityPostKind.SOS)
+        {
+            var verifiedStudentIds = db.StudentVerifications.AsNoTracking()
+                .Where(x => x.Status == StudentVerificationStatus.Approved && x.UserId != userId)
+                .Select(x => x.UserId).Distinct();
+            var studentIds = post.Visibility == CommunityPostVisibility.Connections
+                ? await (from connection in db.StudentConnectionRequests.AsNoTracking()
+                    where connection.Status == StudentConnectionStatus.Accepted
+                        && (connection.RequesterUserId == userId || connection.RecipientUserId == userId)
+                    let peerId = connection.RequesterUserId == userId ? connection.RecipientUserId : connection.RequesterUserId
+                    where verifiedStudentIds.Contains(peerId)
+                    select peerId).Distinct().ToListAsync(ct)
+                : await verifiedStudentIds.ToListAsync(ct);
+            foreach (var studentId in studentIds)
+                notifications.Add(studentId, UserNotificationType.CommunitySOS, "Campus SOS alert",
+                    $"{post.Title}: {body}", $"/community/{post.CommunityPostId}");
+            await db.SaveChangesAsync(ct);
+        }
         return new((await Project(db.CommunityPosts.AsNoTracking().Where(x => x.CommunityPostId == post.CommunityPostId), ct)).Single(), null);
     }
 
@@ -67,7 +101,8 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
     {
         if (!await IsVerifiedAsync(userId, ct)) return new(null, "Approved student verification is required to reply.", Forbidden: true);
         var post = await db.CommunityPosts.SingleOrDefaultAsync(x => x.CommunityPostId == id, ct);
-        if (post is null || post.Status == CommunityPostStatus.Closed) return new(null, "This post is no longer open for replies.", NotFound: true);
+        if (post is null || post.Status is CommunityPostStatus.Closed or CommunityPostStatus.Hidden) return new(null, "This post is no longer open for replies.", NotFound: true);
+        if (!await CanViewAsync(post, userId, ct)) return new(null, "You do not have access to this post.", NotFound: true);
         if (string.IsNullOrWhiteSpace(body) || body.Trim().Length is < 2 or > 2000) return new(null, "Reply must be between 2 and 2,000 characters.");
         var reply = new CommunityPostReply { CommunityPostId = id, AuthorUserId = userId, Body = body.Trim() };
         db.CommunityPostReplies.Add(reply);
@@ -100,8 +135,18 @@ public sealed class CommunityFeedService(ApplicationDbContext db, IUserNotificat
         let replies = db.CommunityPostReplies.Count(x => x.CommunityPostId == post.CommunityPostId)
         select new CommunityPostItem(post.CommunityPostId, post.AuthorUserId,
             profile.FirstName + " " + profile.LastName, post.Kind, post.Title, post.Body,
-            post.Location, post.StartsAt, post.EndsAt, post.Status, replies, post.CreatedAt);
+            post.Location, post.StartsAt, post.EndsAt, post.ImageUrl, post.Status, replies, post.CreatedAt, post.Visibility);
     private async Task<IReadOnlyList<CommunityPostItem>> Project(IQueryable<CommunityPost> posts, CancellationToken ct) => await Query(posts).ToListAsync(ct);
     private Task<bool> IsVerifiedAsync(string userId, CancellationToken ct) => db.StudentVerifications.AnyAsync(x => x.UserId == userId && x.Status == StudentVerificationStatus.Approved, ct);
+    private async Task<bool> CanViewAsync(CommunityPost post, string? viewerUserId, CancellationToken ct)
+    {
+        if (post.Visibility == CommunityPostVisibility.Public || viewerUserId == post.AuthorUserId) return true;
+        if (viewerUserId is null || !await IsVerifiedAsync(viewerUserId, ct)) return false;
+        if (post.Visibility == CommunityPostVisibility.VerifiedStudents) return true;
+        return post.Visibility == CommunityPostVisibility.Connections
+            && await db.StudentConnectionRequests.AnyAsync(x => x.Status == StudentConnectionStatus.Accepted
+                && ((x.RequesterUserId == viewerUserId && x.RecipientUserId == post.AuthorUserId)
+                    || (x.RecipientUserId == viewerUserId && x.RequesterUserId == post.AuthorUserId)), ct);
+    }
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }

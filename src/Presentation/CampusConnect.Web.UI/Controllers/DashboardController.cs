@@ -1,4 +1,3 @@
-using CampusConnect.Entities.Enums;
 using CampusConnect.Framework.Constants;
 using CampusConnect.Web.UI.Models.Dashboard;
 using CampusConnect.Web.UI.Services;
@@ -17,31 +16,51 @@ public sealed class DashboardController(
     CollaborationApiClient collaborationApi) : Controller
 {
     [HttpGet("", Name = "DashboardIndex")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public IActionResult Index() => HasStaffWorkspace()
+        ? RedirectToAction(nameof(Admin))
+        : RedirectToAction(nameof(Student));
+
+    [HttpGet("admin", Name = "StaffDashboardIndex")]
+    public async Task<IActionResult> Admin(CancellationToken cancellationToken)
     {
-        var token = await HttpContext.GetTokenAsync("access_token");
-        if (string.IsNullOrWhiteSpace(token))
-            return RedirectToAction("Login", "Auth", new { returnUrl = Url.RouteUrl("DashboardIndex") });
+        if (!HasStaffWorkspace()) return Forbid();
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
 
-        if (User.IsInRole(ApplicationRoles.Administrator))
+        var model = new AdministratorDashboardViewModel
         {
-            var listingsTask = marketplaceApi.GetPendingReviewAsync(token, cancellationToken);
-            var verificationsTask = verificationApi.GetPendingAsync(token, cancellationToken);
-            var tutorsTask = profileApi.GetPendingTutorsAsync(token, cancellationToken);
-            await Task.WhenAll(listingsTask, verificationsTask, tutorsTask);
+            CanReviewVerifications = Has(ApplicationPermissions.StudentVerificationReview),
+            CanReviewListings = Has(ApplicationPermissions.ListingModerate),
+            CanReviewReports = Has(ApplicationPermissions.CommunityReportManage),
+            CanManageEvents = Has(ApplicationPermissions.CampusEventManage),
+            CanManageAccess = Has(ApplicationPermissions.StaffAccessManage),
+            CanReviewServiceConversations = Has(ApplicationPermissions.ServiceConversationReadAll)
+        };
+        var listingsTask = model.CanReviewListings ? marketplaceApi.GetPendingReviewAsync(token, cancellationToken) : null;
+        var verificationsTask = model.CanReviewVerifications ? verificationApi.GetPendingAsync(token, cancellationToken) : null;
+        var tutorsTask = model.CanReviewListings ? profileApi.GetPendingTutorsAsync(token, cancellationToken) : null;
+        var tasks = new List<Task>();
+        if (listingsTask is not null) tasks.Add(listingsTask);
+        if (verificationsTask is not null) tasks.Add(verificationsTask);
+        if (tutorsTask is not null) tasks.Add(tutorsTask);
+        await Task.WhenAll(tasks);
+        model.PendingListings = listingsTask is null ? [] : (await listingsTask).Value ?? [];
+        model.PendingVerifications = verificationsTask is null ? [] : (await verificationsTask).Value ?? [];
+        model.PendingTutors = tutorsTask is null ? [] : (await tutorsTask).Value ?? [];
+        model.Errors = new[]
+        {
+            listingsTask is null ? [] : (await listingsTask).Errors,
+            verificationsTask is null ? [] : (await verificationsTask).Errors,
+            tutorsTask is null ? [] : (await tutorsTask).Errors
+        }.SelectMany(x => x).Distinct().ToArray();
+        return View("Administrator", model);
+    }
 
-            var listings = await listingsTask;
-            var verifications = await verificationsTask;
-            var tutors = await tutorsTask;
-            return View("Administrator", new AdministratorDashboardViewModel
-            {
-                PendingListings = listings.Value ?? [],
-                PendingVerifications = verifications.Value ?? [],
-                PendingTutors = tutors.Value ?? [],
-                Errors = listings.Errors.Concat(verifications.Errors).Concat(tutors.Errors).Distinct().ToArray()
-            });
-        }
-
+    [HttpGet("student", Name = "StudentDashboardIndex")]
+    public async Task<IActionResult> Student(CancellationToken cancellationToken)
+    {
+        var token = await GetTokenAsync();
+        if (token is null) return RedirectToAction("Login", "Auth");
         var saleListingsTask = marketplaceApi.GetMineAsync(token, cancellationToken);
         var resourceOffersTask = marketplaceApi.GetMyResourcesAsync(token, cancellationToken);
         var myRequestsTask = marketplaceApi.GetMyResourceRequestsAsync(token, cancellationToken);
@@ -55,7 +74,6 @@ public sealed class DashboardController(
         var purchaseInboxTask = marketplaceApi.GetPurchaseInboxAsync(token, cancellationToken);
         await Task.WhenAll(saleListingsTask, resourceOffersTask, myRequestsTask, inboxTask, verificationTask, profileTask,
             tutoringTask, tutoringInboxTask, collaborationsTask, purchasesTask, purchaseInboxTask);
-
         var saleListings = await saleListingsTask;
         var resourceOffers = await resourceOffersTask;
         var myRequests = await myRequestsTask;
@@ -72,25 +90,21 @@ public sealed class DashboardController(
         var applicationResults = await Task.WhenAll(ownedCollaborations.Select(item => collaborationApi.GetApplicationsAsync(token, item.Id, cancellationToken)));
         var pendingApplications = applicationResults.Where(item => item.Succeeded).Sum(item => item.Value?.Count(application => application.Status == "Pending") ?? 0);
         var latestVerification = verification.Value?.OrderByDescending(item => item.SubmittedAt).FirstOrDefault();
-
         return View("Student", new StudentDashboardViewModel
         {
-            Listings = saleListings.Value ?? [],
-            ResourceOffers = resourceOffers.Value ?? [],
-            Requests = myRequests.Value ?? [],
-            Inbox = inbox.Value ?? [],
-            VerificationStatus = latestVerification?.Status,
-            HasVerificationRequest = latestVerification is not null,
-            HasProfile = profile.Value?.Exists == true,
-            TutorSessions = tutoring.Value ?? [],
-            TutorInbox = tutoringInbox.Value ?? [],
-            Collaborations = collaborations.Value ?? [],
-            PendingCollaborationApplications = pendingApplications,
-            Purchases = purchases.Value ?? [],
-            PurchaseInbox = purchaseInbox.Value ?? [],
-            Errors = saleListings.Errors.Concat(resourceOffers.Errors).Concat(myRequests.Errors)
-                .Concat(inbox.Errors).Concat(verification.Errors).Concat(profile.Errors).Concat(tutoring.Errors)
-                .Concat(tutoringInbox.Errors).Concat(collaborations.Errors).Concat(purchases.Errors).Concat(purchaseInbox.Errors).Distinct().ToArray()
+            Listings = saleListings.Value ?? [], ResourceOffers = resourceOffers.Value ?? [], Requests = myRequests.Value ?? [], Inbox = inbox.Value ?? [],
+            VerificationStatus = latestVerification?.Status, HasVerificationRequest = latestVerification is not null, HasProfile = profile.Value?.Exists == true,
+            TutorSessions = tutoring.Value ?? [], TutorInbox = tutoringInbox.Value ?? [], Collaborations = collaborations.Value ?? [],
+            PendingCollaborationApplications = pendingApplications, Purchases = purchases.Value ?? [], PurchaseInbox = purchaseInbox.Value ?? [],
+            Errors = saleListings.Errors.Concat(resourceOffers.Errors).Concat(myRequests.Errors).Concat(inbox.Errors).Concat(verification.Errors)
+                .Concat(profile.Errors).Concat(tutoring.Errors).Concat(tutoringInbox.Errors).Concat(collaborations.Errors).Concat(purchases.Errors).Concat(purchaseInbox.Errors).Distinct().ToArray()
         });
     }
+
+    private bool HasStaffWorkspace() => User.IsInRole(ApplicationRoles.Administrator)
+        || new[] { ApplicationPermissions.StudentVerificationReview, ApplicationPermissions.ListingModerate,
+            ApplicationPermissions.CampusEventManage, ApplicationPermissions.CommunityReportManage,
+            ApplicationPermissions.StaffAccessManage, ApplicationPermissions.ServiceConversationReadAll }.Any(Has);
+    private bool Has(string permission) => User.HasClaim(ApplicationPermissions.ClaimType, permission);
+    private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
 }

@@ -10,10 +10,16 @@ namespace CampusConnect.Web.UI.Models.Dashboard;
 
 public sealed class AdministratorDashboardViewModel
 {
-    public IReadOnlyList<PendingStudentVerificationApiItem> PendingVerifications { get; init; } = [];
-    public IReadOnlyList<MarketplaceApiListing> PendingListings { get; init; } = [];
-    public IReadOnlyList<TutorOfferApiItem> PendingTutors { get; init; } = [];
-    public IReadOnlyList<string> Errors { get; init; } = [];
+    public IReadOnlyList<PendingStudentVerificationApiItem> PendingVerifications { get; set; } = [];
+    public IReadOnlyList<MarketplaceApiListing> PendingListings { get; set; } = [];
+    public IReadOnlyList<TutorOfferApiItem> PendingTutors { get; set; } = [];
+    public IReadOnlyList<string> Errors { get; set; } = [];
+    public bool CanReviewVerifications { get; init; }
+    public bool CanReviewListings { get; init; }
+    public bool CanReviewReports { get; init; }
+    public bool CanManageEvents { get; init; }
+    public bool CanManageAccess { get; init; }
+    public bool CanReviewServiceConversations { get; init; }
 }
 
 public sealed class StudentDashboardViewModel

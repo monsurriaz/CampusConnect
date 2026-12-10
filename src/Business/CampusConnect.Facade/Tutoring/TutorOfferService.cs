@@ -4,6 +4,7 @@ using CampusConnect.Entities.Students;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
 using CampusConnect.Facade.Notifications;
+using CampusConnect.Framework.Constants;
 
 namespace CampusConnect.Facade.Tutoring;
 
@@ -54,7 +55,7 @@ public sealed class TutorOfferService(ApplicationDbContext db, IUserNotification
         db.TutorOffers.Add(offer);
         await db.SaveChangesAsync(ct);
         await adminNotifications.NotifyAllAdminsAsync("Tutor offer needs review",
-            $"A new tutoring offer for “{offer.Subject}” is waiting for approval.", "/admin/tutors", ct);
+            $"A new tutoring offer for “{offer.Subject}” is waiting for approval.", "/admin/tutors", ApplicationPermissions.ListingModerate, ct);
         return new(await LoadAsync(offer.TutorOfferId, ct), null);
     }
 
@@ -76,7 +77,7 @@ public sealed class TutorOfferService(ApplicationDbContext db, IUserNotification
         await db.SaveChangesAsync(ct);
         if (offer.Status == TutorOfferStatus.PendingReview)
             await adminNotifications.NotifyAllAdminsAsync("Tutor offer needs review",
-                $"An updated tutoring offer for “{offer.Subject}” is waiting for approval.", "/admin/tutors", ct);
+                $"An updated tutoring offer for “{offer.Subject}” is waiting for approval.", "/admin/tutors", ApplicationPermissions.ListingModerate, ct);
         return new(await LoadAsync(id, ct), null);
     }
 

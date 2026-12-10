@@ -11,7 +11,7 @@ namespace CampusConnect.Web.API.Controllers;
 public sealed class TutorOffersController(ITutorOfferService offers) : ControllerBase
 {
     [HttpGet]
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [AllowAnonymous]
     public async Task<ActionResult<IReadOnlyList<TutorOfferResponse>>> Directory([FromQuery] string? search, CancellationToken ct) =>
         Ok((await offers.GetDirectoryAsync(search, ct)).Select(ToResponse));
 
@@ -32,7 +32,7 @@ public sealed class TutorOffersController(ITutorOfferService offers) : Controlle
         Ok((await offers.GetForStudentAsync(userId, UserId() == userId, ct)).Select(ToResponse));
 
     [HttpGet("pending")]
-    [Authorize(Roles = ApplicationRoles.Administrator)]
+    [Authorize(Policy = ApplicationPermissions.ListingModerate)]
     public async Task<ActionResult<IReadOnlyList<TutorOfferResponse>>> Pending(CancellationToken ct) =>
         Ok((await offers.GetPendingAsync(ct)).Select(ToResponse));
 
@@ -62,7 +62,7 @@ public sealed class TutorOffersController(ITutorOfferService offers) : Controlle
     }
 
     [HttpPost("{id:int}/review")]
-    [Authorize(Roles = ApplicationRoles.Administrator)]
+    [Authorize(Policy = ApplicationPermissions.ListingModerate)]
     public async Task<ActionResult<TutorOfferResponse>> Review(int id, TutorOfferReviewRequest request, CancellationToken ct)
     {
         var reviewer = UserId();
