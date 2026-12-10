@@ -3,7 +3,10 @@
 <article class="tutor-inbox-card tutor-inbox-card--@status">
     <header><div><span class="tutor-inbox-card__subject">@Model.Subject · one-hour session</span><h3>@Model.StudentName</h3></div><span class="marketplace-status marketplace-status--@status">@Model.Status</span></header>
     <p class="tutor-inbox-card__time"><strong>@(Model.Status == "Pending" ? "Requested time" : "Session time")</strong>@Model.RequestedFor.ToLocalTime().ToString("ddd, MMM d, yyyy · h:mm tt")</p>
-    @if (!string.IsNullOrWhiteSpace(Model.Message)) { <p class="tutor-inbox-card__message">@Model.Message</p> }
+    @if (Model.Status == "Pending" && !string.IsNullOrWhiteSpace(Model.Message))
+    {
+        <div class="tutor-inbox-card__student-note"><span>Student’s note</span><p>@Model.Message</p></div>
+    }
     @if (Model.Status == "Pending")
     {
         <form asp-action="Respond" asp-route-id="@Model.Id" method="post" class="tutor-inbox-decision">
@@ -14,9 +17,10 @@
     }
     else if (Model.Status == "Accepted")
     {
-        @if (!string.IsNullOrWhiteSpace(Model.DecisionNote)) { <a class="tutor-inbox-card__discussion-link" asp-action="SessionConversation" asp-route-id="@Model.Id">Tutor’s note and session discussion ↗</a> }
-        else { <a class="tutor-inbox-card__discussion-link" asp-action="SessionConversation" asp-route-id="@Model.Id">Open session discussion ↗</a> }
-        <div class="tutor-inbox-card__actions"><form asp-action="Complete" asp-route-id="@Model.Id" method="post"><button class="button button--outline" type="submit">Mark session complete</button></form></div>
+        <div class="tutor-inbox-card__actions tutor-inbox-card__actions--accepted">
+            <a class="tutor-inbox-card__discussion-link" asp-action="SessionConversation" asp-route-id="@Model.Id"><span><strong>Open session</strong><small>Notes &amp; private discussion</small></span><b aria-hidden="true">↗</b></a>
+            <form asp-action="Complete" asp-route-id="@Model.Id" method="post"><button class="button button--outline" type="submit">Mark complete</button></form>
+        </div>
     }
     else if (Model.Status == "Completed")
     {
