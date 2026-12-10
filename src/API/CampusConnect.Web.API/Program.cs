@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using CampusConnect.DataAccess.Identity;
 using System.Security.Claims;
 using System.Text;
@@ -80,7 +81,16 @@ builder.Services
                 var identity = context.Principal?.Identity as ClaimsIdentity;
                 if (identity is null) { context.Fail("The account could not be validated."); return; }
                 foreach (var roleClaim in identity.FindAll(ClaimTypes.Role).ToArray()) identity.RemoveClaim(roleClaim);
-                foreach (var role in await manager.GetRolesAsync(user)) identity.AddClaim(new Claim(ClaimTypes.Role, role));
+                var roles = await manager.GetRolesAsync(user);
+                foreach (var role in roles) identity.AddClaim(new Claim(ClaimTypes.Role, role));
+                foreach (var permissionClaim in identity.FindAll(ApplicationPermissions.ClaimType).ToArray()) identity.RemoveClaim(permissionClaim);
+                var db = context.HttpContext.RequestServices.GetRequiredService<CampusConnect.DataAccess.Context.ApplicationDbContext>();
+                var roleIds = await (from userRole in db.UserRoles join role in db.Roles on userRole.RoleId equals role.Id
+                    where userRole.UserId == userId && roles.Contains(role.Name!) select role.Id).ToArrayAsync();
+                var permissionNames = await db.RolePermissions.Where(x => roleIds.Contains(x.RoleId) && x.Permission.IsActive)
+                    .Select(x => x.Permission.Name).Union(db.UserPermissions.Where(x => x.UserId == userId && x.Permission.IsActive)
+                        .Select(x => x.Permission.Name)).Distinct().ToArrayAsync();
+                foreach (var permission in permissionNames) identity.AddClaim(new Claim(ApplicationPermissions.ClaimType, permission));
             }
         };
     });
@@ -110,6 +120,14 @@ builder.Services.AddAuthorization(options =>
         ApplicationPermissions.ListingModerate,
         policy => policy.RequireAuthenticatedUser().AddRequirements(
             new PermissionRequirement(ApplicationPermissions.ListingModerate)));
+    options.AddPolicy(ApplicationPermissions.CampusEventManage,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.CampusEventManage)));
+    options.AddPolicy(ApplicationPermissions.CommunityReportManage,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.CommunityReportManage)));
+    options.AddPolicy(ApplicationPermissions.StaffAccessManage,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.StaffAccessManage)));
+    options.AddPolicy(ApplicationPermissions.ServiceConversationReadAll,
+        policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ServiceConversationReadAll)));
     options.AddPolicy(ApplicationPermissions.ResourceView,
         policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(ApplicationPermissions.ResourceView)));
     options.AddPolicy(ApplicationPermissions.ResourceCreate,

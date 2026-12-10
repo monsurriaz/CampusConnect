@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.UI.Controllers;
 
-[Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.SupportAdmin)]
+[Authorize(Policy = ApplicationPermissions.StudentVerificationReview)]
 [Route("admin/verifications")]
 public sealed class AdminVerificationsController(
     StudentVerificationApiClient apiClient) : Controller

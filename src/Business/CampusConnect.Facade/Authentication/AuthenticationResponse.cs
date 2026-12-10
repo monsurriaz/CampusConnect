@@ -8,4 +8,5 @@ public sealed record AuthenticationResponse(
     string UserId,
     string Email,
     string DisplayName,
-    IReadOnlyList<string> Roles);
+    IReadOnlyList<string> Roles,
+    IReadOnlyList<string> Permissions);

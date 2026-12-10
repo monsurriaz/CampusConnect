@@ -32,8 +32,10 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
         if (request.ProfileImageUrl is not null
             && !request.ProfileImageUrl.StartsWith($"/uploads/profiles/{userId}/", StringComparison.Ordinal))
             return BadRequest(new ProblemDetails { Detail = "A profile photo must belong to the signed-in account." });
+        if (!await profiles.IsUsernameAvailableAsync(userId, request.Username, cancellationToken))
+            return Conflict(new ProblemDetails { Detail = "That username is already in use. Choose another one." });
         var saved = await profiles.SaveAsync(userId, new(
-            request.FirstName, request.LastName, request.Department, request.Program,
+            request.FirstName, request.LastName, request.Username, request.Department, request.Program,
             request.AcademicBatch, request.Bio, request.ProfileImageUrl,
             request.OffersTutoring, request.TutoringSubjects, request.TutoringIntroduction,
             request.TutoringHourlyRate, request.TutoringAvailability), cancellationToken);
@@ -76,6 +78,7 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
         return Ok(ToResponse(result.Profile!));
     }
 
+    [AllowAnonymous]
     [HttpGet("{userId}")]
     public async Task<ActionResult<StudentProfileLookupResponse>> GetPublic(
         string userId,
@@ -88,7 +91,7 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
     private string? GetUserId() => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
 
     private static StudentProfileResponse ToResponse(StudentProfileItem item) => new(
-        item.UserId, item.FirstName, item.LastName, item.Department, item.Program,
+        item.UserId, item.Username, item.FirstName, item.LastName, item.Department, item.Program,
         item.AcademicBatch, item.Bio, item.ProfileImageUrl, item.UpdatedAt,
         item.OffersTutoring, item.TutoringSubjects, item.TutoringIntroduction,
         item.TutoringHourlyRate, item.TutoringAvailability,

@@ -28,7 +28,11 @@ public sealed class InitialDataSeeder(
         (ApplicationPermissions.CollaborationView, "Collaboration", "Browse study groups and project opportunities."),
         (ApplicationPermissions.CollaborationCreate, "Collaboration", "Create study groups and project opportunities."),
         (ApplicationPermissions.CollaborationApply, "Collaboration", "Apply to join an academic collaboration."),
-        (ApplicationPermissions.CollaborationManage, "Collaboration", "Review applications and manage owned collaborations.")
+        (ApplicationPermissions.CollaborationManage, "Collaboration", "Review applications and manage owned collaborations."),
+        (ApplicationPermissions.CampusEventManage, "CampusEvent", "Create, edit, publish, and manage official campus events."),
+        (ApplicationPermissions.CommunityReportManage, "CommunityReport", "Review reports and appeals for campus posts."),
+        (ApplicationPermissions.StaffAccessManage, "StaffAccess", "Assign approved staff responsibilities to student accounts."),
+        (ApplicationPermissions.ServiceConversationReadAll, "ServiceConversation", "Read tutoring, borrowing/renting, and purchase discussions with an audit reason.")
     ];
 
     private static readonly (string Role, string Permission)[] RoleAssignments =
@@ -43,6 +47,10 @@ public sealed class InitialDataSeeder(
         (ApplicationRoles.Administrator, ApplicationPermissions.ListingModerate),
         (ApplicationRoles.Administrator, ApplicationPermissions.UserManage),
         (ApplicationRoles.Administrator, ApplicationPermissions.PermissionManage),
+        (ApplicationRoles.Administrator, ApplicationPermissions.StaffAccessManage),
+        (ApplicationRoles.Administrator, ApplicationPermissions.ServiceConversationReadAll),
+        (ApplicationRoles.Administrator, ApplicationPermissions.CampusEventManage),
+        (ApplicationRoles.Administrator, ApplicationPermissions.CommunityReportManage),
         (ApplicationRoles.Student, ApplicationPermissions.ResourceView),
         (ApplicationRoles.Student, ApplicationPermissions.ResourceCreate),
         (ApplicationRoles.Student, ApplicationPermissions.ResourceRequest),
@@ -59,8 +67,7 @@ public sealed class InitialDataSeeder(
         (ApplicationRoles.Student, ApplicationPermissions.CollaborationCreate),
         (ApplicationRoles.Student, ApplicationPermissions.CollaborationApply),
         (ApplicationRoles.Student, ApplicationPermissions.CollaborationManage),
-        (ApplicationRoles.Moderator, ApplicationPermissions.ListingModerate),
-        (ApplicationRoles.SupportAdmin, ApplicationPermissions.StudentVerificationReview)
+        // Legacy staff role grants are migrated to UserPermissions below and then removed.
     ];
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
@@ -113,6 +120,26 @@ public sealed class InitialDataSeeder(
                 });
             }
         }
+
+        // Convert existing staff-role grants to account-specific responsibilities.
+        // This lets the new UI revoke one responsibility without keeping access
+        // through an older role bundle.
+        var staffRoleNames = new[] { ApplicationRoles.Moderator, ApplicationRoles.SupportAdmin, ApplicationRoles.Volunteer };
+        var staffRoleIds = await roleManager.Roles.Where(role => role.Name != null && staffRoleNames.Contains(role.Name))
+            .Select(role => role.Id).ToArrayAsync(cancellationToken);
+        var legacyAssignments = await (from userRole in dbContext.UserRoles
+            join rolePermission in dbContext.RolePermissions on userRole.RoleId equals rolePermission.RoleId
+            where staffRoleIds.Contains(userRole.RoleId)
+            select new { userRole.UserId, rolePermission.PermissionId }).Distinct().ToListAsync(cancellationToken);
+        foreach (var assignment in legacyAssignments)
+        {
+            if (!await dbContext.UserPermissions.AnyAsync(x => x.UserId == assignment.UserId
+                && x.PermissionId == assignment.PermissionId, cancellationToken))
+                dbContext.UserPermissions.Add(new UserPermission { UserId = assignment.UserId, PermissionId = assignment.PermissionId });
+        }
+        var legacyRolePermissions = await dbContext.RolePermissions
+            .Where(x => staffRoleIds.Contains(x.RoleId)).ToListAsync(cancellationToken);
+        dbContext.RolePermissions.RemoveRange(legacyRolePermissions);
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }

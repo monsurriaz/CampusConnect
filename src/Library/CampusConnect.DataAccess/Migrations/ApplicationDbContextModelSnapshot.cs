@@ -958,6 +958,47 @@ namespace CampusConnect.DataAccess.Migrations
                     b.ToTable("DirectMessages", (string)null);
                 });
 
+            modelBuilder.Entity("CampusConnect.Entities.Students.ServiceConversationAccessAudit", b =>
+                {
+                    b.Property<long>("ServiceConversationAccessAuditId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ServiceConversationAccessAuditId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DirectConversationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("StaffUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ViewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ServiceConversationAccessAuditId");
+
+                    b.HasIndex("DirectConversationId");
+
+                    b.HasIndex("ViewedAtUtc");
+
+                    b.HasIndex("StaffUserId", "ViewedAtUtc");
+
+                    b.ToTable("ServiceConversationAccessAudits", (string)null);
+                });
+
             modelBuilder.Entity("CampusConnect.Entities.Students.StudentConnectionRequest", b =>
                 {
                     b.Property<int>("StudentConnectionRequestId")
@@ -1036,6 +1077,10 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("NormalizedUsername")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<bool>("OffersTutoring")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
@@ -1092,6 +1137,10 @@ namespace CampusConnect.DataAccess.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("StudentProfileId");
+
+                    b.HasIndex("NormalizedUsername")
+                        .IsUnique()
+                        .HasFilter("[NormalizedUsername] IS NOT NULL");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -1771,6 +1820,21 @@ namespace CampusConnect.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Conversation");
+                });
+
+            modelBuilder.Entity("CampusConnect.Entities.Students.ServiceConversationAccessAudit", b =>
+                {
+                    b.HasOne("CampusConnect.Entities.Students.DirectConversation", null)
+                        .WithMany()
+                        .HasForeignKey("DirectConversationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CampusConnect.DataAccess.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("StaffUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CampusConnect.Entities.Students.StudentConnectionRequest", b =>

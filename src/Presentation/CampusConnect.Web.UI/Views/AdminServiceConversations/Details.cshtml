@@ -1,0 +1,22 @@
+@model CampusConnect.Web.UI.Models.Administration.ServiceConversationPageViewModel
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Review service discussion";
+    ViewData["PageClass"] = "admin-service-conversations-page";
+}
+<section class="service-review-wrap">
+    <a class="marketplace-back-link" asp-action="Index">← Back to service conversations</a>
+    @if (Model.ErrorMessage is not null) { <div class="notice notice--error" role="alert">@Model.ErrorMessage</div> }
+    <header class="service-review-detail-heading"><div><p class="eyebrow">READ-ONLY · @Model.Conversation.ContextType · #@Model.Conversation.Id</p><h1>@Model.Conversation.ContextLabel</h1><p>@Model.Conversation.ParticipantOneName <span>↔</span> @Model.Conversation.ParticipantTwoName</p></div><span>@Model.Conversation.MessageCount messages</span></header>
+    @if (Model.Reason is null || Model.ErrorMessage is not null)
+    {
+        <form asp-action="Read" asp-route-id="@Model.Conversation.Id" method="post" class="service-review-reason"><label for="review-reason">Why are you opening this conversation?</label><p>Enter the related fraud report or service issue. This reason and your account are saved in the audit log before messages are shown.</p><textarea id="review-reason" name="reason" rows="4" minlength="10" maxlength="500" required placeholder="Example: Reviewing report #123 about a disputed tutoring session.">@Model.Reason</textarea><button class="button button--dark" type="submit">Record reason &amp; open thread ↗</button></form>
+    }
+    @if (Model.Reason is not null && Model.ErrorMessage is null)
+    {
+        <div class="service-review-transcript"><div class="service-review-transcript__notice"><span>READ ONLY</span><p>Access recorded · “@Model.Reason”</p></div>
+            @if (Model.Messages.Count == 0) { <p class="service-review-empty-thread">No messages exist in this thread yet.</p> }
+            @foreach (var item in Model.Messages) { <article><header><strong>@item.SenderName</strong><time>@item.SentAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</time></header><p>@item.Body</p></article> }
+        </div>
+    }
+</section>

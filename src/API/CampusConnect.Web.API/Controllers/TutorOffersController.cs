@@ -32,7 +32,7 @@ public sealed class TutorOffersController(ITutorOfferService offers) : Controlle
         Ok((await offers.GetForStudentAsync(userId, UserId() == userId, ct)).Select(ToResponse));
 
     [HttpGet("pending")]
-    [Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Moderator)]
+    [Authorize(Policy = ApplicationPermissions.ListingModerate)]
     public async Task<ActionResult<IReadOnlyList<TutorOfferResponse>>> Pending(CancellationToken ct) =>
         Ok((await offers.GetPendingAsync(ct)).Select(ToResponse));
 
@@ -62,7 +62,7 @@ public sealed class TutorOffersController(ITutorOfferService offers) : Controlle
     }
 
     [HttpPost("{id:int}/review")]
-    [Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Moderator)]
+    [Authorize(Policy = ApplicationPermissions.ListingModerate)]
     public async Task<ActionResult<TutorOfferResponse>> Review(int id, TutorOfferReviewRequest request, CancellationToken ct)
     {
         var reviewer = UserId();

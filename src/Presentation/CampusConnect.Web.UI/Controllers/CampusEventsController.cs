@@ -28,16 +28,16 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
         if (!result.Succeeded || result.Value is null) return NotFound();
         return View(new CampusEventDetailsViewModel(result.Value, IsAdmin(), result.Succeeded ? null : string.Join(" ", result.Errors), TempData["StatusMessage"] as string));
     }
-    [HttpGet("manage"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
+    [HttpGet("manage"), Authorize(Policy = ApplicationPermissions.CampusEventManage)]
     public async Task<IActionResult> Manage(CancellationToken ct)
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         var result = await api.MineAsync(token, ct);
         return View(new CampusEventListViewModel(result.Value ?? [], true, result.Succeeded ? null : string.Join(" ", result.Errors), TempData["StatusMessage"] as string));
     }
-    [HttpGet("manage/new"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
+    [HttpGet("manage/new"), Authorize(Policy = ApplicationPermissions.CampusEventManage)]
     public IActionResult New() => View("Form", new CampusEventFormViewModel());
-    [HttpGet("manage/{id:int}/edit"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
+    [HttpGet("manage/{id:int}/edit"), Authorize(Policy = ApplicationPermissions.CampusEventManage)]
     public async Task<IActionResult> Edit(int id, CancellationToken ct)
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
@@ -47,7 +47,7 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
             Description = item.Description, Location = item.Location, StartsAt = item.StartsAt.ToLocalTime(),
             EndsAt = item.EndsAt?.ToLocalTime(), Capacity = item.Capacity, IsPublished = item.IsPublished });
     }
-    [HttpGet("manage/{id:int}/attendees"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer)]
+    [HttpGet("manage/{id:int}/attendees"), Authorize(Policy = ApplicationPermissions.CampusEventManage)]
     public async Task<IActionResult> Attendees(int id, CancellationToken ct)
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
@@ -57,7 +57,7 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
         var result = await api.AttendeesAsync(token, id, ct);
         return View(new CampusEventAttendeesViewModel(id, item.Title, result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
-    [HttpPost("manage/save"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer), ValidateAntiForgeryToken]
+    [HttpPost("manage/save"), Authorize(Policy = ApplicationPermissions.CampusEventManage), ValidateAntiForgeryToken]
     public async Task<IActionResult> Save(CampusEventFormViewModel model, CancellationToken ct)
     {
         if (!ModelState.IsValid) return View("Form", model);
@@ -81,7 +81,7 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
             : string.Join(" ", result.Errors);
         return RedirectToAction(nameof(Details), new { id });
     }
-    [HttpPost("manage/{id:int}/delete"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Volunteer), ValidateAntiForgeryToken]
+    [HttpPost("manage/{id:int}/delete"), Authorize(Policy = ApplicationPermissions.CampusEventManage), ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
@@ -90,5 +90,5 @@ public sealed class CampusEventsController(CampusEventsApiClient api) : Controll
         return RedirectToAction(nameof(Manage));
     }
     private Task<string?> GetTokenAsync() => HttpContext.GetTokenAsync("access_token");
-    private bool IsAdmin() => User.IsInRole(ApplicationRoles.Administrator) || User.IsInRole(ApplicationRoles.Volunteer);
+    private bool IsAdmin() => User.HasClaim(ApplicationPermissions.ClaimType, ApplicationPermissions.CampusEventManage);
 }

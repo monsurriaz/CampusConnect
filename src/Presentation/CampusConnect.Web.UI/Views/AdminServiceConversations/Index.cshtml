@@ -1,0 +1,35 @@
+@model IReadOnlyList<CampusConnect.Web.UI.Models.Administration.ServiceConversationReviewApiItem>
+@using CampusConnect.Framework.Constants
+@using CampusConnect.Web.UI.Models.Administration
+@{
+    Layout = "_CampusConnectLayout";
+    ViewData["Title"] = "Service conversation review";
+    ViewData["PageClass"] = "admin-service-conversations-page";
+    var audit = ViewData["Audit"] as IReadOnlyList<ServiceConversationAuditApiItem> ?? [];
+}
+<section class="service-review-wrap">
+    <header class="service-review-hero"><div><p class="eyebrow"><span class="eyebrow__dot"></span> RESTRICTED STAFF TOOL</p><h1>Service conversation review</h1><p>Read-only access for investigating exchange issues. Personal inbox messages are excluded. Every opened thread requires a reason and is recorded.</p></div><span class="service-review-hero__seal">AUDITED</span></header>
+    @if (ViewData["ServiceError"] is string error) { <div class="notice notice--error" role="alert">@error</div> }
+    <div class="service-review-heading"><div><p class="eyebrow">ELIGIBLE EXCHANGE THREADS</p><h2>Choose a conversation</h2></div><span>@Model.Count.ToString("00") threads</span></div>
+    @if (Model.Count == 0)
+    {
+        <div class="service-review-empty"><h3>No service threads are available.</h3><p>Only tutoring, borrowing/renting, and purchase discussions appear here. Personal inbox threads never appear.</p></div>
+    }
+    else
+    {
+        <div class="service-review-list">
+        @foreach (var item in Model)
+        {
+            <article class="service-review-card"><div class="service-review-card__type"><span>@item.ContextType</span><strong>@item.MessageCount messages</strong></div><div class="service-review-card__main"><p class="eyebrow">@item.ContextLabel</p><h3>@item.ParticipantOneName <span>↔</span> @item.ParticipantTwoName</h3><p>Last activity @item.LastMessageAt.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</p></div><a class="button button--outline" asp-action="Open" asp-route-id="@item.Id">Review thread ↗</a></article>
+        }
+        </div>
+    }
+    @if (User.IsInRole(ApplicationRoles.Administrator))
+    {
+        <section class="service-review-audit"><header><div><p class="eyebrow">PLATFORM ADMINISTRATOR VIEW</p><h2>Recent access log</h2></div><span>@audit.Count entries</span></header>
+            @if (ViewData["AuditError"] is string auditError) { <div class="notice notice--error" role="alert">@auditError</div> }
+            @if (audit.Count == 0) { <p class="service-review-empty">No staff conversation access has been recorded yet.</p> }
+            else { <div class="service-review-audit__list">@foreach (var entry in audit) { <article><div><strong>@entry.StaffName</strong><span>@entry.ContextLabel · conversation #@entry.ConversationId</span></div><p>@entry.Reason</p><time>@entry.ViewedAtUtc.ToLocalTime().ToString("MMM d, yyyy · h:mm tt")</time></article> }</div> }
+        </section>
+    }
+</section>

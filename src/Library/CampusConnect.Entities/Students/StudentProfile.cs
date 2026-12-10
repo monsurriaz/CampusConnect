@@ -13,6 +13,9 @@ public class StudentProfile : BaseEntity
 
     public string LastName { get; set; } = string.Empty;
 
+    // Stored uppercase for deterministic case-insensitive uniqueness.
+    public string? NormalizedUsername { get; set; }
+
     public string? Department { get; set; }
 
     public string? Program { get; set; }

@@ -27,6 +27,8 @@ public class StudentProfileConfiguration
             .IsRequired()
             .HasMaxLength(100);
 
+        builder.Property(x => x.NormalizedUsername).HasMaxLength(30);
+
         builder.Property(x => x.Department)
             .HasMaxLength(150);
 
@@ -70,6 +72,10 @@ public class StudentProfileConfiguration
 
         builder.HasIndex(x => x.UserId)
             .IsUnique();
+
+        builder.HasIndex(x => x.NormalizedUsername)
+            .IsUnique()
+            .HasFilter("[NormalizedUsername] IS NOT NULL");
 
         builder.HasOne<ApplicationUser>()
             .WithOne(x => x.StudentProfile)

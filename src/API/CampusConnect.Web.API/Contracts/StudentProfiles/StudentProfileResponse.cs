@@ -2,6 +2,7 @@ namespace CampusConnect.Web.API.Contracts.StudentProfiles;
 
 public sealed record StudentProfileResponse(
     string UserId,
+    string? Username,
     string FirstName,
     string LastName,
     string? Department,

@@ -11,6 +11,9 @@ public sealed partial class SaveStudentProfileRequest : IValidatableObject
     [Required, StringLength(100, MinimumLength = 1)]
     public string LastName { get; init; } = string.Empty;
 
+    [StringLength(30, MinimumLength = 3)]
+    public string? Username { get; init; }
+
     [MaxLength(150)]
     public string? Department { get; init; }
 
@@ -48,8 +51,16 @@ public sealed partial class SaveStudentProfileRequest : IValidatableObject
             yield return new ValidationResult("Add a short tutoring introduction.", [nameof(TutoringIntroduction)]);
         if (ProfileImageUrl is not null && !ProfileImagePattern().IsMatch(ProfileImageUrl))
             yield return new ValidationResult("Choose a valid profile photo path.", [nameof(ProfileImageUrl)]);
+        if (!string.IsNullOrWhiteSpace(Username) && !UsernamePattern().IsMatch(Username.Trim()))
+            yield return new ValidationResult("Username must be 3–30 characters, start with a letter or number, and contain only letters, numbers, dots, dashes, or underscores.", [nameof(Username)]);
+        if (Username is not null && Username.Trim().Equals("me", StringComparison.OrdinalIgnoreCase)
+            || Username is not null && Username.Trim().Equals("edit", StringComparison.OrdinalIgnoreCase))
+            yield return new ValidationResult("That username is reserved. Choose another one.", [nameof(Username)]);
     }
 
     [GeneratedRegex("^/uploads/profiles/[A-Za-z0-9-]+/[A-Za-z0-9_-]+\\.(jpg|png|webp)$", RegexOptions.IgnoreCase)]
     private static partial Regex ProfileImagePattern();
+
+    [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{2,29}$")]
+    private static partial Regex UsernamePattern();
 }

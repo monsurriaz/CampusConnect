@@ -2,6 +2,7 @@ using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using CampusConnect.Facade.Notifications;
+using CampusConnect.Framework.Constants;
 using StudentVerificationEntity = CampusConnect.Entities.Students.StudentVerification;
 
 namespace CampusConnect.Facade.StudentVerification;
@@ -68,7 +69,7 @@ public sealed class StudentVerificationService(ApplicationDbContext dbContext, I
         dbContext.StudentVerifications.Add(item);
         await dbContext.SaveChangesAsync(cancellationToken);
         await adminNotifications.NotifyAllAdminsAsync("Student verification needs review",
-            "A student submitted a verification request.", "/admin/verifications", cancellationToken);
+            "A student submitted a verification request.", "/admin/verifications", ApplicationPermissions.StudentVerificationReview, cancellationToken);
 
         return new(new StudentVerificationItem(
             item.StudentVerificationId,

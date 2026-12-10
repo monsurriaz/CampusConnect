@@ -2,6 +2,7 @@ using CampusConnect.DataAccess.Context;
 using CampusConnect.Entities.Enums;
 using CampusConnect.Entities.Students;
 using CampusConnect.Facade.Notifications;
+using CampusConnect.Framework.Constants;
 using Microsoft.EntityFrameworkCore;
 
 namespace CampusConnect.Facade.CommunityFeed;
@@ -23,7 +24,7 @@ public sealed class CommunityReportService(ApplicationDbContext db, IAdminNotifi
         var report = new CommunityPostReport { CommunityPostId = postId, ReporterUserId = reporterId, Reason = clean };
         db.CommunityPostReports.Add(report);
         await db.SaveChangesAsync(ct);
-        await adminNotifications.NotifyAllAdminsAsync("Campus post reported", $"A student reported “{post.Title}”.", "/admin/reports", ct);
+        await adminNotifications.NotifyAllAdminsAsync("Campus post reported", $"A student reported “{post.Title}”.", "/admin/reports", ApplicationPermissions.CommunityReportManage, ct);
         return new(await LoadAsync(report.CommunityPostReportId, ct), null);
     }
     public async Task<IReadOnlyList<CommunityReportItem>> ListAsync(string? status, CancellationToken ct = default)
@@ -88,7 +89,7 @@ public sealed class CommunityReportService(ApplicationDbContext db, IAdminNotifi
         report.AppealNote = appeal;
         report.Status = "AppealPending";
         await db.SaveChangesAsync(ct);
-        await adminNotifications.NotifyAllAdminsAsync("Campus post appeal received", $"The author appealed the moderation decision for “{post.Title}”.", "/admin/reports", ct);
+        await adminNotifications.NotifyAllAdminsAsync("Campus post appeal received", $"The author appealed the moderation decision for “{post.Title}”.", "/admin/reports", ApplicationPermissions.CommunityReportManage, ct);
         return new(await LoadAsync(report.CommunityPostReportId, ct), null);
     }
     private async Task<CommunityReportItem?> LoadAsync(int id, CancellationToken ct) =>

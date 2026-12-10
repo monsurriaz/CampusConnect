@@ -13,12 +13,20 @@ public sealed class AdministrationApiClient(HttpClient http)
         SendAsync<AdminActionApiItem>(HttpMethod.Post, $"api/admin/users/{Uri.EscapeDataString(id)}/admin-role", token, new AdminActionApiInput(value), ct);
     public Task<ApiResult<AdminActionApiItem>> SetStaffRoleAsync(string token, string id, string role, bool value, CancellationToken ct = default) =>
         SendAsync<AdminActionApiItem>(HttpMethod.Post, $"api/admin/users/{Uri.EscapeDataString(id)}/staff-role", token, new { Role = role, Value = value }, ct);
+    public Task<ApiResult<AdminActionApiItem>> SetResponsibilitiesAsync(string token, string id, IReadOnlyList<string> permissions, CancellationToken ct = default) =>
+        SendAsync<AdminActionApiItem>(HttpMethod.Put, $"api/admin/users/{Uri.EscapeDataString(id)}/responsibilities", token, new AdminUserResponsibilitiesApiInput(permissions), ct);
     public Task<ApiResult<AdminActionApiItem>> SuspendAsync(string token, string id, bool value, CancellationToken ct = default) =>
         SendAsync<AdminActionApiItem>(HttpMethod.Post, $"api/admin/users/{Uri.EscapeDataString(id)}/suspension", token, new AdminActionApiInput(value), ct);
     public Task<ApiResult<IReadOnlyList<AdminReportApiItem>>> ReportsAsync(string token, string? status, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<AdminReportApiItem>>(HttpMethod.Get, "api/admin/reports" + (string.IsNullOrWhiteSpace(status) ? "" : "?status=" + Uri.EscapeDataString(status)), token, null, ct);
     public Task<ApiResult<AdminReportApiItem>> ReviewReportAsync(string token, int id, AdminReportReviewApiInput input, CancellationToken ct = default) =>
         SendAsync<AdminReportApiItem>(HttpMethod.Post, $"api/admin/reports/{id}/review", token, input, ct);
+    public Task<ApiResult<IReadOnlyList<ServiceConversationReviewApiItem>>> ServiceConversationsAsync(string token, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<ServiceConversationReviewApiItem>>(HttpMethod.Get, "api/admin/service-conversations", token, null, ct);
+    public Task<ApiResult<ServiceConversationReviewApiResult>> ReadServiceConversationAsync(string token, int id, ServiceConversationReviewApiInput input, CancellationToken ct = default) =>
+        SendAsync<ServiceConversationReviewApiResult>(HttpMethod.Post, $"api/admin/service-conversations/{id}/read", token, input, ct);
+    public Task<ApiResult<IReadOnlyList<ServiceConversationAuditApiItem>>> ServiceConversationAuditAsync(string token, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<ServiceConversationAuditApiItem>>(HttpMethod.Get, "api/admin/service-conversations/audit", token, null, ct);
 
     private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, string token, object? body, CancellationToken ct) where T : class
     {

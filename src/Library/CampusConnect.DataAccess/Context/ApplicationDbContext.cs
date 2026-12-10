@@ -35,6 +35,8 @@ public class ApplicationDbContext
 
     public DbSet<DirectMessage> DirectMessages => Set<DirectMessage>();
 
+    public DbSet<ServiceConversationAccessAudit> ServiceConversationAccessAudits => Set<ServiceConversationAccessAudit>();
+
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
 
     public DbSet<StudentReview> StudentReviews => Set<StudentReview>();

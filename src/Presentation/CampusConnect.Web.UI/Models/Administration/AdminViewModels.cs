@@ -2,13 +2,26 @@ using System.ComponentModel.DataAnnotations;
 
 namespace CampusConnect.Web.UI.Models.Administration;
 
-public sealed record AdminUserApiItem(string UserId, string Email, string DisplayName, IReadOnlyList<string> Roles, bool IsSuspended, bool IsVerified);
+public sealed record AdminUserApiItem(string UserId, string Email, string DisplayName, IReadOnlyList<string> Roles,
+    string? StudentIdNumber, string? Username, IReadOnlyList<string> Responsibilities,
+    bool IsPlatformAdministrator, bool IsSuspended, bool IsVerified);
 public sealed record AdminReportApiItem(int Id, int PostId, string PostTitle, string PostBody, string PostAuthorName, string ReporterName, string Reason, string Status, DateTime CreatedAt, string? ReviewNote = null, string? AppealNote = null);
 public sealed record AdminActionApiInput(bool Value);
 public sealed record AdminActionApiItem(bool Updated);
+public sealed record AdminUserResponsibilitiesApiInput(IReadOnlyList<string> Permissions);
 public sealed record AdminReportReviewApiInput(bool HidePost, string? Note);
 public sealed record AdminUserListViewModel(string? Search, IReadOnlyList<AdminUserApiItem> Users, string? ErrorMessage);
 public sealed record AdminReportListViewModel(IReadOnlyList<AdminReportApiItem> Reports, string? ErrorMessage);
+public sealed record ServiceConversationReviewApiItem(int Id, string ContextType, int ContextId, string ContextLabel,
+    string ParticipantOneName, string ParticipantTwoName, DateTime LastMessageAt, int MessageCount);
+public sealed record ServiceConversationMessageApiItem(int Id, string SenderUserId, string SenderName, string Body, DateTime SentAt);
+public sealed record ServiceConversationReviewApiInput(string Reason);
+public sealed record ServiceConversationReviewApiResult(ServiceConversationReviewApiItem Conversation,
+    IReadOnlyList<ServiceConversationMessageApiItem> Messages, string Reason, DateTime ViewedAtUtc);
+public sealed record ServiceConversationAuditApiItem(long Id, string StaffUserId, string StaffName, int ConversationId,
+    string ContextLabel, string Reason, DateTime ViewedAtUtc);
+public sealed record ServiceConversationPageViewModel(ServiceConversationReviewApiItem Conversation,
+    IReadOnlyList<ServiceConversationMessageApiItem> Messages, string? Reason, string? ErrorMessage);
 
 public sealed class CampusEventFormViewModel
 {

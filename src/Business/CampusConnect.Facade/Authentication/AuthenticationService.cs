@@ -174,7 +174,8 @@ public sealed class AuthenticationService(
         }
 
         var roles = await userManager.GetRolesAsync(user);
-        return new CurrentUserResponse(user.Id, user.Email, roles.ToArray());
+        var permissions = await GetPermissionsAsync(user.Id, roles.ToArray(), cancellationToken);
+        return new CurrentUserResponse(user.Id, user.Email, roles.ToArray(), permissions);
     }
 
     private async Task<AuthenticationResult> CreateAuthenticationResultAsync(
@@ -197,6 +198,7 @@ public sealed class AuthenticationService(
         ApplicationUser user, string refreshToken, DateTime refreshExpiresAt, CancellationToken cancellationToken)
     {
         var roles = await userManager.GetRolesAsync(user);
+        var permissions = await GetPermissionsAsync(user.Id, roles.ToArray(), cancellationToken);
         var profile = await dbContext.StudentProfiles.AsNoTracking()
             .SingleOrDefaultAsync(item => item.UserId == user.Id, cancellationToken);
         var displayName = profile is null
@@ -220,6 +222,7 @@ public sealed class AuthenticationService(
             new(ClaimTypes.Email, user.Email ?? string.Empty)
         };
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+        claims.AddRange(permissions.Select(permission => new Claim(ApplicationPermissions.ClaimType, permission)));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -240,7 +243,21 @@ public sealed class AuthenticationService(
             user.Id,
             user.Email ?? string.Empty,
             displayName,
-            roles.ToArray());
+            roles.ToArray(),
+            permissions);
+    }
+
+    private async Task<string[]> GetPermissionsAsync(string userId, IReadOnlyCollection<string> roles, CancellationToken ct)
+    {
+        var roleIds = await (from userRole in dbContext.UserRoles
+            join role in dbContext.Roles on userRole.RoleId equals role.Id
+            where userRole.UserId == userId && roles.Contains(role.Name!)
+            select role.Id).ToArrayAsync(ct);
+        var inherited = dbContext.RolePermissions.Where(x => roleIds.Contains(x.RoleId) && x.Permission.IsActive)
+            .Select(x => x.Permission.Name);
+        var direct = dbContext.UserPermissions.Where(x => x.UserId == userId && x.Permission.IsActive)
+            .Select(x => x.Permission.Name);
+        return await inherited.Union(direct).Distinct().ToArrayAsync(ct);
     }
 
     private static string CreateRefreshToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(64));

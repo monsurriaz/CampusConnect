@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CampusConnect.Web.API.Controllers;
 
-[ApiController, Route("api/admin/reports"), Authorize(Roles = ApplicationRoles.Administrator + "," + ApplicationRoles.Moderator)]
+[ApiController, Route("api/admin/reports"), Authorize(Policy = ApplicationPermissions.CommunityReportManage)]
 public sealed class AdminContentReportsController(ICommunityReportService reports) : ControllerBase
 {
     [HttpGet]

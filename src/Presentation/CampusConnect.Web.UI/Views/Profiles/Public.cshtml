@@ -21,7 +21,7 @@
             <div class="profile-card__content">
                 @if (!string.IsNullOrWhiteSpace(profile.ProfileImageUrl)) { <img class="profile-avatar" src="@profile.ProfileImageUrl" alt="Profile photo of @profile.FirstName @profile.LastName" /> }
                 else { <div class="profile-avatar profile-avatar--initials" aria-hidden="true">@profile.FirstName[..1]@profile.LastName[..1]</div> }
-                <div class="profile-card__identity"><h1>@profile.FirstName @profile.LastName</h1><p>@(profile.Program ?? profile.Department ?? "CampusConnect student")</p></div>
+                <div class="profile-card__identity"><h1>@profile.FirstName @profile.LastName</h1><p>@(profile.Program ?? profile.Department ?? "CampusConnect student")</p>@if (profile.Username is not null) { <span class="profile-username">@("@")@profile.Username</span> }</div>
                 @if (Model.IsOwner) { <a class="profile-card__edit" asp-action="Edit">Edit profile ↗</a> }
                 else if (User.IsInRole("Student"))
                 {
