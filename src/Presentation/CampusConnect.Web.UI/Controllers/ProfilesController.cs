@@ -32,7 +32,7 @@ public sealed class ProfilesController(
     }
 
     [HttpGet("edit")]
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
     public async Task<IActionResult> Edit(CancellationToken cancellationToken)
     {
         var token = await GetTokenAsync();
@@ -47,7 +47,7 @@ public sealed class ProfilesController(
     }
 
     [HttpPost("edit")]
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> Edit(StudentProfileEditViewModel model, CancellationToken cancellationToken)

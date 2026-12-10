@@ -11,7 +11,7 @@ namespace CampusConnect.Web.API.Controllers;
 public sealed class TutorOffersController(ITutorOfferService offers) : ControllerBase
 {
     [HttpGet]
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [AllowAnonymous]
     public async Task<ActionResult<IReadOnlyList<TutorOfferResponse>>> Directory([FromQuery] string? search, CancellationToken ct) =>
         Ok((await offers.GetDirectoryAsync(search, ct)).Select(ToResponse));
 

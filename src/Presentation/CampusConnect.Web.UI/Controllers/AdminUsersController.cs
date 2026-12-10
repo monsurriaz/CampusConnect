@@ -15,6 +15,7 @@ public sealed class AdminUsersController(AdministrationApiClient api) : Controll
     {
         var token = await HttpContext.GetTokenAsync("access_token"); if (token is null) return RedirectToAction("Login", "Auth");
         var result = await api.UsersAsync(token, search, ct);
+        ViewData["IsSearching"] = !string.IsNullOrWhiteSpace(search);
         return View(new AdminUserListViewModel(search, result.Value ?? [], result.Succeeded ? null : string.Join(" ", result.Errors)));
     }
     [HttpPost("{id}/admin-role"), ValidateAntiForgeryToken]

@@ -27,13 +27,23 @@ public sealed class AdminUsersController(UserManager<ApplicationUser> users, App
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<AdminUserResponse>>> List([FromQuery] string? search, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(search)) return Ok(Array.Empty<AdminUserResponse>());
-        var term = search.Trim();
+        var term = search?.Trim();
+        var assignedUserIds = db.UserPermissions.AsNoTracking()
+            .Where(x => x.Permission.IsActive && AssignableResponsibilities.Contains(x.Permission.Name))
+            .Select(x => x.UserId).Distinct();
         var query = users.Users.AsNoTracking();
-        var studentIds = db.StudentVerifications.AsNoTracking().Where(x => x.StudentIdNumber == term).Select(x => x.UserId);
-        query = query.Where(x => x.Id == term || x.Email!.Contains(term)
-            || db.StudentProfiles.Any(p => p.UserId == x.Id && p.NormalizedUsername == term.ToUpper())
-            || studentIds.Contains(x.Id));
+        if (string.IsNullOrWhiteSpace(term))
+        {
+            query = query.Where(x => assignedUserIds.Contains(x.Id));
+        }
+        else
+        {
+            var studentIds = db.StudentVerifications.AsNoTracking().Where(x => x.StudentIdNumber == term).Select(x => x.UserId);
+            var normalizedTerm = term.ToUpperInvariant();
+            query = query.Where(x => x.Id == term || x.Email!.Contains(term)
+                || db.StudentProfiles.Any(p => p.UserId == x.Id && p.NormalizedUsername == normalizedTerm)
+                || studentIds.Contains(x.Id));
+        }
         var rows = await query.OrderBy(x => x.Email).Take(100)
             .Select(x => new { x.Id, x.Email, x.LockoutEnd, x.LockoutEnabled,
                 Name = db.StudentProfiles.Where(p => p.UserId == x.Id).Select(p => p.FirstName + " " + p.LastName).FirstOrDefault(),
@@ -52,7 +62,8 @@ public sealed class AdminUsersController(UserManager<ApplicationUser> users, App
             var inherited = await db.RolePermissions.AsNoTracking().Where(x => roleIds.Contains(x.RoleId) && x.Permission.IsActive)
                 .Select(x => x.Permission.Name).ToListAsync(ct);
             result.Add(new(row.Id, row.Email ?? "", row.Name ?? row.Email ?? "CampusConnect user", roleNames,
-                row.StudentIdNumber, row.Username?.ToLowerInvariant(), direct.Concat(inherited).Distinct().ToArray(),
+                row.StudentIdNumber, row.Username?.ToLowerInvariant(), direct.Concat(inherited)
+                    .Where(name => AssignableResponsibilities.Contains(name, StringComparer.Ordinal)).Distinct().ToArray(),
                 roleNames.Contains(ApplicationRoles.Administrator),
                 row.LockoutEnabled && row.LockoutEnd.HasValue && row.LockoutEnd > DateTimeOffset.UtcNow, row.Verified));
         }

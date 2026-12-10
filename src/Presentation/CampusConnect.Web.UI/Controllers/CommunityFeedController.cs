@@ -42,7 +42,7 @@ public sealed class CommunityFeedController(CommunityFeedApiClient api) : Contro
         if (!ModelState.IsValid) return View(model);
         var token = await GetTokenAsync(); if (token is null) return RedirectToAction("Login", "Auth");
         var starts = ToOffset(model.StartsAt); var ends = ToOffset(model.EndsAt);
-        var result = await api.CreateAsync(token, new(model.Kind, model.Title, model.Body, model.Location, starts, ends), ct);
+        var result = await api.CreateAsync(token, new(model.Kind, model.Title, model.Body, model.Location, starts, ends, Visibility: model.Visibility), ct);
         if (!result.Succeeded) { ModelState.AddModelError(string.Empty, string.Join(" ", result.Errors)); return View(model); }
         TempData["StatusMessage"] = "Your post is live in the campus feed.";
         return RedirectToAction(nameof(Details), new { id = result.Value!.Id });

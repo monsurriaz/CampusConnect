@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f4f3ed" />
+    <title>@ViewData["Title"] · CampusConnect Explore</title>
+    <script>try { document.documentElement.dataset.theme = localStorage.getItem("campusconnect.theme") || "light"; } catch { }</script>
+    <link rel="stylesheet" href="~/css/campusconnect.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-shell public-explore-shell" id="app-shell" data-student-verified="false">
+        <button class="app-sidebar-backdrop" type="button" data-sidebar-backdrop aria-label="Close navigation"></button>
+        <aside class="app-sidebar" id="app-sidebar" aria-label="Public Explore navigation">
+            <div class="app-sidebar__brand-row"><a class="brand" asp-controller="Home" asp-action="Index" aria-label="CampusConnect home"><span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand__name app-sidebar__label">campus<span>connect</span></span></a><button type="button" class="app-sidebar__collapse" data-sidebar-collapse aria-label="Collapse sidebar" title="Collapse sidebar"><span class="app-sidebar__expand-mark" aria-hidden="true"><i></i><i></i><i></i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button></div>
+            <div class="app-sidebar__workspace app-sidebar__label"><span class="app-sidebar__avatar">E</span><span><strong>Explore</strong><small>Public campus view</small></span></div>
+            <nav class="app-sidebar__nav" aria-label="Explore campus">
+                <span class="app-sidebar__section app-sidebar__label">PUBLIC CAMPUS</span>
+                <a class="app-sidebar__link @(ViewContext.RouteData.Values["action"]?.ToString() == "Index" ? "is-active" : "")" asp-route="ExploreIndex" title="Explore home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v9H5v-9M9 20v-6h6v6"/></svg><span class="app-sidebar__label">Explore home</span></a>
+                <span class="app-sidebar__section app-sidebar__section--gap app-sidebar__label">BROWSE</span>
+                <a class="app-sidebar__link" asp-route="ExploreFeed" title="Public feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 9h2m3 0h5M7 14h2m3 0h5"/></svg><span class="app-sidebar__label">Campus feed</span></a>
+                <a class="app-sidebar__link" asp-route="ExploreTutors" title="Tutors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h2m4-5h6m-3-3v6"/></svg><span class="app-sidebar__label">Tutors</span></a>
+                <a class="app-sidebar__link" asp-route="ExploreMarketplace" title="Marketplace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18l-2-6H5l-2 6Zm1 0v10h16V10M8 20v-6h8v6"/></svg><span class="app-sidebar__label">Marketplace</span></a>
+                <a class="app-sidebar__link" asp-route="ExploreResources" title="Borrow and rent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM8 7V4h8v3M8 11h8m-8 4h5"/></svg><span class="app-sidebar__label">Borrow &amp; rent</span></a>
+            </nav>
+            <div class="app-sidebar__bottom"><span class="app-sidebar__footer-mark">View-only access</span><a class="app-sidebar__link public-explore-signin" asp-controller="Auth" asp-action="Login" title="Sign in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6m3-4 4-4-4-4m4 4H8"/></svg><span class="app-sidebar__label">Sign in to participate</span></a></div>
+        </aside>
+        <div class="app-main">
+            <header class="app-topbar"><button type="button" class="app-topbar__menu" data-sidebar-mobile aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><div class="app-topbar__title"><span>CampusConnect / Public Explore</span><strong>@ViewData["Title"]</strong></div><div class="app-topbar__actions"><button type="button" class="app-topbar__theme" data-theme-toggle aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="theme-icon theme-icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/></svg><svg class="theme-icon theme-icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2"/></svg></button><a class="button button--nav button--text" asp-controller="Auth" asp-action="Login">Sign in</a><a class="button button--nav button--dark" asp-controller="Auth" asp-action="Register">Join CampusConnect ↗</a></div></header>
+            <main id="main-content" class="@(ViewData["PageClass"] ?? "")">@RenderBody()</main>
+            <footer class="app-footer"><span>CampusConnect</span><span>Public view · sign in to join the campus community</span><span>© @DateTime.Now.Year</span></footer>
+        </div>
+    </div>
+    <script src="~/js/app-shell.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

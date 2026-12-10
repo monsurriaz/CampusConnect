@@ -21,7 +21,7 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
         return Ok(ToLookup(profile));
     }
 
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [Authorize(Roles = ApplicationRoles.Student + "," + ApplicationRoles.Administrator)]
     [HttpPut("me")]
     public async Task<ActionResult<StudentProfileResponse>> SaveMine(
         SaveStudentProfileRequest request,
@@ -42,7 +42,7 @@ public sealed class StudentProfilesController(IStudentProfileService profiles) :
         return Ok(ToResponse(saved));
     }
 
-    [Authorize(Roles = ApplicationRoles.Student)]
+    [AllowAnonymous]
     [HttpGet("tutors")]
     public async Task<ActionResult<IReadOnlyList<StudentProfileResponse>>> Tutors(
         [FromQuery] string? search,

@@ -17,7 +17,7 @@ public sealed class StudentProfileApiClient(HttpClient httpClient)
         SendAsync<StudentProfileLookupApiResponse>(HttpMethod.Get, $"api/profiles/{Uri.EscapeDataString(userId)}", token, null, cancellationToken);
 
     public Task<ApiResult<IReadOnlyList<TutorOfferApiItem>>> SearchTutorsAsync(
-        string token, string? search, CancellationToken cancellationToken = default)
+        string? token, string? search, CancellationToken cancellationToken = default)
     {
         var path = "api/tutor-offers" + (string.IsNullOrWhiteSpace(search)
             ? string.Empty

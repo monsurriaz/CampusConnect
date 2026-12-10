@@ -755,6 +755,13 @@ namespace CampusConnect.DataAccess.Migrations
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)")
+                        .HasDefaultValue("VerifiedStudents");
+
                     b.HasKey("CommunityPostId");
 
                     b.HasIndex("AuthorUserId");

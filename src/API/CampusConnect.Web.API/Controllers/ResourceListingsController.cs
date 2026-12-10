@@ -13,7 +13,7 @@ namespace CampusConnect.Web.API.Controllers;
 [Authorize(Policy = ApplicationPermissions.ResourceView)]
 public sealed class ResourceListingsController(IMarketplaceService marketplace) : ControllerBase
 {
-    [HttpGet]
+    [AllowAnonymous, HttpGet]
     public async Task<ActionResult<IReadOnlyList<MarketplaceListingResponse>>> Browse(
         [FromQuery] string? search,
         [FromQuery] MarketplaceCategory? category,
@@ -33,11 +33,10 @@ public sealed class ResourceListingsController(IMarketplaceService marketplace) 
         return Ok(listings.Select(ToResponse).ToArray());
     }
 
-    [HttpGet("{listingId:int}")]
+    [AllowAnonymous, HttpGet("{listingId:int}")]
     public async Task<ActionResult<MarketplaceListingResponse>> Get(int listingId, CancellationToken cancellationToken)
     {
-        var userId = GetUserId();
-        if (userId is null) return Unauthorized();
+        var userId = GetUserId() ?? string.Empty;
         var item = await marketplace.GetByIdAsync(listingId, userId, cancellationToken);
         return item is null || item.Mode == MarketplaceListingMode.Sale
             ? NotFound()

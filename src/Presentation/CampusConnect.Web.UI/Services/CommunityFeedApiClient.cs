@@ -8,11 +8,11 @@ namespace CampusConnect.Web.UI.Services;
 
 public sealed class CommunityFeedApiClient(HttpClient http)
 {
-    public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> BrowseAsync(string token, CommunityPostKind? kind, string sort, CancellationToken ct = default, string? search = null) =>
+    public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> BrowseAsync(string? token, CommunityPostKind? kind, string sort, CancellationToken ct = default, string? search = null) =>
         SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed?" + (kind.HasValue ? $"kind={kind}&" : "") + $"sort={Uri.EscapeDataString(sort)}" + (string.IsNullOrWhiteSpace(search) ? "" : "&search=" + Uri.EscapeDataString(search)), token, null, ct);
     public Task<ApiResult<IReadOnlyList<CommunityPostApiItem>>> MineAsync(string token, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<CommunityPostApiItem>>(HttpMethod.Get, "api/community-feed/mine", token, null, ct);
-    public Task<ApiResult<CommunityPostDetailsApiItem>> GetAsync(string token, int id, CancellationToken ct = default) =>
+    public Task<ApiResult<CommunityPostDetailsApiItem>> GetAsync(string? token, int id, CancellationToken ct = default) =>
         SendAsync<CommunityPostDetailsApiItem>(HttpMethod.Get, $"api/community-feed/posts/{id}", token, null, ct);
     public Task<ApiResult<CommunityPostApiItem>> CreateAsync(string token, CommunityPostApiInput body, CancellationToken ct = default) =>
         SendAsync<CommunityPostApiItem>(HttpMethod.Post, "api/community-feed/posts", token, body, ct);
@@ -25,10 +25,10 @@ public sealed class CommunityFeedApiClient(HttpClient http)
     public Task<ApiResult<CommunityReportApiItem>> AppealAsync(string token, int id, CommunityReportApiInput body, CancellationToken ct = default) =>
         SendAsync<CommunityReportApiItem>(HttpMethod.Post, $"api/community-feed/posts/{id}/appeal", token, body, ct);
 
-    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, string token, object? body, CancellationToken ct) where T : class
+    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, string? token, object? body, CancellationToken ct) where T : class
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (!string.IsNullOrWhiteSpace(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         if (body is not null) request.Content = JsonContent.Create(body);
         try
         {
