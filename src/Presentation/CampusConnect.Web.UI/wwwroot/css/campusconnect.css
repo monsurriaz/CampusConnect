@@ -948,7 +948,9 @@ html[data-theme="dark"] .profile-facts span,html[data-theme="dark"] .profile-car
 .ecosystem-heading h2 em, .trust-section h2 em { color: #738050; font-family: var(--serif); font-weight: 400; }
 .ecosystem-heading > p { max-width: 390px; margin: 0 2% 7px 0; color: var(--ink-soft); font-family: var(--serif); font-size: 21px; line-height: 1.5; }
 .ecosystem-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.ecosystem-card { min-height: 475px; padding: 22px 24px 23px; display: flex; flex-direction: column; overflow: hidden; }
+.ecosystem-card { min-height: 475px; padding: 22px 24px 23px; display: flex; flex-direction: column; overflow: hidden; color:var(--ink); text-decoration:none; transition:transform .22s ease,box-shadow .22s ease; }
+.ecosystem-card:hover { transform:translateY(-4px); box-shadow:0 16px 34px rgba(36,54,43,.1); }
+.ecosystem-card:focus-visible { outline:3px solid #729b5e; outline-offset:4px; }
 .ecosystem-card--market { background: #e8e6dc; }
 .ecosystem-card--lost { background: #e5e9df; }
 .ecosystem-card--borrow { background: #eadfd6; }
@@ -1007,6 +1009,9 @@ html[data-theme="dark"] .profile-facts span,html[data-theme="dark"] .profile-car
 .ecosystem-card h3 { margin: 0 0 11px; font-family: var(--serif); font-size: clamp(26px, 2.4vw, 35px); font-weight: 400; letter-spacing: -.045em; line-height: 1.02; }
 .ecosystem-card > p { max-width: 360px; margin: 0 0 18px; color: #59645e; font-size: 12px; line-height: 1.65; }
 .ecosystem-card__tag { margin-top: auto; padding-top: 13px; border-top: 1px solid rgba(74,89,73,.18); color: #75806f; font-size: 8px; font-weight: 700; letter-spacing: .12em; }
+.ecosystem-card__action { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:11px; color:#354f40; font-size:10px; font-weight:750; }
+.ecosystem-card__action span { display:grid; width:25px; height:25px; place-items:center; border:1px solid rgba(53,79,64,.28); border-radius:50%; font-size:13px; transition:transform .2s ease,background .2s ease,color .2s ease; }
+.ecosystem-card:hover .ecosystem-card__action span { color:#fff; background:#354f40; transform:translate(2px,-2px); }
 .ecosystem-footnote { margin: 22px 0 0; display: flex; align-items: center; gap: 9px; color: #778078; font-size: 10px; line-height: 1.5; }
 .ecosystem-footnote span { color: #d07d65; font-size: 15px; }
 .trust-section { width: min(100% - 96px, 1420px); margin: 0 auto; padding: 94px 0 112px; display: grid; grid-template-columns: 1fr minmax(360px, .8fr); gap: 56px; border-top: 1px solid var(--line); }
