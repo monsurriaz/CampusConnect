@@ -49,7 +49,7 @@
                 <div class="app-sidebar__brand-row">
                     <a class="brand" asp-controller="Home" asp-action="Index" aria-label="CampusConnect home">
                         <span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span>
-                        <span class="brand__name app-sidebar__label">campus<span>connect</span></span>
+                        <span class="brand__name app-sidebar__label">Campus<span>Connect</span></span>
                     </a>
                     <button type="button" class="app-sidebar__collapse" data-sidebar-collapse aria-label="Collapse sidebar" title="Collapse sidebar">
                         <span class="app-sidebar__expand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -60,9 +60,18 @@
 
                 <nav class="app-sidebar__nav" aria-label="Workspace">
                     <span class="app-sidebar__section app-sidebar__label">WORKSPACE</span>
-                    <a class="app-sidebar__link @(controller == "Dashboard" ? "is-active" : "")" asp-controller="Dashboard" asp-action="Index" title="Dashboard">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="app-sidebar__label">Dashboard</span>
-                    </a>
+                    @if (showStaffNavigation)
+                    {
+                        <a class="app-sidebar__link @(controller == "Dashboard" ? "is-active" : "")" asp-route="StaffDashboardIndex" title="Dashboard">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="app-sidebar__label">Dashboard</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <a class="app-sidebar__link @(controller == "Dashboard" ? "is-active" : "")" asp-route="StudentDashboardIndex" title="Dashboard">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span class="app-sidebar__label">Dashboard</span>
+                        </a>
+                    }
                     @if (!showStaffNavigation)
                     {
                         @if (isVerifiedStudent) { <a class="app-sidebar__link @(controller == "Connections" ? "is-active" : "")" asp-route="ConnectionsIndex" title="Connections"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20v-1A5.5 5.5 0 0 1 8 13.5h1a5.5 5.5 0 0 1 5.5 5.5v1M16 15h.5a5 5 0 0 1 5 5"/></svg><span class="app-sidebar__label">Connections</span></a> }
@@ -179,19 +188,23 @@
                         <span class="brand__symbol" aria-hidden="true">
                             <span></span><span></span><span></span>
                         </span>
-                        <span class="brand__name">campus<span>connect</span></span>
+                        <span class="brand__name">Campus<span>Connect</span></span>
                     </a>
                     <div class="nav-links">
                         <a href="/#exchange">How it works</a>
                         <a href="/#about">Our idea</a>
-                        <a asp-controller="Explore" asp-action="Index">Explore</a>
+                        @if (User.Identity?.IsAuthenticated != true) { <a asp-controller="Explore" asp-action="Index">Explore</a> }
                     </div>
                     <div class="nav-actions">
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            <a class="button button--nav button--dark" asp-route="DashboardIndex">Dashboard <span aria-hidden="true">↗</span></a>
+                            @* <a class="button button--nav button--dark" asp-route="DashboardIndex">Dashboard</a> *@
                             <details class="site-profile-menu">
-                                <summary aria-label="Open profile menu"><span>@await Component.InvokeAsync("CurrentProfileAvatar")</span></summary>
+                                <summary aria-label="Open profile menu" title="Profile menu">
+                                    <span class="site-profile-menu__avatar">@await Component.InvokeAsync("CurrentProfileAvatar")</span>
+                                    <span class="site-profile-menu__copy"><strong>@User.Identity?.Name</strong><small>Account</small></span>
+                                    <i aria-hidden="true"></i>
+                                </summary>
                                 <div>
                                     <a asp-controller="Dashboard" asp-action="Index">Dashboard</a>
                                     <a asp-controller="Profiles" asp-action="Edit">Edit profile</a>
@@ -208,9 +221,22 @@
                     <details class="mobile-nav">
                         <summary aria-label="Open navigation"><span></span><span></span></summary>
                         <div class="mobile-nav__panel">
-                            <a asp-controller="Explore" asp-action="Index">Explore</a>
-                            <a href="/#exchange">How it works</a><a href="/#about">Our idea</a><a asp-controller="Auth" asp-action="Login">Sign in</a>
-                            <a asp-controller="Auth" asp-action="Register">Join CampusConnect ↗</a>
+                            @if (User.Identity?.IsAuthenticated != true)
+                            {
+                                <a asp-controller="Explore" asp-action="Index">Explore</a>
+                            }
+                            else
+                            {
+                                <a asp-route="DashboardIndex">Dashboard</a>
+                                <a asp-controller="Profiles" asp-action="Edit">Edit profile</a>
+                                <form asp-controller="Auth" asp-action="Logout" method="post"><button type="submit">Sign out</button></form>
+                            }
+                            <a href="/#exchange">How it works</a><a href="/#about">Our idea</a>
+                            @if (User.Identity?.IsAuthenticated != true)
+                            {
+                                <a asp-controller="Auth" asp-action="Login">Sign in</a>
+                                <a asp-controller="Auth" asp-action="Register">Join CampusConnect ↗</a>
+                            }
                         </div>
                     </details>
                 </nav>
@@ -222,7 +248,7 @@
             <footer class="site-footer">
                 <a class="brand brand--footer" asp-controller="Home" asp-action="Index">
                     <span class="brand__symbol" aria-hidden="true"><span></span><span></span><span></span></span>
-                    <span class="brand__name">campus<span>connect</span></span>
+                    <span class="brand__name">Campus<span>Connect</span></span>
                 </a>
                 <span>For the life that happens around class.</span><span>© @DateTime.Now.Year CampusConnect</span>
             </footer>

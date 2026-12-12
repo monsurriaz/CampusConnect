@@ -12,7 +12,7 @@
             <div class="hero-actions">
                 @if (User.Identity?.IsAuthenticated == true)
                 {
-                    <div class="signed-in-note"><span class="signed-in-note__dot"></span><span>Signed in as <strong>@User.Identity.Name</strong></span></div>
+                    @* <div class="signed-in-note"><span class="signed-in-note__dot"></span><span>Signed in as <strong>@User.Identity.Name</strong></span></div> *@
                     <a class="button button--dark" href="#spaces">Explore CampusConnect <span class="button__arrow" aria-hidden="true">↘</span></a>
                 }
                 else
@@ -81,48 +81,54 @@
             <p>Useful things, familiar faces, and chances to help each other—all in one student-first place.</p>
         </div>
         <div class="ecosystem-grid">
-            <article class="ecosystem-card ecosystem-card--market">
+            <a class="ecosystem-card ecosystem-card--market" href="@(User.Identity?.IsAuthenticated == true ? Url.RouteUrl("MarketplaceIndex") : Url.RouteUrl("ExploreMarketplace"))" aria-label="Explore the student marketplace">
                 <div class="ecosystem-card__top"><span>01 / MARKETPLACE</span><span aria-hidden="true">↗</span></div>
                 <div class="ecosystem-art ecosystem-art--market" aria-hidden="true"><span class="art-book art-book--one"></span><span class="art-book art-book--two"></span><span class="art-book art-book--three"></span><span class="art-spark art-spark--market">✳</span><span class="art-caption">PASS IT ON</span></div>
                 <h3>Good things<br />go around.</h3>
                 <p>Buy, sell, or pass along books, tools, and everyday things students can use.</p>
                 <span class="ecosystem-card__tag">BUY · SELL · SHARE</span>
-            </article>
-            <article class="ecosystem-card ecosystem-card--lost">
+                <span class="ecosystem-card__action">Explore marketplace <span aria-hidden="true">↗</span></span>
+            </a>
+            <a class="ecosystem-card ecosystem-card--lost" href="@(User.Identity?.IsAuthenticated == true ? Url.RouteUrl("LostAndFoundIndex") : Url.RouteUrl("ExploreFeed", new { kind = CampusConnect.Entities.Enums.CommunityPostKind.LostAndFound }))" aria-label="Explore lost and found reports">
                 <div class="ecosystem-card__top"><span>02 / LOST &amp; FOUND</span><span aria-hidden="true">↗</span></div>
                 <div class="ecosystem-art ecosystem-art--lost" aria-hidden="true"><span class="lost-route"></span><span class="lost-pin"><i></i></span><span class="lost-label lost-label--one">LIBRARY</span><span class="lost-label lost-label--two">FOUND</span><span class="lost-object">ID</span></div>
                 <h3>Help it find<br />its way home.</h3>
                 <p>Share lost and found reports that help reunite people with what matters to them.</p>
                 <span class="ecosystem-card__tag">LOST · FOUND · RETURNED</span>
-            </article>
-            <article class="ecosystem-card ecosystem-card--borrow">
+                <span class="ecosystem-card__action">Browse reports <span aria-hidden="true">↗</span></span>
+            </a>
+            <a class="ecosystem-card ecosystem-card--borrow" href="@(User.Identity?.IsAuthenticated == true ? Url.RouteUrl("ResourcesIndex") : Url.RouteUrl("ExploreResources"))" aria-label="Explore borrowing and rental offers">
                 <div class="ecosystem-card__top"><span>03 / BORROW &amp; LEND</span><span aria-hidden="true">↗</span></div>
                 <div class="ecosystem-art ecosystem-art--borrow" aria-hidden="true"><span class="borrow-ring borrow-ring--one"></span><span class="borrow-ring borrow-ring--two"></span><span class="borrow-tool">↔</span><span class="borrow-caption">USE IT<br />TOGETHER</span></div>
                 <h3>Need it for<br />a little while?</h3>
                 <p>Borrow or lend useful resources and make more of what’s already on campus.</p>
                 <span class="ecosystem-card__tag">RESOURCES · RENTALS</span>
-            </article>
-            <article class="ecosystem-card ecosystem-card--study">
+                <span class="ecosystem-card__action">Browse resources <span aria-hidden="true">↗</span></span>
+            </a>
+            <a class="ecosystem-card ecosystem-card--study" href="@(User.Identity?.IsAuthenticated == true ? Url.RouteUrl("CollaborationsIndex") : Url.Action("Login", "Auth", new { returnUrl = Url.RouteUrl("CollaborationsIndex") }))" aria-label="Explore study groups and projects">
                 <div class="ecosystem-card__top"><span>04 / STUDY &amp; PROJECTS</span><span aria-hidden="true">↗</span></div>
                 <div class="ecosystem-art ecosystem-art--study" aria-hidden="true"><span class="study-orbit study-orbit--one"></span><span class="study-orbit study-orbit--two"></span><span class="study-person study-person--one">A</span><span class="study-person study-person--two">B</span><span class="study-person study-person--three">C</span><span class="study-center">SAME<br />GOAL</span></div>
                 <h3>Make progress<br />together.</h3>
                 <p>Find study partners, form a group, or meet teammates for a project.</p>
                 <span class="ecosystem-card__tag">STUDY · BUILD · LEARN</span>
-            </article>
-            <article class="ecosystem-card ecosystem-card--services">
+                <span class="ecosystem-card__action">Find a group <span aria-hidden="true">↗</span></span>
+            </a>
+            <a class="ecosystem-card ecosystem-card--services" href="@(User.Identity?.IsAuthenticated == true ? Url.RouteUrl("TutorsIndex") : Url.RouteUrl("ExploreTutors"))" aria-label="Explore peer tutoring and student services">
                 <div class="ecosystem-card__top"><span>05 / SKILLS &amp; SUPPORT</span><span aria-hidden="true">↗</span></div>
                 <div class="ecosystem-art ecosystem-art--services" aria-hidden="true"><span class="skill-note skill-note--one">TUTORING <i>01</i></span><span class="skill-note skill-note--two">DESIGN <i>02</i></span><span class="skill-note skill-note--three">A HAND <i>03</i></span><span class="skill-stamp">STUDENT<br />SKILLS</span></div>
                 <h3>What you know<br />can help.</h3>
                 <p>Find peer tutors, student services, and a hand with the things you’re working on.</p>
                 <span class="ecosystem-card__tag">TUTORING · SERVICES · HELP</span>
-            </article>
-            <article class="ecosystem-card ecosystem-card--events">
+                <span class="ecosystem-card__action">Explore tutoring <span aria-hidden="true">↗</span></span>
+            </a>
+            <a class="ecosystem-card ecosystem-card--events" href="@(User.Identity?.IsAuthenticated == true ? Url.RouteUrl("CampusEventsIndex") : Url.Action("Login", "Auth", new { returnUrl = Url.RouteUrl("CampusEventsIndex") }))" aria-label="Explore campus events">
                 <div class="ecosystem-card__top"><span>06 / CAMPUS LIFE</span><span aria-hidden="true">↗</span></div>
                 <div class="ecosystem-art ecosystem-art--events" aria-hidden="true"><span class="event-ticket"><small>ON CAMPUS</small><strong>Show up<br />for more.</strong><i>✳</i></span><span class="event-dot event-dot--one"></span><span class="event-dot event-dot--two"></span></div>
                 <h3>There’s more<br />going on.</h3>
                 <p>Discover student events, workshops, opportunities, and things worth showing up for.</p>
                 <span class="ecosystem-card__tag">EVENTS · OPPORTUNITIES</span>
-            </article>
+                <span class="ecosystem-card__action">View events <span aria-hidden="true">↗</span></span>
+            </a>
         </div>
         <p class="ecosystem-footnote"><span>✳</span> CampusConnect is being built around these real student needs. New spaces will appear as they’re ready.</p>
     </section>

@@ -16,9 +16,7 @@ public sealed class DashboardController(
     CollaborationApiClient collaborationApi) : Controller
 {
     [HttpGet("", Name = "DashboardIndex")]
-    public IActionResult Index() => HasStaffWorkspace()
-        ? RedirectToAction(nameof(Admin))
-        : RedirectToAction(nameof(Student));
+    public IActionResult Index() => RedirectToAction(nameof(Student));
 
     [HttpGet("admin", Name = "StaffDashboardIndex")]
     public async Task<IActionResult> Admin(CancellationToken cancellationToken)

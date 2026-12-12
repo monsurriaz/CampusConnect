@@ -21,7 +21,8 @@ public sealed record ServiceConversationReviewApiResult(ServiceConversationRevie
 public sealed record ServiceConversationAuditApiItem(long Id, string StaffUserId, string StaffName, int ConversationId,
     string ContextLabel, string Reason, DateTime ViewedAtUtc);
 public sealed record ServiceConversationPageViewModel(ServiceConversationReviewApiItem Conversation,
-    IReadOnlyList<ServiceConversationMessageApiItem> Messages, string? Reason, string? ErrorMessage);
+    IReadOnlyList<ServiceConversationMessageApiItem> Messages, string? Reason, string? ErrorMessage,
+    IReadOnlyList<ServiceConversationAuditApiItem>? PreviousReviews = null);
 
 public sealed class CampusEventFormViewModel
 {

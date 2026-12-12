@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using CampusConnect.Framework.Constants;
 using Microsoft.AspNetCore.Mvc;
 using CampusConnect.Web.UI.Models;
 
@@ -8,8 +9,16 @@ public class HomeController : Controller
 {
     public IActionResult Index()
     {
+        if (User.Identity?.IsAuthenticated == true && HasStaffWorkspace())
+            return RedirectToRoute("StaffDashboardIndex");
         return View();
     }
+
+    private bool HasStaffWorkspace() => User.IsInRole(ApplicationRoles.Administrator)
+        || new[] { ApplicationPermissions.StudentVerificationReview, ApplicationPermissions.ListingModerate,
+            ApplicationPermissions.CampusEventManage, ApplicationPermissions.CommunityReportManage,
+            ApplicationPermissions.StaffAccessManage, ApplicationPermissions.ServiceConversationReadAll }
+            .Any(permission => User.HasClaim(ApplicationPermissions.ClaimType, permission));
 
     public IActionResult Privacy()
     {
